@@ -25,9 +25,23 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 
 5. Restart `npm run dev`. The footer will say “loaded from Supabase”.
 
-The tables have Row Level Security enabled with public `select` policies only. There are no public write policies.
+The public tables have Row Level Security enabled with public `select` policies. Write access is only granted to allowlisted admin users (see below).
 
 If the environment variables are missing, invalid, or the fetch fails, the site automatically uses the bundled catalogue in `data/catalog.js`, so it never renders blank.
+
+## Admin login
+
+1. In Supabase, go to **Authentication → Users** and add an email/password user.
+2. In **SQL Editor**, run `supabase/admin.sql`.
+3. Allowlist that user's email:
+
+```sql
+insert into public.admin_users (email) values ('admin@example.com');
+```
+
+4. Visit `/admin` and sign in. The protected dashboard lets you add, edit and delete products and their seller price rows.
+
+Public visitors cannot write data: `admin.sql` adds RLS insert/update/delete policies that call a security-definer `is_admin()` helper. Never expose a `service_role` key in `NEXT_PUBLIC_*` variables.
 
 ## Publish to Vercel
 
