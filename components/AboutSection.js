@@ -6,8 +6,8 @@ export default function AboutSection({ productCount, categories }) {
     <section className="section about-section" id="about-us">
       <div className="container about-grid">
         <div className="about-copy">
-          <span className="section-tag"><Icon name="shield" /> About Naija Food Prices</span>
-          <h2>Built to make everyday food shopping clearer.</h2>
+          <span className="section-tag"><Icon name="shield" /> Why choose us</span>
+          <h2>Made for smarter food shopping in Nigeria.</h2>
           <p>
             Naija Food Prices is designed around a simple idea: Nigerians deserve to know what food costs before they buy.
             Instead of visiting one market stall after another, you can explore options, compare prices and make a more confident decision.
@@ -18,7 +18,7 @@ export default function AboutSection({ productCount, categories }) {
           <div className="about-stats">
             <div className="stat"><strong>{categories.length}</strong><span>food categories</span></div>
             <div className="stat"><strong>{productCount}</strong><span>food listings</span></div>
-            <div className="stat"><strong>₦</strong><span>focus on value</span></div>
+            <div className="stat"><strong>Demo</strong><span>catalogue status</span></div>
           </div>
         </div>
         <div className="feature-list">

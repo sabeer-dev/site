@@ -5,10 +5,11 @@ import { Icon } from './Icons';
 
 const links = [
   { id: 'home', label: 'Home' },
-  { id: 'browse-products', label: 'Browse Products' },
+  { id: 'browse-products', label: 'Browse Food' },
   { id: 'categories', label: 'Categories' },
-  { id: 'how-it-works', label: 'How It Works' },
-  { id: 'about-us', label: 'About Us' }
+  { id: 'compare-prices', label: 'Compare Prices' },
+  { id: 'about-us', label: 'About Us' },
+  { id: 'contact', label: 'Contact' }
 ];
 
 export default function Header({ navOpen, setNavOpen, onNavigate }) {
@@ -48,6 +49,14 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
         </nav>
 
         <div className="nav-actions">
+          <span className="nav-demo">Demo</span>
+          <button
+            className="btn btn-sm btn-primary nav-cta"
+            type="button"
+            onClick={(event) => onNavigate(event, 'browse-products')}
+          >
+            Get Started <Icon name="arrow-right" />
+          </button>
           <button
             className="nav-toggle"
             type="button"

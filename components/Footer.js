@@ -18,7 +18,7 @@ const socialLinks = [
 
 export default function Footer({ onNavigate, onInfo, dataSource = 'sample' }) {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" id="contact">
       <div className="container">
         <div className="footer-grid">
           <div className="footer-brand">

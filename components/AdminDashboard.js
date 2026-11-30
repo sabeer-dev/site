@@ -83,9 +83,24 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [listQuery, setListQuery] = useState('');
 
   const sellerCount = products.reduce((total, product) => total + product.sellers.length, 0);
   const editing = Boolean(form.id);
+
+  const categoryLabel = (id) => categories.find((category) => category.id === id)?.label || id;
+
+  const filteredProducts = useMemo(() => {
+    const needle = listQuery.trim().toLowerCase();
+    if (!needle) return products;
+    return products.filter((product) => [
+      product.name,
+      categoryLabel(product.category_id),
+      product.shop,
+      product.location,
+      ...(product.tags || [])
+    ].join(' ').toLowerCase().includes(needle));
+  }, [products, listQuery, categories]);
 
   const setField = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
@@ -232,11 +247,11 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     setForm(formFromProduct(product));
     setError('');
     setMessage('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('admin-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleDelete = async (product) => {
-    if (!window.confirm(`Delete “${product.name}” and its seller rows?`)) return;
+    if (!window.confirm(`Delete â€œ${product.name}â€ and its seller rows?`)) return;
     setError('');
     setMessage('');
 
@@ -258,123 +273,105 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     router.refresh();
   };
 
+
   return (
     <main className="admin-page">
-      <div className="container">
-        <header className="admin-topbar">
-          <div>
-            <span className="section-tag"><Icon name="shield" /> Admin dashboard</span>
-            <h1>Manage Naija Food Prices</h1>
-            <p>Signed in as <strong>{userEmail}</strong></p>
+      <div className="admin-shell">
+        <aside className="admin-sidebar" aria-label="Admin navigation">
+          <div className="admin-sidebar-brand">
+            <span className="brand-mark"><Icon name="logo" /></span>
+            <div><strong>Naija Food Prices</strong><small>Admin workspace</small></div>
           </div>
-          <div className="admin-topbar-actions">
-            <a className="btn btn-secondary" href="/">View site</a>
-            <button className="btn btn-primary" type="button" onClick={handleSignOut}>
-              Sign out <Icon name="arrow-right" />
-            </button>
+          <nav className="admin-nav">
+            <a className="active" href="#admin-overview"><Icon name="grid" /> Overview</a>
+            <a href="#admin-editor"><Icon name="tag" /> Catalogue editor</a>
+            <a href="#admin-products"><Icon name="basket" /> Products</a>
+            <a href="/"><Icon name="house" /> View public site</a>
+          </nav>
+          <div className="admin-sidebar-foot">
+            <span className="admin-avatar">{userEmail.slice(0, 1).toUpperCase()}</span>
+            <div><strong>Administrator</strong><small>{userEmail}</small></div>
           </div>
-        </header>
-
-        <div className="admin-stats">
-          <div className="admin-stat"><strong>{products.length}</strong><span>Products</span></div>
-          <div className="admin-stat"><strong>{sellerCount}</strong><span>Seller rows</span></div>
-          <div className="admin-stat"><strong>{categories.length}</strong><span>Categories</span></div>
-          <div className="admin-stat"><strong>{testimonialCount}</strong><span>Testimonials</span></div>
-        </div>
-
-        {message ? <p className="admin-success" role="status">{message}</p> : null}
-        {error ? <p className="admin-error" role="alert">{error}</p> : null}
-
-        <div className="admin-grid">
-          <section className="admin-panel">
-            <div className="admin-panel-head">
-              <h2>{editing ? `Editing: ${form.name}` : 'Add a new product'}</h2>
-              {editing ? <button className="text-btn" type="button" onClick={resetForm}>Cancel edit</button> : null}
+        </aside>
+        <div className="admin-main">
+          <header className="admin-topbar">
+            <div>
+              <span className="admin-breadcrumb">Workspace / Catalogue</span>
+              <h1>Manage Naija Food Prices</h1>
+              <p>Add, edit and organise the sample food catalogue. Changes save directly to Supabase.</p>
             </div>
-
-            <form className="admin-form" onSubmit={handleSubmit}>
-              <div className="admin-field-grid">
-                <div className="admin-field full">
-                  <label htmlFor="product-name">Product name</label>
-                  <input id="product-name" required value={form.name} onChange={(event) => setField('name', event.target.value)} />
-                </div>
-                <div className="admin-field">
-                  <label htmlFor="product-category">Category</label>
-                  <select id="product-category" value={form.category_id} onChange={(event) => setField('category_id', event.target.value)}>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>{category.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="admin-field">
-                  <label htmlFor="product-visual">Fallback icon</label>
-                  <select id="product-visual" value={form.visual} onChange={(event) => setField('visual', event.target.value)}>
-                    {visuals.map((visual) => <option key={visual} value={visual}>{visual}</option>)}
-                  </select>
-                </div>
-                <div className="admin-field">
-                  <label htmlFor="product-was">Previous / was price (₦)</label>
-                  <input id="product-was" type="number" min="0" value={form.was} onChange={(event) => setField('was', event.target.value)} />
-                </div>
-                <div className="admin-field">
-                  <label htmlFor="product-image">Image path</label>
-                  <input id="product-image" placeholder="/assets/products/rice.jpg" value={form.image} onChange={(event) => setField('image', event.target.value)} />
-                </div>
-                <div className="admin-field full">
-                  <label htmlFor="product-tags">Search tags (comma separated)</label>
-                  <input id="product-tags" value={form.tags} onChange={(event) => setField('tags', event.target.value)} />
-                </div>
+            <div className="admin-topbar-actions">
+              <a className="btn btn-secondary btn-sm" href="/">View site <Icon name="arrow-right" /></a>
+              <button className="btn btn-primary btn-sm" type="button" onClick={handleSignOut}>Sign out <Icon name="arrow-right" /></button>
+            </div>
+          </header>
+          <section className="admin-overview" id="admin-overview" aria-label="Catalogue overview">
+            <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="basket" /></span><div><strong>{products.length}</strong><span>Products</span></div></article>
+            <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="building" /></span><div><strong>{sellerCount}</strong><span>Seller rows</span></div></article>
+            <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="grid" /></span><div><strong>{categories.length}</strong><span>Categories</span></div></article>
+            <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="star" /></span><div><strong>{testimonialCount}</strong><span>Testimonials</span></div></article>
+          </section>
+          {message ? <p className="admin-success" role="status"><Icon name="check-circle" /> {message}</p> : null}
+          {error ? <p className="admin-error" role="alert"><Icon name="info" /> {error}</p> : null}
+          <div className="admin-grid">
+            <section className="admin-panel" id="admin-editor">
+              <div className="admin-panel-head">
+                <div><span className="admin-panel-kicker">Catalogue editor</span><h2>{editing ? `Editing: ${form.name}` : 'Add a new food item'}</h2></div>
+                {editing ? <button className="text-btn" type="button" onClick={resetForm}>Cancel edit</button> : null}
               </div>
-
-              <div className="admin-sellers">
-                <div className="admin-panel-head">
-                  <h3>Seller price rows</h3>
-                  <button className="text-btn" type="button" onClick={addSeller}>+ Add seller</button>
+              <form className="admin-form" onSubmit={handleSubmit}>
+                <div className="admin-field-grid">
+                  <div className="admin-field full"><label htmlFor="product-name">Product name</label><input id="product-name" required value={form.name} onChange={(e) => setField('name', e.target.value)} /></div>
+                  <div className="admin-field"><label htmlFor="product-category">Category</label><select id="product-category" value={form.category_id} onChange={(e) => setField('category_id', e.target.value)}>{categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
+                  <div className="admin-field"><label htmlFor="product-visual">Fallback icon</label><select id="product-visual" value={form.visual} onChange={(e) => setField('visual', e.target.value)}>{visuals.map((v) => <option key={v} value={v}>{v}</option>)}</select></div>
+                  <div className="admin-field"><label htmlFor="product-was">Previous / was price (₦)</label><input id="product-was" type="number" min="0" value={form.was} onChange={(e) => setField('was', e.target.value)} /></div>
+                  <div className="admin-field"><label htmlFor="product-image">Image path</label><input id="product-image" placeholder="/assets/products/rice.jpg" value={form.image} onChange={(e) => setField('image', e.target.value)} /></div>
+                  <div className="admin-field full"><label htmlFor="product-tags">Search tags (comma separated)</label><input id="product-tags" value={form.tags} onChange={(e) => setField('tags', e.target.value)} /></div>
                 </div>
-
-                {form.sellers.map((seller, index) => (
-                  <div className="admin-seller-row" key={seller.id || `new-${index}`}>
-                    <input aria-label={`Seller ${index + 1} shop`} placeholder="Shop name" value={seller.shop} onChange={(event) => setSellerField(index, 'shop', event.target.value)} />
-                    <input aria-label={`Seller ${index + 1} location`} placeholder="Location" value={seller.location} onChange={(event) => setSellerField(index, 'location', event.target.value)} />
-                    <input aria-label={`Seller ${index + 1} note`} placeholder="Note" value={seller.note} onChange={(event) => setSellerField(index, 'note', event.target.value)} />
-                    <input aria-label={`Seller ${index + 1} price`} type="number" min="1" placeholder="Price" value={seller.price} onChange={(event) => setSellerField(index, 'price', event.target.value)} />
-                    <button className="icon-btn" type="button" aria-label={`Remove seller ${index + 1}`} disabled={form.sellers.length === 1} onClick={() => removeSeller(index)}>
-                      <Icon name="close" />
-                    </button>
-                  </div>
+                <div className="admin-sellers">
+                  <div className="admin-panel-head compact"><div><span className="admin-panel-kicker">Price rows</span><h3>Seller offers</h3></div><button className="text-btn" type="button" onClick={addSeller}>Add seller</button></div>
+                  {form.sellers.map((seller, index) => (
+                    <div className="admin-seller-row" key={seller.id || `new-${index}`}>
+                      <input aria-label={`Seller ${index + 1} shop`} placeholder="Shop name" value={seller.shop} onChange={(e) => setSellerField(index, 'shop', e.target.value)} />
+                      <input aria-label={`Seller ${index + 1} location`} placeholder="Location" value={seller.location} onChange={(e) => setSellerField(index, 'location', e.target.value)} />
+                      <input aria-label={`Seller ${index + 1} note`} placeholder="Note" value={seller.note} onChange={(e) => setSellerField(index, 'note', e.target.value)} />
+                      <input aria-label={`Seller ${index + 1} price`} type="number" min="1" placeholder="Price" value={seller.price} onChange={(e) => setSellerField(index, 'price', e.target.value)} />
+                      <button className="icon-btn" type="button" aria-label={`Remove seller ${index + 1}`} disabled={form.sellers.length === 1} onClick={() => removeSeller(index)}><Icon name="close" /></button>
+                    </div>
+                  ))}
+                </div>
+                <div className="admin-form-actions">
+                  <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'Saving...' : editing ? 'Update product' : 'Add product'} <Icon name="arrow-right" /></button>
+                  {editing ? <button className="btn btn-secondary" type="button" onClick={resetForm}>Cancel</button> : null}
+                </div>
+              </form>
+            </section>
+            <section className="admin-panel" id="admin-products">
+              <div className="admin-panel-head">
+                <div><span className="admin-panel-kicker">Catalogue</span><h2>Products</h2></div>
+                <button className="btn btn-primary btn-sm" type="button" onClick={() => { resetForm(); document.getElementById('admin-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>Add product</button>
+              </div>
+              <div className="admin-list-tools">
+                <Icon name="search" />
+                <label className="sr-only" htmlFor="admin-product-search">Search products</label>
+                <input id="admin-product-search" type="search" placeholder="Search name, category, seller..." value={listQuery} onChange={(e) => setListQuery(e.target.value)} />
+                <span>{filteredProducts.length} shown</span>
+              </div>
+              <div className="admin-list">
+                {filteredProducts.length === 0 ? (
+                  <div className="admin-empty"><Icon name="basket" /><h3>{listQuery ? 'No matching products' : 'No products yet'}</h3><p>{listQuery ? 'Try another search term.' : 'Add your first food item using the editor.'}</p></div>
+                ) : null}
+                {filteredProducts.map((product) => (
+                  <article className="admin-item" key={product.id}>
+                    <div className="admin-item-thumb">{product.image ? <img src={product.image} alt="" loading="lazy" /> : <Icon name={product.visual || 'rice'} />}</div>
+                    <div className="admin-item-main"><strong>{product.name}</strong><span>{categoryLabel(product.category_id)} · {product.sellers.length} sellers · {product.location}</span></div>
+                    <div className="admin-item-price">{product.sellers.length ? formatPrice(lowestPrice(product)) : 'No sellers'}</div>
+                    <div className="admin-item-actions"><button className="text-btn" type="button" onClick={() => handleEdit(product)}>Edit</button><button className="text-btn danger" type="button" onClick={() => handleDelete(product)}>Delete</button></div>
+                  </article>
                 ))}
               </div>
-
-              <div className="admin-form-actions">
-                <button className="btn btn-primary" type="submit" disabled={saving}>
-                  {saving ? 'Saving...' : editing ? 'Update product' : 'Add product'} <Icon name="arrow-right" />
-                </button>
-                {editing ? <button className="btn btn-secondary" type="button" onClick={resetForm}>Cancel</button> : null}
-              </div>
-            </form>
-          </section>
-
-          <section className="admin-panel">
-            <div className="admin-panel-head"><h2>Products</h2><span>{products.length} total</span></div>
-            <div className="admin-list">
-              {products.length === 0 ? <p className="admin-empty">No products yet. Add one using the form.</p> : null}
-              {products.map((product) => (
-                <article className="admin-item" key={product.id}>
-                  <div className="admin-item-main">
-                    <strong>{product.name}</strong>
-                    <span>{product.category_id} · {product.sellers.length} sellers</span>
-                  </div>
-                  <div className="admin-item-price">
-                    {product.sellers.length ? formatPrice(lowestPrice(product)) : 'No sellers'}
-                  </div>
-                  <div className="admin-item-actions">
-                    <button className="text-btn" type="button" onClick={() => handleEdit(product)}>Edit</button>
-                    <button className="text-btn danger" type="button" onClick={() => handleDelete(product)}>Delete</button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
+            </section>
+          </div>
         </div>
       </div>
     </main>

@@ -3,11 +3,10 @@
 import { Icon } from './Icons';
 import { locationOptions, quickLocations } from '../data/catalog';
 
-export default function LocationSection({ location, onLocation }) {
-  const label = location === 'all' ? 'All locations' : location;
-  const help = location === 'all'
-    ? 'Showing sample food prices from all available demo locations. Selecting a city filters the catalogue below.'
-    : `Showing sample food prices in ${label}. Change the selection any time to explore another area.`;
+export default function LocationSection({ location, market, markets, onLocation, onMarket }) {
+  const label = location === 'all' ? 'all locations' : location;
+  const marketLabel = market === 'all' ? 'all markets' : market;
+  const help = `Showing sample food prices in ${label} from ${marketLabel}. Change the selection any time to explore another area.`;
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -18,9 +17,9 @@ export default function LocationSection({ location, onLocation }) {
     <section className="section location-section" id="location">
       <div className="container location-card">
         <div className="location-copy">
-          <span className="section-tag"><Icon name="map-pin" /> Location</span>
-          <h2>Find prices close to you</h2>
-          <p>Choose a Nigerian state or city to focus the sample food catalogue on prices near you.</p>
+          <span className="section-tag"><Icon name="map-pin" /> Find food prices near you</span>
+          <h2>Find food prices close to you</h2>
+          <p>Choose a Nigerian city and market to focus the sample food catalogue on prices near you. The demo currently uses city-level locations.</p>
           <div className="quick-locations" role="group" aria-label="Quick location choices">
             {quickLocations.map((item) => (
               <button
@@ -35,7 +34,7 @@ export default function LocationSection({ location, onLocation }) {
           </div>
         </div>
         <form className="location-form" onSubmit={handleSubmit}>
-          <label htmlFor="location-select">Select a Nigerian state or city</label>
+          <label htmlFor="location-select">State or city</label>
           <div className="select-wrap">
             <Icon name="map-pin" />
             <select
@@ -52,7 +51,20 @@ export default function LocationSection({ location, onLocation }) {
             </select>
             <Icon name="chevron-down" className="chevron" />
           </div>
-          <button className="btn btn-primary" type="submit">
+          <label htmlFor="location-market-select">Market or seller</label>
+          <div className="select-wrap">
+            <Icon name="building" />
+            <select
+              id="location-market-select"
+              value={market}
+              onChange={(event) => onMarket(event.target.value)}
+            >
+              <option value="all">All markets</option>
+              {markets.map((shop) => <option key={shop} value={shop}>{shop}</option>)}
+            </select>
+            <Icon name="chevron-down" className="chevron" />
+          </div>
+          <button className="btn btn-primary btn-block" type="submit">
             See local prices <Icon name="arrow-right" />
           </button>
           <p className="form-help">{help}</p>

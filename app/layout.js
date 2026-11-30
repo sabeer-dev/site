@@ -1,10 +1,11 @@
 import './globals.css';
+import './enhancements.css';
 import { IconSprite } from '../components/Icons';
 
 export const metadata = {
-  title: 'Naija Food Prices — Compare Food Prices. Save More. Shop Smarter.',
+  title: 'Naija Food Prices — Know Your Food Prices Before You Shop.',
   description:
-    'Naija Food Prices helps Nigerians compare everyday food and grocery prices across shops and markets so they can save money and shop smarter.'
+    'Compare sample food prices across Nigerian markets, discover affordable sellers and make smarter shopping decisions with Naija Food Prices.'
 };
 
 export const viewport = {

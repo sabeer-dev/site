@@ -193,6 +193,12 @@ export function IconSprite() {
     <symbol id="i-drink" viewBox="0 0 24 24">
       <path d="M9 3h6v4l2 4v10H7V11l2-4V3zM9 7h6M8 14h8"/>
     </symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24">
+      <path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 8 3.5C20 15.3 12 20 12 20z"/>
+    </symbol>
+    <symbol id="i-heart-filled" viewBox="0 0 24 24">
+      <path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 8 3.5C20 15.3 12 20 12 20z" fill="currentColor"/>
+    </symbol>
   </svg>
   );
 }

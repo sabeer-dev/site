@@ -359,7 +359,42 @@ export const products = [
     }
   ];
 
-export const suggestions = ['Rice', 'Palm Oil', 'Tomatoes', 'Indomie'];
+export const suggestions = ['Rice', 'Beans', 'Garri', 'Yam', 'Tomatoes', 'Palm Oil'];
+
+export const foodCollections = [
+  {
+    id: 'rice-grains', label: 'Rice & Grains', desc: 'Rice, maize, semolina and other everyday grains.',
+    icon: 'rice', category: 'staples', tags: ['rice', 'grains', 'maize', 'garri', 'semolina']
+  },
+  {
+    id: 'beans-legumes', label: 'Beans & Legumes', desc: 'Brown beans and protein-rich staples for the pot.',
+    icon: 'beans', category: 'staples', tags: ['beans', 'brown beans']
+  },
+  {
+    id: 'fresh-vegetables', label: 'Fresh Vegetables', desc: 'Tomatoes, pepper, potatoes and fresh produce.',
+    icon: 'tomato', category: 'produce', tags: ['tomatoes', 'vegetables', 'pepper', 'potato', 'yam']
+  },
+  {
+    id: 'fruits', label: 'Fruits', desc: 'Fresh fruit options for everyday snacking.',
+    icon: 'banana', category: 'produce', tags: ['fruit', 'banana']
+  },
+  {
+    id: 'cooking-oil', label: 'Cooking Oil', desc: 'Palm oil and vegetable oil for your kitchen.',
+    icon: 'oil', category: 'cooking', tags: ['oil', 'palm oil', 'vegetable oil', 'cooking oil']
+  },
+  {
+    id: 'meat-chicken', label: 'Meat & Chicken', desc: 'Beef, chicken and eggs from sample sellers.',
+    icon: 'meat', category: 'protein', tags: ['meat', 'beef', 'chicken', 'eggs']
+  },
+  {
+    id: 'fish-seafood', label: 'Fish & Seafood', desc: 'Smoked catfish and other seafood options.',
+    icon: 'fish', category: 'protein', tags: ['fish', 'catfish', 'smoked fish']
+  },
+  {
+    id: 'drinks', label: 'Drinks & Beverages', desc: 'Water, juice, soft drinks and local favourites.',
+    icon: 'drink', category: 'drinks', tags: ['drinks', 'beverages', 'water', 'juice', 'zobo', 'soft drinks']
+  }
+];
 
 export const quickLocations = ['Kano', 'Lagos', 'Abuja (FCT)', 'Kaduna'];
 
@@ -369,16 +404,17 @@ export const locationOptions = [
 ];
 
 export const steps = [
-  { number: '01', icon: 'search', title: 'Search for a product.', text: 'Type the food item you need and see relevant sample listings in seconds.' },
-  { number: '02', icon: 'chart', title: 'Compare prices from different sellers.', text: 'Review sample food prices, market names and locations side by side.' },
-  { number: '03', icon: 'check-circle', title: 'Choose where to buy and save money.', text: 'Pick the option that works for you and keep more of your money.' }
+  { number: '01', icon: 'search', title: 'Search for your favourite food.', text: 'Type the food item you need and see relevant sample listings instantly.' },
+  { number: '02', icon: 'chart', title: 'Compare prices from different markets.', text: 'Review sample prices, seller names and locations side by side.' },
+  { number: '03', icon: 'check-circle', title: 'Choose the best option and save money.', text: 'Pick the option that works for your basket and keep more of your money.' }
 ];
 
 export const features = [
-  { icon: 'chart', title: 'Compare prices easily', text: 'See multiple sample food offers for one item in a clean, simple view.' },
   { icon: 'tag', title: 'Save money', text: 'Spot the lowest sample price before spending your hard-earned cash on groceries.' },
-  { icon: 'map-pin', title: 'Discover local markets', text: 'Find sample food sellers across Lagos, Kano, Abuja, Kaduna and more cities.' },
-  { icon: 'check-circle', title: 'Make informed shopping decisions', text: 'Use clear price information to choose what works best for your budget.' }
+  { icon: 'chart', title: 'Compare prices easily', text: 'See multiple sample food offers for one item in a clean, simple view.' },
+  { icon: 'map-pin', title: 'Discover affordable markets', text: 'Find sample food sellers across Lagos, Kano, Abuja, Kaduna and more cities.' },
+  { icon: 'check-circle', title: 'Make better shopping decisions', text: 'Use clear price information to choose what works best for your budget.' },
+  { icon: 'clock', title: 'Access updated food prices', text: 'The admin catalogue can be updated as genuine market information becomes available.' }
 ];
 
 export const testimonials = [
@@ -391,8 +427,8 @@ export const infoContent = {
   privacy: {
     title: 'Privacy Policy',
     paragraphs: [
-      'This is a concept site. We do not ask for personal details and we do not store your searches or selections.',
-      'Food listings, seller names, prices and reviews shown here are sample content for demonstration purposes only.',
+      'This is a concept site. We do not ask for personal details. Saved products are stored only in your own browser.',
+      'Food listings, seller names and prices shown here are sample content for demonstration purposes only.',
       'Illustrative product photos are sourced from Wikimedia Commons and do not represent real sellers or live offers.',
       'A full privacy policy would be published before any real service launch.'
     ]

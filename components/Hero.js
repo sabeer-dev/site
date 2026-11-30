@@ -1,9 +1,19 @@
 'use client';
 
 import { Icon } from './Icons';
-import { suggestions } from '../data/catalog';
+import { locationOptions, suggestions } from '../data/catalog';
 
-export default function Hero({ query, setQuery, onSuggestion, onScroll, productCount, categoryCount }) {
+export default function Hero({
+  query,
+  setQuery,
+  location,
+  onLocation,
+  onSuggestion,
+  onScroll,
+  productCount,
+  categoryCount,
+  locationCount
+}) {
   const handleSubmit = (event) => {
     event.preventDefault();
     onScroll('browse-products');
@@ -11,29 +21,48 @@ export default function Hero({ query, setQuery, onSuggestion, onScroll, productC
 
   return (
     <section className="hero section" id="home">
+      <div className="hero-backdrop" aria-hidden="true" />
       <div className="container hero-inner">
         <div className="hero-copy">
-          <h1>Compare Prices. <span className="accent">Save More.</span> Shop Smarter.</h1>
+          <span className="hero-eyebrow"><Icon name="sparkles" /> Nigeria&apos;s food price comparison demo</span>
+          <h1>Know Your Food Prices <span className="accent">Before You Shop.</span></h1>
           <p className="lead">
-            Find affordable prices for everyday food and groceries across Nigeria. Compare options before you spend your money.
+            Compare food prices across Nigerian markets, discover affordable sellers, and make smarter shopping decisions.
           </p>
 
           <form className="search-panel" id="hero-search-form" role="search" onSubmit={handleSubmit}>
-            <label className="sr-only" htmlFor="hero-search">Search for a product</label>
-            <div className="search-box">
+            <label className="sr-only" htmlFor="hero-search">Search for a food product</label>
+            <label className="sr-only" htmlFor="hero-location">Choose a location</label>
+            <div className="hero-search-grid">
               <div className="search-field">
                 <Icon name="search" />
                 <input
                   id="hero-search"
                   type="search"
-                  placeholder="Search rice, palm oil, tomatoes, beans..."
+                  placeholder="Search rice, beans, garri, yam..."
                   autoComplete="off"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </div>
-              <button className="btn btn-primary" type="submit">
-                Search <Icon name="arrow-right" />
+              <div className="hero-location-field">
+                <Icon name="map-pin" />
+                <select
+                  id="hero-location"
+                  value={location}
+                  onChange={(event) => onLocation(event.target.value, false)}
+                >
+                  <option value="all">All locations</option>
+                  {locationOptions.map((group) => (
+                    <optgroup key={group.group} label={group.group}>
+                      {group.items.map((item) => <option key={item} value={item}>{item}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+                <Icon name="chevron-down" className="chevron" />
+              </div>
+              <button className="btn btn-primary hero-search-btn" type="submit">
+                Explore Prices <Icon name="arrow-right" />
               </button>
             </div>
             <div className="suggestions">
@@ -51,28 +80,30 @@ export default function Hero({ query, setQuery, onSuggestion, onScroll, productC
             </div>
           </form>
 
-          <div className="hero-actions">
-            <button className="btn btn-primary" type="button" onClick={() => onScroll('browse-products')}>
-              Explore Products <Icon name="arrow-right" />
-            </button>
-            <button className="btn btn-secondary" type="button" onClick={() => onScroll('how-it-works')}>
-              How It Works
-            </button>
-          </div>
-
-          <div className="hero-trust" aria-label="Platform highlights">
-            <span><Icon name="check-circle" /> <span>{productCount}</span> sample products</span>
-            <span><Icon name="check-circle" /> {categoryCount} food categories</span>
-            <span><Icon name="check-circle" /> Clear demo data</span>
-          </div>
+          <p className="hero-demo-note"><Icon name="info" /> Sample catalogue for demonstration. No real prices or purchases.</p>
         </div>
 
         <div
           className="hero-visual"
           role="img"
-          aria-label="Illustration of the Naija Food Prices comparison screen showing three sellers and their sample prices"
+          aria-label="Food photography from the sample catalogue beside a comparison card"
         >
           <div className="hero-glow" />
+          <div className="photo-collage">
+            <div className="photo-main">
+              <img src="/assets/products/basmati-rice.jpg" alt="" loading="eager" decoding="async" />
+              <span className="photo-label">Rice &amp; Grains</span>
+            </div>
+            <div className="photo-tile photo-tile-one">
+              <img src="/assets/products/fresh-pepper.jpg" alt="" loading="eager" decoding="async" />
+            </div>
+            <div className="photo-tile photo-tile-two">
+              <img src="/assets/products/palm-oil.jpg" alt="" loading="eager" decoding="async" />
+            </div>
+            <div className="photo-tile photo-tile-three">
+              <img src="/assets/products/tomatoes-basket.jpg" alt="" loading="eager" decoding="async" />
+            </div>
+          </div>
           <div className="app-window">
             <div className="app-top">
               <div className="app-dots"><span /><span /><span /></div>
@@ -116,7 +147,7 @@ export default function Hero({ query, setQuery, onSuggestion, onScroll, productC
           </div>
           <div className="float-card float-location">
             <Icon name="map-pin" />
-            <div><small>Best price in</small><strong>Lagos</strong></div>
+            <div><small>Locations covered</small><strong>{locationCount}</strong></div>
           </div>
         </div>
       </div>

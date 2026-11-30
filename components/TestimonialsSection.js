@@ -1,31 +1,24 @@
 import { Icon } from './Icons';
 
-export default function TestimonialsSection({ testimonials }) {
+export default function TestimonialsSection() {
   return (
     <section className="section testimonials-section" id="testimonials">
       <div className="container">
         <div className="section-heading">
           <span className="section-tag"><Icon name="star" /> Shopper voices</span>
-          <h2>Made for the way Nigeria shops</h2>
-          <p>Sample stories that show the kind of experience Naija Food Prices is built to deliver.</p>
+          <h2>Genuine reviews will appear here</h2>
+          <p>We only publish real customer experiences. Once verified reviews are available, they will be shown in this section.</p>
         </div>
-        <p className="demo-banner">
-          <Icon name="info" /> Demonstration content — sample reviews are shown until real customer reviews are available.
-        </p>
-        <div className="testimonial-grid">
-          {testimonials.map((item) => (
-            <article className="testimonial-card" key={item.name}>
-              <div className="stars" aria-hidden="true">
-                {Array.from({ length: 5 }, (_, index) => <Icon key={index} name="star" />)}
-              </div>
-              <blockquote>{item.quote}</blockquote>
-              <div className="person">
-                <span className="avatar">{item.initials}</span>
-                <div><strong>{item.name}</strong><span>{item.location}</span></div>
-                <span className="sample-chip">Sample</span>
-              </div>
-            </article>
-          ))}
+        <div className="reviews-empty">
+          <div className="reviews-empty-icon"><Icon name="star" /></div>
+          <div>
+            <h3>No testimonials published yet</h3>
+            <p>
+              We do not display invented customer stories. Sample reviews remain in the demo dataset for admin testing only
+              and are not shown to shoppers.
+            </p>
+          </div>
+          <span className="reviews-badge"><Icon name="shield" /> Verified reviews only</span>
         </div>
       </div>
     </section>
