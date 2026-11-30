@@ -1,5 +1,6 @@
 import './globals.css';
 import './enhancements.css';
+import './interactions.css';
 import { IconSprite } from '../components/Icons';
 
 export const metadata = {

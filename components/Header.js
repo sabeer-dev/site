@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from './Icons';
 
 const links = [
@@ -13,6 +13,8 @@ const links = [
 ];
 
 export default function Header({ navOpen, setNavOpen, onNavigate }) {
+  const [activeId, setActiveId] = useState('home');
+
   useEffect(() => {
     if (!navOpen) return undefined;
     const handleDocumentClick = (event) => {
@@ -22,6 +24,31 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
     return () => document.removeEventListener('click', handleDocumentClick);
   }, [navOpen, setNavOpen]);
 
+  useEffect(() => {
+    const sections = links
+      .map((link) => document.getElementById(link.id))
+      .filter(Boolean);
+    if (!sections.length) return undefined;
+
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      if (visible[0]) setActiveId(visible[0].target.id);
+    }, {
+      rootMargin: '-28% 0px -62% 0px',
+      threshold: [0, 0.1, 0.25, 0.5]
+    });
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  const navigate = (event, id) => {
+    setActiveId(id);
+    onNavigate(event, id);
+  };
+
   return (
     <header className="site-header">
       <div className="container nav-wrap">
@@ -29,7 +56,7 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
           className="brand"
           href="#home"
           aria-label="Naija Food Prices home"
-          onClick={(event) => onNavigate(event, 'home')}
+          onClick={(event) => navigate(event, 'home')}
         >
           <span className="brand-mark"><Icon name="logo" /></span>
           <span className="brand-name">Naija <span>Food Prices</span></span>
@@ -39,9 +66,10 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
           {links.map((link) => (
             <a
               key={link.id}
-              className="nav-link"
+              className={`nav-link${activeId === link.id ? ' active' : ''}`}
               href={`#${link.id}`}
-              onClick={(event) => onNavigate(event, link.id)}
+              aria-current={activeId === link.id ? 'location' : undefined}
+              onClick={(event) => navigate(event, link.id)}
             >
               {link.label}
             </a>
@@ -53,7 +81,7 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
           <button
             className="btn btn-sm btn-primary nav-cta"
             type="button"
-            onClick={(event) => onNavigate(event, 'browse-products')}
+            onClick={(event) => navigate(event, 'browse-products')}
           >
             Get Started <Icon name="arrow-right" />
           </button>
