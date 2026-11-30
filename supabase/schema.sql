@@ -64,3 +64,7 @@ create policy "Public read sellers" on public.sellers for select using (true);
 
 drop policy if exists "Public read testimonials" on public.testimonials;
 create policy "Public read testimonials" on public.testimonials for select using (true);
+
+-- RLS policies alone are not enough: the anon/authenticated roles also need table grants.
+grant usage on schema public to anon, authenticated;
+grant select on table public.categories, public.products, public.sellers, public.testimonials to anon, authenticated;
