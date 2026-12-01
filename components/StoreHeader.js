@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Icon } from './Icons';
-import AuthButtons from './AuthButtons';
 
 const links = [
   { href: '/#home', label: 'Home' },
@@ -30,7 +29,10 @@ export default function StoreHeader() {
         </nav>
 
         <div className="nav-actions">
-          <AuthButtons compact />
+          <span className="nav-demo">Demo</span>
+          <Link className="btn btn-sm btn-primary nav-cta" href="/#browse-products">
+            Get Started <Icon name="arrow-right" />
+          </Link>
           <Link className="btn btn-sm btn-secondary store-back" href="/">
             <Icon name="arrow-right" className="store-back-icon" /> Back to shop
           </Link>

@@ -1,10 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Icon } from './Icons';
-import { createSupabaseBrowserClient } from '../lib/supabase/browser';
-import { isSupabaseConfigured } from '../lib/supabase/config';
 
 const links = [
   { id: 'home', label: 'Home' },
@@ -17,11 +14,7 @@ const links = [
 ];
 
 export default function Header({ navOpen, setNavOpen, onNavigate }) {
-  const router = useRouter();
   const [activeId, setActiveId] = useState('home');
-  const [userEmail, setUserEmail] = useState('');
-  const [authBusy, setAuthBusy] = useState(false);
-  const [supabase] = useState(() => (isSupabaseConfigured ? createSupabaseBrowserClient() : null));
 
   useEffect(() => {
     if (!navOpen) return undefined;
@@ -72,33 +65,6 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!supabase) return undefined;
-    let mounted = true;
-
-    supabase.auth.getUser().then(({ data }) => {
-      if (mounted) setUserEmail(data.user?.email || '');
-    });
-
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserEmail(session?.user?.email || '');
-    });
-
-    return () => {
-      mounted = false;
-      subscription?.subscription?.unsubscribe();
-    };
-  }, [supabase]);
-
-  const handleSignOut = async () => {
-    if (!supabase || authBusy) return;
-    setAuthBusy(true);
-    await supabase.auth.signOut();
-    setAuthBusy(false);
-    router.push('/');
-    router.refresh();
-  };
-
   const navigate = (event, id) => {
     setActiveId(id);
     onNavigate(event, id);
@@ -132,21 +98,14 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
         </nav>
 
         <div className="nav-actions">
-          {userEmail ? (
-            <>
-              <span className="nav-user" title={userEmail}>{userEmail}</span>
-              <button className="btn btn-sm btn-secondary nav-auth-btn" type="button" onClick={handleSignOut} disabled={authBusy}>
-                {authBusy ? 'Signing out...' : 'Sign out'}
-              </button>
-            </>
-          ) : (
-            <>
-              <a className="nav-auth-link" href="/login">Sign in</a>
-              <a className="btn btn-sm btn-primary nav-auth-btn nav-register" href="/register">
-                Register <Icon name="arrow-right" />
-              </a>
-            </>
-          )}
+          <span className="nav-demo">Demo</span>
+          <button
+            className="btn btn-sm btn-primary nav-cta"
+            type="button"
+            onClick={(event) => navigate(event, 'browse-products')}
+          >
+            Get Started <Icon name="arrow-right" />
+          </button>
           <button
             className="nav-toggle"
             type="button"

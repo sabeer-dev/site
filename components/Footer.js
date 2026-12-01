@@ -63,8 +63,6 @@ export default function Footer({ onNavigate, onInfo, dataSource = 'sample' }) {
             <h3>Company</h3>
             <ul>
               <li><a href="#about-us" onClick={(event) => onNavigate(event, 'about-us')}>About Us</a></li>
-              <li><a href="/login">Sign in</a></li>
-              <li><a href="/register">Create account</a></li>
               <li><a href="mailto:hello@naijafoodprices.example">Contact</a></li>
               <li><button className="footer-link" type="button" onClick={() => onInfo('privacy')}>Privacy Policy</button></li>
               <li><button className="footer-link" type="button" onClick={() => onInfo('terms')}>Terms and Conditions</button></li>
