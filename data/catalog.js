@@ -363,36 +363,52 @@ export const suggestions = ['Rice', 'Beans', 'Garri', 'Yam', 'Tomatoes', 'Palm O
 
 export const foodCollections = [
   {
-    id: 'rice-grains', label: 'Rice & Grains', desc: 'Rice, maize, semolina and other everyday grains.',
-    icon: 'rice', category: 'staples', tags: ['rice', 'grains', 'maize', 'garri', 'semolina']
+    id: 'rice', label: 'Rice', desc: 'Compare local and premium rice across markets.',
+    icon: 'rice', image: '/assets/products/basmati-rice.jpg', category: 'staples', tags: ['rice']
   },
   {
-    id: 'beans-legumes', label: 'Beans & Legumes', desc: 'Brown beans and protein-rich staples for the pot.',
-    icon: 'beans', category: 'staples', tags: ['beans', 'brown beans']
+    id: 'beans', label: 'Beans', desc: 'Find affordable beans for everyday meals.',
+    icon: 'beans', image: '/assets/products/brown-beans.jpg', category: 'staples', tags: ['beans', 'brown beans']
   },
   {
-    id: 'fresh-vegetables', label: 'Fresh Vegetables', desc: 'Tomatoes, pepper, potatoes and fresh produce.',
-    icon: 'tomato', category: 'produce', tags: ['tomatoes', 'vegetables', 'pepper', 'potato', 'yam']
+    id: 'garri', label: 'Garri', desc: 'Check garri prices before you buy.',
+    icon: 'rice', image: '/assets/products/garri.jpg', category: 'staples', tags: ['garri', 'cassava']
   },
   {
-    id: 'fruits', label: 'Fruits', desc: 'Fresh fruit options for everyday snacking.',
-    icon: 'banana', category: 'produce', tags: ['fruit', 'banana']
+    id: 'yam', label: 'Yam', desc: 'Explore yam tuber prices by city and market.',
+    icon: 'yam', image: '/assets/products/yam-10kg.jpg', category: 'produce', tags: ['yam', 'tuber']
   },
   {
-    id: 'cooking-oil', label: 'Cooking Oil', desc: 'Palm oil and vegetable oil for your kitchen.',
-    icon: 'oil', category: 'cooking', tags: ['oil', 'palm oil', 'vegetable oil', 'cooking oil']
+    id: 'tomatoes', label: 'Tomatoes', desc: 'Fresh tomato basket prices from sample sellers.',
+    icon: 'tomato', image: '/assets/products/tomatoes-basket.jpg', category: 'produce', tags: ['tomatoes', 'tomato']
   },
   {
-    id: 'meat-chicken', label: 'Meat & Chicken', desc: 'Beef, chicken and eggs from sample sellers.',
-    icon: 'meat', category: 'protein', tags: ['meat', 'beef', 'chicken', 'eggs']
+    id: 'onions', label: 'Onions', desc: 'Onion listings will appear as catalogue data is added.',
+    icon: 'pepper', image: '/assets/categories/onions.jpg', category: 'produce', tags: ['onion', 'onions']
   },
   {
-    id: 'fish-seafood', label: 'Fish & Seafood', desc: 'Smoked catfish and other seafood options.',
-    icon: 'fish', category: 'protein', tags: ['fish', 'catfish', 'smoked fish']
+    id: 'palm-oil', label: 'Palm Oil', desc: 'Compare palm oil prices for your kitchen.',
+    icon: 'oil', image: '/assets/products/palm-oil.jpg', category: 'cooking', tags: ['palm oil']
   },
   {
-    id: 'drinks', label: 'Drinks & Beverages', desc: 'Water, juice, soft drinks and local favourites.',
-    icon: 'drink', category: 'drinks', tags: ['drinks', 'beverages', 'water', 'juice', 'zobo', 'soft drinks']
+    id: 'groundnut-oil', label: 'Groundnut Oil', desc: 'Groundnut oil listings will appear as catalogue data is added.',
+    icon: 'oil', image: '/assets/categories/groundnut-oil.jpg', category: 'cooking', tags: ['groundnut oil', 'groundnut']
+  },
+  {
+    id: 'chicken', label: 'Chicken', desc: 'Frozen chicken prices from sample markets.',
+    icon: 'meat', image: '/assets/products/frozen-chicken.jpg', category: 'protein', tags: ['chicken', 'frozen chicken']
+  },
+  {
+    id: 'fish', label: 'Fish', desc: 'Smoked and fresh fish options in the catalogue.',
+    icon: 'fish', image: '/assets/products/smoked-catfish.jpg', category: 'protein', tags: ['fish', 'catfish', 'smoked fish']
+  },
+  {
+    id: 'vegetables', label: 'Vegetables', desc: 'Fresh vegetables and produce across Nigerian cities.',
+    icon: 'sprout', image: '/assets/products/fresh-pepper.jpg', category: 'produce', tags: ['vegetables', 'pepper', 'potato', 'tomatoes']
+  },
+  {
+    id: 'fruits', label: 'Fruits', desc: 'Fruit prices from available sample listings.',
+    icon: 'banana', image: '/assets/products/banana-bunch.jpg', category: 'produce', tags: ['fruit', 'banana']
   }
 ];
 
@@ -402,6 +418,27 @@ export const locationOptions = [
   { group: 'Major cities', items: ['Lagos', 'Kano', 'Abuja (FCT)', 'Kaduna', 'Ibadan', 'Port Harcourt'] },
   { group: 'Other locations', items: ['Enugu', 'Abeokuta', 'Ilorin', 'Jos', 'Maiduguri', 'Owerri', 'Calabar', 'Warri'] }
 ];
+
+export const stateCityOptions = [
+  { state: 'Lagos', cities: ['Lagos'] },
+  { state: 'Kano', cities: ['Kano'] },
+  { state: 'FCT', cities: ['Abuja (FCT)'] },
+  { state: 'Kaduna', cities: ['Kaduna'] },
+  { state: 'Oyo', cities: ['Ibadan'] },
+  { state: 'Rivers', cities: ['Port Harcourt'] },
+  { state: 'Enugu', cities: ['Enugu'] },
+  { state: 'Ogun', cities: ['Abeokuta'] },
+  { state: 'Kwara', cities: ['Ilorin'] },
+  { state: 'Plateau', cities: ['Jos'] },
+  { state: 'Borno', cities: ['Maiduguri'] },
+  { state: 'Imo', cities: ['Owerri'] },
+  { state: 'Cross River', cities: ['Calabar'] },
+  { state: 'Delta', cities: ['Warri'] }
+];
+
+export const locationToState = Object.fromEntries(
+  stateCityOptions.flatMap((group) => group.cities.map((city) => [city, group.state]))
+);
 
 export const steps = [
   { number: '01', icon: 'search', title: 'Search for your favourite food.', text: 'Type the food item you need and see relevant sample listings instantly.' },

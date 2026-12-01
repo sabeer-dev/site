@@ -6,7 +6,7 @@ const exploreLinks = [
   { id: 'browse-products', label: 'Browse Products' },
   { id: 'categories', label: 'Categories' },
   { id: 'how-it-works', label: 'How It Works' },
-  { id: 'location', label: 'Locations' }
+  { id: 'location', label: 'Popular Markets' }
 ];
 
 const socialLinks = [

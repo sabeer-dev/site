@@ -81,6 +81,11 @@ export default function Hero({
           </form>
 
           <p className="hero-demo-note"><Icon name="info" /> Sample catalogue for demonstration. No real prices or purchases.</p>
+          <div className="hero-trust" aria-label="Marketplace features">
+            <span><Icon name="check-circle" /> Market-level sample prices</span>
+            <span><Icon name="map-pin" /> State &amp; city filters</span>
+            <span><Icon name="heart" /> Saved favourites</span>
+          </div>
         </div>
 
         <div

@@ -8,6 +8,7 @@ const links = [
   { id: 'browse-products', label: 'Browse Food' },
   { id: 'categories', label: 'Categories' },
   { id: 'compare-prices', label: 'Compare Prices' },
+  { id: 'location', label: 'Markets' },
   { id: 'about-us', label: 'About Us' },
   { id: 'contact', label: 'Contact' }
 ];
@@ -27,21 +28,41 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
   useEffect(() => {
     const sections = links
       .map((link) => document.getElementById(link.id))
-      .filter(Boolean);
+      .filter(Boolean)
+      .sort((a, b) => {
+        const aTop = a.getBoundingClientRect().top + window.scrollY;
+        const bTop = b.getBoundingClientRect().top + window.scrollY;
+        return aTop - bTop;
+      });
     if (!sections.length) return undefined;
 
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-      if (visible[0]) setActiveId(visible[0].target.id);
-    }, {
-      rootMargin: '-28% 0px -62% 0px',
-      threshold: [0, 0.1, 0.25, 0.5]
-    });
+    let frame = 0;
+    const updateActive = () => {
+      const marker = window.scrollY + 170;
+      let current = sections[0];
+      sections.forEach((section) => {
+        if (section.getBoundingClientRect().top + window.scrollY <= marker) current = section;
+      });
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
+      setActiveId(nearBottom ? sections[sections.length - 1].id : current.id);
+    };
 
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        updateActive();
+        frame = 0;
+      });
+    };
+
+    updateActive();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', updateActive);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', updateActive);
+    };
   }, []);
 
   const navigate = (event, id) => {

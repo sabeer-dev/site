@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { fetchCatalog, fallbackCatalog } from '../lib/data-source';
-import { locationOptions as staticLocationOptions } from '../data/catalog';
+import { locationOptions as staticLocationOptions, locationToState } from '../data/catalog';
 import { lowestPrice } from '../lib/format';
 import Header from './Header';
 import Hero from './Hero';
@@ -32,6 +32,7 @@ export default function LandingPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [collection, setCollection] = useState(null);
+  const [stateFilter, setStateFilter] = useState('all');
   const [location, setLocation] = useState('all');
   const [market, setMarket] = useState('all');
   const [sort, setSort] = useState('popular');
@@ -79,29 +80,35 @@ export default function LandingPage() {
     const shops = new Set();
     for (const product of catalog.products) {
       for (const seller of product.sellers || []) {
-        if (location === 'all' || seller.location === location) {
-          if (seller.shop) shops.add(seller.shop);
-        }
+        const sellerState = locationToState[seller.location] || 'all';
+        const matchesState = stateFilter === 'all' || sellerState === stateFilter;
+        const matchesCity = location === 'all' || seller.location === location;
+        if (matchesState && matchesCity && seller.shop) shops.add(seller.shop);
       }
-      if (product.shop && (location === 'all' || product.location === location)) {
+      const productState = locationToState[product.location] || 'all';
+      const matchesProductState = stateFilter === 'all' || productState === stateFilter;
+      const matchesProductCity = location === 'all' || product.location === location;
+      if (product.shop && matchesProductState && matchesProductCity) {
         shops.add(product.shop);
       }
     }
     return [...shops].sort((a, b) => a.localeCompare(b));
-  }, [catalog.products, location]);
+  }, [catalog.products, location, stateFilter]);
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const list = catalog.products.filter((product) => {
+      const productState = locationToState[product.location] || 'all';
       const matchesCategory = category === 'all' || product.category === category;
+      const matchesState = stateFilter === 'all' || productState === stateFilter;
       const matchesLocation = location === 'all' || product.location === location;
       const matchesMarket = market === 'all'
         || product.shop === market
         || (product.sellers || []).some((seller) => seller.shop === market);
       const matchesSaved = !savedOnly || favorites.includes(product.id);
       const matchesCollection = !collection
-        || product.category === collection.category
-          && (collection.tags || []).some((tag) => (product.tags || []).includes(tag));
+        || (product.category === collection.category
+          && (collection.tags || []).some((tag) => (product.tags || []).includes(tag)));
       const haystack = [
         product.name,
         product.categoryLabel,
@@ -109,7 +116,7 @@ export default function LandingPage() {
         product.location,
         ...(product.tags || [])
       ].join(' ').toLowerCase();
-      return matchesCategory && matchesLocation && matchesMarket && matchesSaved && matchesCollection
+      return matchesCategory && matchesState && matchesLocation && matchesMarket && matchesSaved && matchesCollection
         && (!needle || haystack.includes(needle));
     });
 
@@ -120,7 +127,7 @@ export default function LandingPage() {
       return [...list].sort((a, b) => lowestPrice(b) - lowestPrice(a));
     }
     return list;
-  }, [query, category, collection, location, market, sort, savedOnly, favorites, catalog.products]);
+  }, [query, category, collection, stateFilter, location, market, sort, savedOnly, favorites, catalog.products]);
 
   useEffect(() => {
     document.body.classList.toggle('nav-open', navOpen);
@@ -183,7 +190,20 @@ export default function LandingPage() {
 
   const handleLocation = (value, shouldScroll) => {
     setLocation(value);
+    setStateFilter(value === 'all' ? 'all' : (locationToState[value] || 'all'));
     setMarket('all');
+    if (shouldScroll) handleScroll('browse-products');
+  };
+
+  const handleState = (value) => {
+    setStateFilter(value);
+    setLocation('all');
+    setMarket('all');
+    setCollection(null);
+  };
+
+  const handleMarket = (value, shouldScroll) => {
+    setMarket(value);
     if (shouldScroll) handleScroll('browse-products');
   };
 
@@ -191,6 +211,7 @@ export default function LandingPage() {
     setQuery('');
     setCategory('all');
     setCollection(null);
+    setStateFilter('all');
     setLocation('all');
     setMarket('all');
     setSort('popular');
@@ -235,14 +256,24 @@ export default function LandingPage() {
           sellerCount={sellerCount}
           source={catalog.source}
         />
+        <CategoriesSection
+          collection={collection}
+          categories={catalog.categories}
+          products={catalog.products}
+          onCategory={handleCategory}
+          onCollection={handleCollection}
+        />
         <ProductsSection
           query={query}
           setQuery={setQuery}
           category={category}
           collection={collection}
+          stateValue={stateFilter}
+          onState={handleState}
           location={location}
+          onLocation={handleLocation}
           market={market}
-          onMarket={setMarket}
+          onMarket={handleMarket}
           markets={markets}
           sort={sort}
           onSort={setSort}
@@ -256,24 +287,17 @@ export default function LandingPage() {
           onClear={handleClear}
           onCompare={handleCompare}
         />
-        <CategoriesSection
-          collection={collection}
-          categories={catalog.categories}
-          products={catalog.products}
-          onCategory={handleCategory}
-          onCollection={handleCollection}
-        />
         <CompareSection products={catalog.products} onCompare={handleCompare} />
-        <StepsSection />
-        <AboutSection productCount={catalog.products.length} categories={catalog.categories} />
         <LocationSection
           location={location}
           market={market}
           markets={markets}
           products={catalog.products}
           onLocation={handleLocation}
-          onMarket={setMarket}
+          onMarket={handleMarket}
         />
+        <StepsSection />
+        <AboutSection productCount={catalog.products.length} categories={catalog.categories} />
         <TestimonialsSection />
         <CtaSection onScroll={handleScroll} />
       </main>

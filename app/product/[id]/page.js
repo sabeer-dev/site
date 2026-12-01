@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { fetchCatalog } from '../../../lib/data-source';
 import { formatPrice, lowestPrice } from '../../../lib/format';
-import { Icon, IconSprite } from '../../../components/Icons';
+import { Icon } from '../../../components/Icons';
+import StoreHeader from '../../../components/StoreHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,17 +30,20 @@ export default async function ProductPage({ params }) {
   const saving = product.was - lowest;
   const unit = product.name.includes('–') ? product.name.split('–').pop().trim() : 'Sample unit';
   const shareText = encodeURIComponent(`Check the sample prices for ${product.name} on Naija Food Prices.`);
+  const related = catalog.products
+    .filter((item) => item.id !== product.id && item.category === product.category)
+    .slice(0, 4);
 
   return (
     <>
-      <IconSprite />
+      <StoreHeader />
       <main className="detail-page">
         <div className="container">
           <nav className="detail-breadcrumb" aria-label="Breadcrumb">
             <Link href="/">Home</Link>
-            <IconSpriteLink />
+            <span aria-hidden="true" className="breadcrumb-sep">/</span>
             <Link href="/#browse-products">Browse Food</Link>
-            <IconSpriteLink />
+            <span aria-hidden="true" className="breadcrumb-sep">/</span>
             <span aria-current="page">{product.name}</span>
           </nav>
 
@@ -60,6 +64,7 @@ export default async function ProductPage({ params }) {
                 <span><Icon name="tag" /> {unit}</span>
                 <span><Icon name="map-pin" /> {product.location}</span>
                 <span><Icon name="building" /> {product.shop}</span>
+                <span><Icon name="basket" /> {sellers.length} sample {sellers.length === 1 ? 'offer' : 'offers'}</span>
               </div>
               <div className="detail-price">
                 <div>
@@ -70,6 +75,9 @@ export default async function ProductPage({ params }) {
               </div>
               <p className="detail-note">
                 <Icon name="info" /> Demo catalogue — these prices and sellers are sample data, not live market offers.
+              </p>
+              <p className="detail-note">
+                <Icon name="clock" /> Sample listing · last updated not provided.
               </p>
               <div className="detail-actions">
                 <Link className="btn btn-primary" href="/#compare-prices">
@@ -120,12 +128,38 @@ export default async function ProductPage({ params }) {
               </table>
             </div>
           </section>
+
+          {related.length ? (
+            <section className="detail-related">
+              <div className="section-heading heading-split">
+                <div>
+                  <span className="section-tag"><Icon name="grid" /> More to compare</span>
+                  <h2>Similar sample food items</h2>
+                  <p>Keep exploring the same category and compare more everyday food prices.</p>
+                </div>
+                <Link className="btn btn-secondary" href="/#browse-products">
+                  Browse all food <Icon name="arrow-right" />
+                </Link>
+              </div>
+              <div className="related-grid">
+                {related.map((item) => (
+                  <Link className="related-card" href={`/product/${encodeURIComponent(item.id)}`} key={item.id}>
+                    <span className="related-media">
+                      <img src={item.image} alt={`${item.name} — sample product photo`} loading="lazy" />
+                    </span>
+                    <span className="related-body">
+                      <span className="product-category">{item.categoryLabel}</span>
+                      <strong>{item.name}</strong>
+                      <span className="related-price">{formatPrice(lowestPrice(item))}</span>
+                      <span className="related-location"><Icon name="map-pin" /> {item.location}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
       </main>
     </>
   );
-}
-
-function IconSpriteLink() {
-  return <span aria-hidden="true" className="breadcrumb-sep">/</span>;
 }

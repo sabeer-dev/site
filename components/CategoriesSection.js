@@ -1,7 +1,30 @@
 'use client';
 
+import { useState } from 'react';
 import { Icon } from './Icons';
 import { foodCollections } from '../data/catalog';
+
+function CategoryImage({ item }) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <span className="category-media">
+      {!failed && item.image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className="category-image"
+          src={item.image}
+          alt=""
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="category-image-fallback"><Icon name={item.icon || 'leaf'} /></span>
+      )}
+      <span className="category-media-shade" aria-hidden="true" />
+    </span>
+  );
+}
 
 export default function CategoriesSection({ collection, products, onCollection }) {
   return (
@@ -9,35 +32,48 @@ export default function CategoriesSection({ collection, products, onCollection }
       <div className="container">
         <div className="section-heading heading-split">
           <div>
-            <span className="section-tag"><Icon name="grid" /> Food categories</span>
-            <h2>Shop by what&apos;s in your basket</h2>
-            <p>Explore eight curated food collections built from the current sample catalogue. Each card opens matching items in the browser below.</p>
+            <span className="section-tag"><Icon name="grid" /> Popular food categories</span>
+            <h2>Start with what you need today</h2>
+            <p>
+              Browse twelve everyday Nigerian food categories. Each card opens matching sample
+              listings in the price browser below.
+            </p>
           </div>
           <div className="demo-note">
             <Icon name="info" />
-            <span><strong>Curated views:</strong> collections use existing sample products and tags.</span>
+            <span><strong>Curated views:</strong> categories use existing sample products and tags. Items without sample listings show a clear empty state.</span>
           </div>
         </div>
-        <div className="category-grid">
+        <div className="category-grid category-image-grid">
           {foodCollections.map((item) => {
             const count = products.filter((product) => (
               product.category === item.category
               && (item.tags || []).some((tag) => (product.tags || []).includes(tag))
             )).length;
-            const active = collection?.id === item.id;
+            const isActive = collection?.id === item.id;
+
             return (
               <button
-                key={item.id}
-                className={`category-card${active ? ' active' : ''}`}
+                className={`category-card category-photo-card${isActive ? ' active' : ''}`}
                 type="button"
-                aria-pressed={active}
+                key={item.id}
+                aria-pressed={isActive}
                 onClick={() => onCollection(item)}
               >
-                <span className={`category-icon tone-${item.id}`}><Icon name={item.icon} /></span>
-                <span className="sr-only">Browse </span>
-                <h3>{item.label}</h3>
-                <p>{item.desc}</p>
-                <span className="category-foot"><span>{count} sample {count === 1 ? 'item' : 'items'}</span><Icon name="arrow-right" /></span>
+                <CategoryImage item={item} />
+                <span className="category-photo-body">
+                  <span className="category-photo-top">
+                    <span className="category-photo-label">{item.label}</span>
+                    <span className="category-photo-count">
+                      {count > 0 ? `${count} sample ${count === 1 ? 'item' : 'items'}` : 'No sample items yet'}
+                    </span>
+                  </span>
+                  <span className="category-photo-desc">{item.desc}</span>
+                  <span className="category-foot">
+                    <span>{count > 0 ? 'Compare prices' : 'Explore category'}</span>
+                    <Icon name="arrow-right" />
+                  </span>
+                </span>
               </button>
             );
           })}
