@@ -22,12 +22,12 @@ export async function proxy(request) {
     }
   });
 
-  // Refresh the auth cookie before rendering protected routes.
+  // Refresh the auth cookie before rendering protected routes and customer sessions.
   await supabase.auth.getUser();
 
   return response;
 }
 
 export const config = {
-  matcher: ['/admin/:path*']
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)']
 };
