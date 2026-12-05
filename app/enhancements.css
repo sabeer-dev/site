@@ -401,3 +401,153 @@ section[id], footer[id] { scroll-margin-top: 92px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* Dark-blue admin dashboard theme */
+.admin-page {
+  background: #07172e;
+  color: #f4f8ff;
+}
+.admin-sidebar {
+  background: #061225;
+  border-right: 1px solid #274769;
+  color: #f4f8ff;
+}
+.admin-sidebar-brand {
+  border-bottom-color: #274769;
+}
+.admin-sidebar-brand .brand-mark {
+  background: #153b67;
+  color: #83bfff;
+}
+.admin-sidebar-brand small,
+.admin-sidebar-foot small,
+.admin-breadcrumb,
+.admin-topbar p {
+  color: #aebfd3;
+}
+.admin-nav a {
+  color: #b8c9df;
+}
+.admin-nav a:hover,
+.admin-nav a.active {
+  background: #153b67;
+  color: #83bfff;
+}
+.admin-sidebar-foot {
+  background: #0d2444;
+  border: 1px solid #274769;
+}
+.admin-avatar {
+  background: #53a4ff;
+  color: #07172e;
+}
+.admin-main {
+  background:
+    radial-gradient(circle at 100% 0, rgba(83, 164, 255, .08), transparent 30%),
+    #07172e;
+}
+.admin-topbar h1,
+.admin-panel-head h2,
+.admin-panel-head h3,
+.admin-item-main strong,
+.admin-empty h3 {
+  color: #f4f8ff;
+}
+.admin-panel,
+.admin-stat-card,
+.admin-item,
+.admin-sellers,
+.admin-list-tools {
+  background: #0d2444;
+  border-color: #274769;
+  box-shadow: 0 18px 45px rgba(2, 10, 26, .32);
+}
+.admin-stat-icon {
+  background: #153b67;
+  color: #83bfff;
+}
+.admin-stat-card strong,
+.admin-item-price,
+.admin-panel-kicker {
+  color: #83bfff;
+}
+.admin-stat-card span,
+.admin-field label,
+.admin-item-main span,
+.admin-list-tools span,
+.admin-empty,
+.admin-empty p {
+  color: #b8c9df;
+}
+.admin-field input,
+.admin-field select,
+.admin-seller-row input,
+.admin-list-tools input {
+  background: #07172e;
+  border-color: #274769;
+  color: #f4f8ff;
+}
+.admin-field input::placeholder,
+.admin-seller-row input::placeholder,
+.admin-list-tools input::placeholder {
+  color: #91a8c4;
+}
+.admin-field input:focus,
+.admin-field select:focus,
+.admin-seller-row input:focus,
+.admin-list-tools input:focus {
+  border-color: #53a4ff;
+  box-shadow: 0 0 0 3px rgba(83, 164, 255, .18);
+}
+.admin-seller-row .icon-btn {
+  background: #153b67;
+  border-color: #274769;
+  color: #ffb3be;
+}
+.admin-item {
+  background: #0d2444;
+}
+.admin-item:hover {
+  border-color: #53a4ff;
+}
+.admin-item-thumb {
+  background: #153b67;
+  color: #83bfff;
+}
+.admin-empty {
+  border-color: #274769;
+  background: #0a1e3b;
+}
+.admin-empty .icon {
+  color: #83bfff;
+}
+.admin-success {
+  background: #123b50;
+  border-color: #24647a;
+  color: #9edcff;
+}
+.admin-error {
+  background: #481f2b;
+  border-color: #75364a;
+  color: #ffd8df;
+}
+.admin-page .btn-primary {
+  background: #53a4ff;
+  color: #07172e;
+  box-shadow: 0 12px 24px rgba(83, 164, 255, .24);
+}
+.admin-page .btn-primary:hover {
+  background: #83bfff;
+}
+.admin-page .btn-secondary {
+  background: #0d2444;
+  color: #b8c9df;
+  border-color: #274769;
+}
+.admin-page .text-btn,
+.admin-page .text-btn.danger {
+  color: #83bfff;
+}
+.admin-page .text-btn.danger {
+  color: #ffb3be;
+}

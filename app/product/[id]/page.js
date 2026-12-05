@@ -12,10 +12,10 @@ export async function generateMetadata({ params }) {
   const catalog = await fetchCatalog();
   const product = catalog.products.find((item) => item.id === id);
   return {
-    title: product ? `${product.name} — Naija Food Prices` : 'Product not found — Naija Food Prices',
+    title: product ? product.name : 'Product not found',
     description: product
-      ? `Compare sample prices for ${product.name} across markets in Nigeria.`
-      : 'Food product not found in the Naija Food Prices demo catalogue.'
+      ? `Compare sample prices for ${product.name} across markets in Nigeria on Harvest Basket.`
+      : 'Food product not found in the Harvest Basket catalogue.'
   };
 }
 
@@ -27,9 +27,8 @@ export default async function ProductPage({ params }) {
 
   const sellers = [...(product.sellers || [])].sort((a, b) => a.price - b.price);
   const lowest = lowestPrice(product);
-  const saving = product.was - lowest;
   const unit = product.name.includes('–') ? product.name.split('–').pop().trim() : 'Sample unit';
-  const shareText = encodeURIComponent(`Check the sample prices for ${product.name} on Naija Food Prices.`);
+  const shareText = encodeURIComponent(`Check the sample prices for ${product.name} on Harvest Basket.`);
   const related = catalog.products
     .filter((item) => item.id !== product.id && item.category === product.category)
     .slice(0, 4);
@@ -71,10 +70,9 @@ export default async function ProductPage({ params }) {
                   <span className="mini-label">Lowest sample price</span>
                   <strong>{formatPrice(lowest)}</strong>
                 </div>
-                {saving > 0 ? <span className="detail-saving">Save {formatPrice(saving)}</span> : null}
               </div>
               <p className="detail-note">
-                <Icon name="info" /> Demo catalogue — these prices and sellers are sample data, not live market offers.
+                <Icon name="info" /> Demo catalogue price — illustrative only, not a verified live market quote. Confirm current prices with sellers.
               </p>
               <p className="detail-note">
                 <Icon name="clock" /> Sample listing · last updated not provided.

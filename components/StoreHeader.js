@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Icon } from './Icons';
 
 const links = [
-  { href: '/#home', label: 'Home' },
+  { href: '/', label: 'Home' },
   { href: '/#browse-products', label: 'Browse Food' },
   { href: '/#categories', label: 'Categories' },
   { href: '/#compare-prices', label: 'Compare Prices' },
@@ -15,9 +15,9 @@ export default function StoreHeader() {
   return (
     <header className="site-header store-header">
       <div className="container nav-wrap">
-        <Link className="brand" href="/" aria-label="Naija Food Prices home">
+        <Link className="brand" href="/" aria-label="Harvest Basket home">
           <span className="brand-mark"><Icon name="logo" /></span>
-          <span className="brand-name">Naija <span>Food Prices</span></span>
+          <span className="brand-name">Harvest <span>Basket</span></span>
         </Link>
 
         <nav className="nav-menu store-nav" aria-label="Store navigation">

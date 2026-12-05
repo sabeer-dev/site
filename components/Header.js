@@ -76,11 +76,11 @@ export default function Header({ navOpen, setNavOpen, onNavigate }) {
         <a
           className="brand"
           href="#home"
-          aria-label="Naija Food Prices home"
+          aria-label="Harvest Basket home"
           onClick={(event) => navigate(event, 'home')}
         >
           <span className="brand-mark"><Icon name="logo" /></span>
-          <span className="brand-name">Naija <span>Food Prices</span></span>
+          <span className="brand-name">Harvest <span>Basket</span></span>
         </a>
 
         <nav className="nav-menu" id="primary-nav" aria-label="Primary navigation">

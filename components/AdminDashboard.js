@@ -280,7 +280,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
         <aside className="admin-sidebar" aria-label="Admin navigation">
           <div className="admin-sidebar-brand">
             <span className="brand-mark"><Icon name="logo" /></span>
-            <div><strong>Naija Food Prices</strong><small>Admin workspace</small></div>
+            <div><strong>Harvest Basket</strong><small>Admin workspace</small></div>
           </div>
           <nav className="admin-nav">
             <a className="active" href="#admin-overview"><Icon name="grid" /> Overview</a>
@@ -297,7 +297,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
           <header className="admin-topbar">
             <div>
               <span className="admin-breadcrumb">Workspace / Catalogue</span>
-              <h1>Manage Naija Food Prices</h1>
+              <h1>Manage Harvest Basket</h1>
               <p>Add, edit and organise the sample food catalogue. Changes save directly to Supabase.</p>
             </div>
             <div className="admin-topbar-actions">

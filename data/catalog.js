@@ -473,7 +473,7 @@ export const infoContent = {
   terms: {
     title: 'Terms and Conditions',
     paragraphs: [
-      'Naija Food Prices is presented here as a demonstration concept. All food catalogue information is illustrative sample data and should not be treated as a live offer to sell.',
+      'Harvest Basket is presented here as a demonstration concept. All food catalogue information is illustrative sample data and should not be treated as a live offer to sell.',
       'No purchases, payments or orders are processed through this page. Prices and seller details may not reflect real shops or current market prices.'
     ]
   }

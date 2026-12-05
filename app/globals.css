@@ -758,6 +758,66 @@ body.nav-open .nav-toggle .icon-close { display: block; }
   margin: 14px 0 0;
 }
 .admin-error { background: #fff1f0; color: #9f1c13; border: 1px solid #ffd4cf; }
+.admin-success { background: #edf7f1; color: #08633a; border: 1px solid #cbe8d8; }
+
+/* Dark-blue admin authentication theme */
+.admin-auth {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(83, 164, 255, .16), transparent 38%),
+    linear-gradient(145deg, #061225, #0b2e58);
+  color: #f4f8ff;
+}
+.admin-auth-card {
+  background: #0d2444;
+  border-color: #274769;
+  box-shadow: 0 30px 70px rgba(2, 10, 26, .45);
+}
+.admin-back {
+  color: #b8c9df;
+}
+.admin-back:hover {
+  color: #83bfff;
+}
+.admin-auth-card h1 {
+  color: #f4f8ff;
+}
+.admin-auth-card p,
+.admin-form label {
+  color: #b8c9df;
+}
+.admin-auth-card .section-tag {
+  background: #153b67;
+  border-color: #274769;
+  color: #83bfff;
+}
+.admin-form input,
+.admin-form select {
+  background: #07172e;
+  border-color: #274769;
+  color: #f4f8ff;
+}
+.admin-form input:focus,
+.admin-form select:focus {
+  outline: 3px solid rgba(83, 164, 255, .24);
+  border-color: #53a4ff;
+}
+.admin-form input::placeholder {
+  color: #91a8c4;
+}
+.admin-form .btn-primary {
+  background: #53a4ff;
+  color: #07172e;
+  box-shadow: 0 12px 24px rgba(83, 164, 255, .24);
+}
+.admin-form .btn-primary:hover {
+  background: #83bfff;
+  box-shadow: 0 16px 30px rgba(83, 164, 255, .32);
+}
+.admin-error {
+  background: #481f2b;
+  color: #ffd8df;
+  border-color: #75364a;
+}
 .admin-success { background: var(--green-light); color: var(--green-dark); border: 1px solid #bfe4cd; }
 
 .admin-page { padding: 40px 0 70px; }

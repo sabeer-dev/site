@@ -31,7 +31,7 @@ export default function InfoDialog({ type, onClose }) {
       <div className="modal-shell">
         <div className="modal-head">
           <div>
-            <span className="eyebrow"><Icon name="info" /> Naija Food Prices</span>
+            <span className="eyebrow"><Icon name="info" /> Harvest Basket</span>
             <h2 id="info-title">{content ? content.title : 'Information'}</h2>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Close information">

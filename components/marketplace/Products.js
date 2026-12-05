@@ -1,0 +1,216 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Icon } from '../Icons';
+import { formatPrice } from '../../lib/format';
+import { bestSeller, getUnit } from '../../lib/marketplace';
+import { stateCityOptions } from '../../data/catalog';
+
+function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite }) {
+  const [added, setAdded] = useState(false);
+  const seller = bestSeller(product);
+  const price = seller ? Number(seller.price) : 0;
+  const unit = getUnit(product.name);
+  const offerCount = product.sellers?.length || 0;
+
+  useEffect(() => {
+    if (!added) return undefined;
+    const timer = window.setTimeout(() => setAdded(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [added]);
+
+  const add = () => {
+    onAddToCart({
+      id: product.id,
+      name: product.name,
+      image: product.image,
+      price,
+      unit,
+      shop: seller?.shop || product.shop || ''
+    });
+    setAdded(true);
+  };
+
+  return (
+    <article className="hb-product-card" data-reveal>
+      <div className="hb-product-media">
+        <Link href={`/product/${encodeURIComponent(product.id)}`} aria-label={`View details for ${product.name}`}>
+          <Image src={product.image} alt={product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 25vw" />
+        </Link>
+        <button
+          className={`hb-favorite-btn${isFavorite ? ' is-favorite' : ''}`}
+          type="button"
+          aria-label={isFavorite ? `Remove ${product.name} from saved items` : `Save ${product.name}`}
+          aria-pressed={isFavorite}
+          onClick={() => onToggleFavorite(product.id)}
+        >
+          <Icon name={isFavorite ? 'heart-filled' : 'heart'} />
+        </button>
+        <span className="hb-product-badge">Sample price</span>
+        <span className="hb-product-unit">{unit}</span>
+      </div>
+      <div className="hb-product-body">
+        <div className="hb-product-topline">
+          <span>{product.categoryLabel || 'Foodstuff'}</span>
+          <span><Icon name="map-pin" /> {seller?.location || product.location || 'Nigeria'}</span>
+        </div>
+        <h3>
+          <Link href={`/product/${encodeURIComponent(product.id)}`}>{product.name}</Link>
+        </h3>
+        <div className="hb-product-price">
+          <strong>{formatPrice(price)}</strong>
+        </div>
+        <p className="hb-product-price-note">Illustrative price · not a live quote</p>
+        <p className="hb-product-seller">
+          <Icon name="building" />
+          <span>{seller?.shop || product.shop || 'Market seller'}{offerCount > 1 ? ` · ${offerCount} offers` : ''}</span>
+        </p>
+        <div className="hb-product-actions">
+          <button className={`hb-btn hb-btn-primary hb-add-btn${added ? ' is-added' : ''}`} type="button" onClick={add}>
+            {added ? <><Icon name="check" /> Added</> : <><Icon name="cart" /> Add to Cart</>}
+          </button>
+          <Link className="hb-btn hb-btn-outline hb-details-btn" href={`/product/${encodeURIComponent(product.id)}`}>
+            View Details
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function Products({
+  matches,
+  allCount,
+  query,
+  setQuery,
+  categories,
+  categoryId,
+  activeFilter,
+  onCategory,
+  stateValue,
+  onState,
+  location,
+  onLocation,
+  sort,
+  onSort,
+  onClear,
+  onAddToCart,
+  favorites,
+  onToggleFavorite,
+  savedOnly,
+  onSavedOnly
+}) {
+  const selectedState = stateCityOptions.find((group) => group.state === stateValue);
+  const cityOptions = selectedState ? selectedState.cities : stateCityOptions.flatMap((group) => group.cities);
+  const hasFilters = Boolean(query.trim()) || Boolean(activeFilter) || stateValue !== 'all' || location !== 'all' || sort !== 'popular' || savedOnly;
+
+  return (
+    <section className="hb-section hb-products" id="browse-products">
+      <span id="compare-prices" className="hb-anchor" aria-hidden="true" />
+      <div className="hb-container">
+        <div className="hb-section-head" data-reveal>
+          <div>
+            <span className="hb-kicker"><Icon name="basket" /> Popular food products</span>
+            <h2>Fill your basket for less</h2>
+            <p>Compare listed sellers and locations. Prices shown are illustrative, not live market quotes.</p>
+          </div>
+          <span className="hb-result-pill" aria-live="polite">
+            {matches.length} of {allCount} items
+          </span>
+        </div>
+
+        <div className="hb-filter-panel" data-reveal>
+          <div className="hb-filter-chips" role="group" aria-label="Filter by category">
+            <button className={`hb-chip${!categoryId && !activeFilter ? ' is-active' : ''}`} type="button" onClick={() => onCategory(null)}>
+              All items
+            </button>
+            {categories.map((category) => (
+              <button
+                className={`hb-chip${categoryId === category.id ? ' is-active' : ''}`}
+                type="button"
+                key={category.id}
+                onClick={() => onCategory({ id: category.id, label: category.label, match: { category: category.id } })}
+              >
+                {category.label}
+              </button>
+            ))}
+            <button
+              className={`hb-chip hb-saved-filter${savedOnly ? ' is-active' : ''}`}
+              type="button"
+              aria-pressed={savedOnly}
+              onClick={() => onSavedOnly(!savedOnly)}
+            >
+              <Icon name="heart" /> Saved ({favorites.length})
+            </button>
+          </div>
+
+          <div className="hb-filter-row">
+            <label className="hb-search-field">
+              <span className="hb-sr-only">Search products</span>
+              <Icon name="search" />
+              <input type="search" value={query} placeholder="Search foodstuffs..." autoComplete="off" onChange={(event) => setQuery(event.target.value)} />
+            </label>
+            <label className="hb-select-field">
+              <span className="hb-sr-only">Filter by state</span>
+              <select value={stateValue} onChange={(event) => onState(event.target.value)}>
+                <option value="all">All states</option>
+                {stateCityOptions.map((group) => <option key={group.state} value={group.state}>{group.state}</option>)}
+              </select>
+              <Icon name="chevron-down" />
+            </label>
+            <label className="hb-select-field">
+              <span className="hb-sr-only">Filter by city</span>
+              <select value={location} onChange={(event) => onLocation(event.target.value)}>
+                <option value="all">All cities</option>
+                {cityOptions.map((city) => <option key={city} value={city}>{city}</option>)}
+              </select>
+              <Icon name="chevron-down" />
+            </label>
+            <label className="hb-select-field">
+              <span className="hb-sr-only">Sort products</span>
+              <select value={sort} onChange={(event) => onSort(event.target.value)}>
+                <option value="popular">Most popular</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="price-high">Price: high to low</option>
+              </select>
+              <Icon name="chevron-down" />
+            </label>
+            {hasFilters ? (
+              <button className="hb-clear-btn" type="button" onClick={onClear}><Icon name="close" /> Clear</button>
+            ) : null}
+          </div>
+
+          {activeFilter ? (
+            <div className="hb-active-filter">
+              <Icon name="tag" /> Showing <strong>{activeFilter.label}</strong>
+              <button type="button" onClick={() => onCategory(null)} aria-label="Remove category filter"><Icon name="close" /></button>
+            </div>
+          ) : null}
+        </div>
+
+        {matches.length ? (
+          <div className="hb-product-grid">
+            {matches.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onAddToCart={onAddToCart}
+                isFavorite={favorites.includes(product.id)}
+                onToggleFavorite={onToggleFavorite}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="hb-empty-state" data-reveal>
+            <span className="hb-empty-icon"><Icon name="search" /></span>
+            <h3>No foodstuffs match those filters</h3>
+            <p>Try another search term or clear the filters to see the full catalogue.</p>
+            <button className="hb-btn hb-btn-primary" type="button" onClick={onClear}>Show all foodstuffs</button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

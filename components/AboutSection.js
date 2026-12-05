@@ -9,7 +9,7 @@ export default function AboutSection({ productCount, categories }) {
           <span className="section-tag"><Icon name="shield" /> Why choose us</span>
           <h2>Made for smarter food shopping in Nigeria.</h2>
           <p>
-            Naija Food Prices is designed around a simple idea: Nigerians deserve to know what food costs before they buy.
+            Harvest Basket is designed around a simple idea: Nigerians deserve to know what food costs before they buy.
             Instead of visiting one market stall after another, you can explore options, compare prices and make a more confident decision.
           </p>
           <p className="about-small">

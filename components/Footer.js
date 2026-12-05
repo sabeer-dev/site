@@ -25,11 +25,11 @@ export default function Footer({ onNavigate, onInfo, dataSource = 'sample' }) {
             <a
               className="brand"
               href="#home"
-              aria-label="Naija Food Prices home"
+              aria-label="Harvest Basket home"
               onClick={(event) => onNavigate(event, 'home')}
             >
               <span className="brand-mark"><Icon name="logo" /></span>
-              <span className="brand-name">Naija <span>Food Prices</span></span>
+              <span className="brand-name">Harvest <span>Basket</span></span>
             </a>
             <p>Compare everyday food and grocery prices across shops and markets in Nigeria, then choose the option that works for your budget.</p>
             <div className="footer-social" role="group" aria-label="Social media links">
@@ -72,7 +72,7 @@ export default function Footer({ onNavigate, onInfo, dataSource = 'sample' }) {
           <div className="footer-col">
             <h3>Demo notice</h3>
             <p className="footer-note">
-              This is a Naija Food Prices concept site. Food prices, sellers and reviews are sample content for demonstration only.
+              This is a Harvest Basket concept site. Food prices, sellers and reviews are sample content for demonstration only.
               {dataSource === 'supabase'
                 ? ' The catalogue is currently loaded from Supabase (still sample data).'
                 : ' The catalogue is currently the bundled local sample data.'}
@@ -81,7 +81,7 @@ export default function Footer({ onNavigate, onInfo, dataSource = 'sample' }) {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Naija Food Prices. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Harvest Basket. All rights reserved.</span>
           <span>Made for smarter shopping in Nigeria.</span>
         </div>
       </div>
