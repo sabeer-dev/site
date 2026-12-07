@@ -23,9 +23,24 @@ const content = {
   }
 };
 
-export default function InfoDialog({ type, onClose }) {
+export default function InfoDialog({ type, onClose, isSampleCatalog }) {
   const dialogRef = useRef(null);
   const details = type ? content[type] : null;
+  const paragraphs = details && isSampleCatalog
+    ? details.paragraphs
+    : type === 'privacy'
+      ? [
+          'Harvest Basket stores your cart in this browser. When you place an order request, your name, phone, email, delivery address and selected items are stored securely with the order.',
+          'Order details are available through the private confirmation link returned after submission. Do not share that link with anyone you do not trust.',
+          'Product photography is illustrative and may not depict the exact seller listing.'
+        ]
+      : type === 'terms'
+        ? [
+            'Orders submitted through Harvest Basket are pending requests. Sellers must confirm availability and the current listing price before fulfilment.',
+            'Delivery fees are confirmed separately and no payment is collected through this site.',
+            'Order totals are calculated from the seller listings at submission time. If a listing price has changed, you will be asked to review the updated price before placing the order.'
+          ]
+        : [];
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -49,7 +64,7 @@ export default function InfoDialog({ type, onClose }) {
           <button className="hb-icon-btn" type="button" onClick={onClose} aria-label="Close information"><Icon name="close" /></button>
         </div>
         <div className="hb-info-body">
-          {details ? details.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>) : null}
+          {details ? paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>) : null}
         </div>
       </div>
     </dialog>

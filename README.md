@@ -13,14 +13,17 @@ Open http://localhost:3000.
 
 ## Storefront features
 
-- Sticky responsive navigation with search, category links and a cart badge.
+- Sticky responsive navigation with search, category links and a shopping-list badge.
 - 12 clickable shopping categories and a filterable, searchable product catalogue.
-- Product cards show catalogue prices, pack size, seller and location, with **Add to Cart**, **Save**, and **View Details** actions.
-- Saved items are kept in the current browser using local storage; no customer account is required.
-- The basket persists in `localStorage` and supports quantity changes, removal and a copyable order request. No payments are taken on this demo site.
-- The basket includes a budget calculator that compares its subtotal with a user-entered spending limit.
-- Price values are explicitly illustrative and unverified. Savings/offers are hidden until verified price data is available.
-- Customer Reviews shows an honest verified-reviews-only state because the seeded testimonials are sample content.
+- Product cards show the lowest listed seller price within the selected city/state, plus **Add to Cart**, **Save**, price-alert and **View Details** actions.
+- Market Finder lists only sellers present in the catalogue. It does not claim that a seller or location is independently verified.
+- Saved items are kept in the current browser for guests and in the signed-in customer's Supabase wishlist for customer accounts.
+- My Shopping List and its budget persist in `localStorage` and support quantity changes, removal and a copyable enquiry. No payments are collected on this site.
+- On the connected Supabase catalogue, customers can choose a seller, submit a pending order request, and retrieve the private order confirmation using its receipt link. Prices are revalidated in Supabase at submission. Delivery fees are confirmed separately; no payment is collected.
+- Optional price-drop notifications use the browser's Notifications API and verified price observations. They are stored on this device and checked while the site is open or when it is revisited; they are not background/email alerts.
+- Product pages and the homepage show 7- and 30-day charts only for verified observations from the same seller; timestamped recent verified updates also appear on the homepage.
+- Bundled fallback prices are explicitly illustrative and cannot be ordered. The connected Supabase catalogue is used for orders, and the database rechecks its seller prices at submission.
+- Customers can submit reviews and product price reports. Reviews are displayed only after moderation; sample testimonials are not shown.
 - Privacy Policy and Terms dialogs are available in the footer.
 
 ## Connect Supabase
@@ -64,6 +67,41 @@ insert into public.admin_users (email) values ('admin@example.com');
 
 Public visitors cannot write data: `admin.sql` adds RLS insert/update/delete policies that call a security-definer `is_admin()` helper. Never expose a `service_role` key in `NEXT_PUBLIC_*` variables.
 
+## Customer accounts
+
+Run `supabase/customer-auth.sql` in the same Supabase project after `schema.sql`. It creates a customer profile table linked to `auth.users`, turns on RLS, and allows authenticated users to read or update only their own profile. Customer registration uses Supabase Auth email/password; full name and phone are stored in the profile table. Email remains managed by Supabase Auth. This migration does not change admin tables or policies.
+
+Customer pages:
+
+- `/account/register` — create an account with name, email, phone and password.
+- `/account/login` — sign in.
+- `/account/forgot-password` and `/account/reset-password` — request and complete password resets.
+- `/account` — protected customer dashboard with account overview, profile, order history, delivery addresses, wishlist, password settings and sign out.
+
+In Supabase **Authentication → URL Configuration**, add your deployed site URL and the callback URL `https://your-site-domain/auth/callback` to the allowed redirect URLs. Also add `http://localhost:3000/auth/callback` for local testing. Email confirmation and password recovery email delivery must be enabled/configured in Supabase for those flows.
+
+### Customer feedback and verified price history
+
+After setting up `admin.sql` and allowlisting an administrator, run `supabase/customer-features.sql` in the SQL Editor. It adds customer feedback and price-observation tables, RLS policies, and a seller-price trigger. New or changed seller prices are recorded as **pending** and do not appear in customer charts until an administrator verifies them. Historical prices are not backfilled, so charts remain empty until new observations are created and approved.
+
+Moderation is intentionally not added to the existing Admin Dashboard. An allowlisted administrator can review records in the Supabase SQL Editor and change `customer_feedback.status` to `approved` or `rejected`, or `price_observations.verification_status` to `verified` or `rejected`. Only approved reviews and verified prices are readable by the public. Customer-submitted names are optional and are not identity-verified.
+
+Price alerts require browser notification permission and at least one verified observation for the selected item. They are local to the browser and are not guaranteed while the site is closed.
+
+The customer interface is currently English-only; Hausa localization is not implemented yet.
+
+### Customer orders
+
+After setting up `admin.sql`, run `supabase/orders.sql` in the SQL Editor. It adds a product description field, private order tables, and atomic order/receipt functions. New orders inherit the signed-in customer's ID when the customer is authenticated; guest checkout remains available and guest orders are not added to a customer account. The customer application calls these functions with the existing public Supabase key; it does not expose a service-role key. Direct writes remain denied and receipt lookup requires a generated unguessable token.
+
+Only the connected Supabase catalogue is eligible for online order requests. Bundled fallback/demo data cannot be ordered. The database rechecks each seller's current price and returns updated quotes for customer review if a price changed. New orders are `pending`; no payment or delivery charge is collected or calculated. Orders are not shown in the Admin Dashboard and must be reviewed in Supabase.
+
+### Customer dashboard data
+
+After running `schema.sql`, `customer-auth.sql` and `orders.sql`, run `supabase/customer-dashboard.sql`. It adds customer-owned delivery addresses and wishlist records, default-address handling, and owner-scoped reads for order history. Row Level Security restricts profiles, addresses, wishlist items and customer order history to their owning customer. Existing guest orders stay unowned. The migration does not modify the Admin Dashboard or its authentication.
+
+If the dashboard reports that its data tables are unavailable, apply this migration in the Supabase SQL Editor and reload `/account`. Wishlist saves from the product catalogue sync to Supabase for signed-in customers; guest saved items continue to use browser storage.
+
 ## Publish to Vercel
 
 1. Initialise Git and push this folder to GitHub, GitLab or Bitbucket:
@@ -92,6 +130,6 @@ vercel
 ## Notes
 
 - Built with Next.js App Router, React 19 and plain CSS. The storefront design lives in `app/harvest.css`; legacy CSS is retained for the admin and product detail pages.
-- Prices, sellers, testimonials and photos remain **sample/demo content**, even when stored in Supabase.
+- `supabase/seed.sql` and bundled fallback products/prices/sellers/testimonials are **sample/demo content**. Keep only genuine, orderable listings in the connected Supabase catalogue.
 - Product photos are illustrative images stored in `public/assets/products` and sourced from Wikimedia Commons.
 - The homepage catalogue is server-rendered; search, filters, cart and dialogs run client-side.

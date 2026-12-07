@@ -2,11 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCatalog } from '../../lib/data-source';
-import { bestSeller, cartCount, getDatabaseOffers, productMatches } from '../../lib/marketplace';
+import { bestSeller, cartCount, getDatabaseOffers, productMatches, sellersForLocation } from '../../lib/marketplace';
 import { locationToState } from '../../data/catalog';
+import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
+import { CART_STORAGE_KEY, saveCart } from '../../lib/cart-store';
 import SiteHeader from './SiteHeader';
 import Hero from './Hero';
 import Categories from './Categories';
+import MarketFinder from './MarketFinder';
+import RecentPrices from './RecentPrices';
+import FoodPriceTrends from './FoodPriceTrends';
 import Products from './Products';
 import Features from './Features';
 import Offers from './Offers';
@@ -18,9 +23,9 @@ import SiteFooter from './SiteFooter';
 import CartDrawer from './CartDrawer';
 import InfoDialog from './InfoDialog';
 
-const CART_KEY = 'hb:cart:v1';
 const FAVORITES_KEY = 'hb:favorites:v1';
-const NAV_IDS = ['home', 'browse-products', 'categories', 'why-us', 'offers', 'how-it-works', 'about-us', 'contact'];
+const PRICE_ALERTS_KEY = 'hb:price-alerts:v1';
+const NAV_IDS = ['home', 'browse-products', 'categories', 'market-finder', 'why-us', 'offers', 'how-it-works', 'about-us', 'contact'];
 
 function scrollToSection(id) {
   const target = document.getElementById(id);
@@ -31,6 +36,7 @@ function scrollToSection(id) {
 
 export default function Landing({ initialCatalog }) {
   const rootRef = useRef(null);
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [catalog, setCatalog] = useState(initialCatalog || null);
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState(null);
@@ -41,11 +47,18 @@ export default function Landing({ initialCatalog }) {
   const [cartReady, setCartReady] = useState(false);
   const [favorites, setFavorites] = useState([]);
   const [favoritesReady, setFavoritesReady] = useState(false);
+  const [wishlistMode, setWishlistMode] = useState('loading');
+  const [wishlistBusyId, setWishlistBusyId] = useState('');
+  const [priceAlerts, setPriceAlerts] = useState({});
+  const [priceAlertsReady, setPriceAlertsReady] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
   const [savedOnly, setSavedOnly] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [infoType, setInfoType] = useState(null);
   const [navOpen, setNavOpen] = useState(false);
   const [activeId, setActiveId] = useState('home');
+  const products = catalog?.products || [];
+  const categories = catalog?.categories || [];
 
   useEffect(() => {
     if (initialCatalog) return undefined;
@@ -58,7 +71,7 @@ export default function Landing({ initialCatalog }) {
 
   useEffect(() => {
     try {
-      const stored = JSON.parse(window.localStorage.getItem(CART_KEY) || '[]');
+      const stored = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || '[]');
       if (Array.isArray(stored)) {
         setCart(stored.filter((item) => item && item.id && Number(item.qty) > 0));
       }
@@ -70,31 +83,162 @@ export default function Landing({ initialCatalog }) {
 
   useEffect(() => {
     if (!cartReady) return;
-    try {
-      window.localStorage.setItem(CART_KEY, JSON.stringify(cart));
-    } catch {
-      // Browsers with storage disabled can still use the basket for this visit.
-    }
+    saveCart(cart);
   }, [cart, cartReady]);
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(FAVORITES_KEY) || '[]');
-      if (Array.isArray(saved)) setFavorites(saved.filter((id) => typeof id === 'string'));
-    } catch {
-      setFavorites([]);
-    }
-    setFavoritesReady(true);
+    let active = true;
+    const loadFavorites = async () => {
+      let localFavorites = [];
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(FAVORITES_KEY) || '[]');
+        if (Array.isArray(saved)) localFavorites = saved.filter((id) => typeof id === 'string');
+      } catch {
+        localFavorites = [];
+      }
+
+      if (!supabase) {
+        if (active) {
+          setFavorites(localFavorites);
+          setWishlistMode('guest');
+          setFavoritesReady(true);
+        }
+        return;
+      }
+
+      try {
+        const { data: { session }, error: authError } = await supabase.auth.getSession();
+        if (authError) throw authError;
+        const user = session?.user || null;
+        if (!user) {
+          if (active) {
+            setFavorites(localFavorites);
+            setWishlistMode('guest');
+            setFavoritesReady(true);
+          }
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from('customer_wishlist')
+          .select('product_id')
+          .eq('user_id', user.id);
+        if (error) throw error;
+        if (active) {
+          setFavorites((data || []).map((item) => item.product_id));
+          setWishlistMode('account');
+          setFavoritesReady(true);
+        }
+      } catch (error) {
+        if (active) {
+          setFavorites([]);
+          setWishlistMode('unavailable');
+          setFavoritesReady(true);
+          setAlertMessage(error.message || 'Your account wishlist could not be loaded.');
+        }
+      }
+    };
+
+    loadFavorites();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (!favoritesReady) return;
+    if (!favoritesReady || wishlistMode !== 'guest') return;
     try {
       window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
     } catch {
       // Keep wishlist changes for this visit if browser storage is unavailable.
     }
-  }, [favorites, favoritesReady]);
+  }, [favorites, favoritesReady, wishlistMode]);
+
+  useEffect(() => {
+    try {
+      const savedAlerts = JSON.parse(window.localStorage.getItem(PRICE_ALERTS_KEY) || '{}');
+      if (savedAlerts && typeof savedAlerts === 'object' && !Array.isArray(savedAlerts)) {
+        setPriceAlerts(savedAlerts);
+      }
+    } catch {
+      setPriceAlerts({});
+    }
+    setPriceAlertsReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!priceAlertsReady) return;
+    try {
+      window.localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(priceAlerts));
+    } catch {
+      // Alerts remain active for this visit if browser storage is disabled.
+    }
+  }, [priceAlerts, priceAlertsReady]);
+
+  useEffect(() => {
+    if (!priceAlertsReady || !Object.keys(priceAlerts).length) return undefined;
+    let active = true;
+    let checking = false;
+    const checkForPriceDrops = async () => {
+      if (checking || !navigator.onLine || !('Notification' in window) || Notification.permission !== 'granted') return;
+      checking = true;
+      try {
+        if (!supabase) {
+          if (active) setAlertMessage('Price alerts require Supabase and the customer-features migration.');
+          return;
+        }
+        const updatedAlerts = {};
+        await Promise.all(Object.entries(priceAlerts).map(async ([productId, baseline]) => {
+          const { data, error } = await supabase
+            .from('price_observations')
+            .select('seller_id, shop, location, price, observed_at')
+            .eq('product_id', productId)
+            .eq('verification_status', 'verified')
+            .order('observed_at', { ascending: false })
+            .limit(100);
+          if (!active) return;
+          if (error) {
+            setAlertMessage(`Price alert could not be checked: ${error.message}`);
+            return;
+          }
+          const seenSellers = new Set();
+          const latestBySeller = (data || []).filter((row) => {
+            if (seenSellers.has(row.seller_id)) return false;
+            seenSellers.add(row.seller_id);
+            return true;
+          });
+          const lowest = latestBySeller.reduce((current, row) => (
+            !current || Number(row.price) < Number(current.price) ? row : current
+          ), null);
+          if (!lowest || Number(lowest.price) === Number(baseline.price)) return;
+          updatedAlerts[productId] = {
+            price: Number(lowest.price),
+            observed_at: lowest.observed_at,
+            shop: lowest.shop,
+            location: lowest.location
+          };
+          if (Number(lowest.price) < Number(baseline.price)) {
+            const product = products.find((item) => item.id === productId);
+            new Notification(`Price drop: ${product?.name || 'Saved food item'}`, {
+              body: `Lowest verified price is now ₦${Number(lowest.price).toLocaleString('en-NG')} at ${lowest.shop}, ${lowest.location}.`
+            });
+          }
+        }));
+        if (active && Object.keys(updatedAlerts).length) {
+          setPriceAlerts((current) => ({ ...current, ...updatedAlerts }));
+        }
+      } catch (error) {
+        if (active) setAlertMessage(`Price alert could not be checked: ${error.message || 'notification service unavailable.'}`);
+      } finally {
+        checking = false;
+      }
+    };
+
+    checkForPriceDrops();
+    const timer = window.setInterval(checkForPriceDrops, 5 * 60 * 1000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [priceAlerts, priceAlertsReady, products]);
 
   useEffect(() => {
     document.body.classList.toggle('hb-nav-open', navOpen);
@@ -158,37 +302,32 @@ export default function Landing({ initialCatalog }) {
     };
   }, []);
 
-  const products = catalog?.products || [];
-  const categories = catalog?.categories || [];
   const offers = useMemo(() => getDatabaseOffers(catalog || {}), [catalog]);
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const list = products.filter((product) => {
-      if (savedOnly && !favorites.includes(product.id)) return false;
-      if (!productMatches(product, activeFilter?.match)) return false;
-      const productCity = product.location || '';
-      const productState = locationToState[productCity] || '';
-      const sellerCities = (product.sellers || []).map((seller) => seller.location);
-      const matchesState = stateValue === 'all' || productState === stateValue
-        || sellerCities.some((city) => locationToState[city] === stateValue);
-      const matchesCity = location === 'all' || productCity === location || sellerCities.includes(location);
+    const list = products.flatMap((product) => {
+      if (savedOnly && !favorites.includes(product.id)) return [];
+      if (!productMatches(product, activeFilter?.match)) return [];
+      const eligibleSellers = sellersForLocation(product, { state: stateValue, city: location });
+      if (!eligibleSellers.length) return [];
       const haystack = [product.name, product.categoryLabel, product.shop, product.location, ...(product.tags || [])]
         .join(' ').toLowerCase();
-      return matchesState && matchesCity && (!needle || haystack.includes(needle));
+      if (needle && !haystack.includes(needle)) return [];
+      return [{ ...product, selectedSeller: eligibleSellers[0], sellerCount: eligibleSellers.length }];
     });
 
     if (sort === 'price-low') {
       return [...list].sort((a, b) => {
-        const sellerA = bestSeller(a);
-        const sellerB = bestSeller(b);
+        const sellerA = a.selectedSeller || bestSeller(a);
+        const sellerB = b.selectedSeller || bestSeller(b);
         return (sellerA?.price || 0) - (sellerB?.price || 0);
       });
     }
     if (sort === 'price-high') {
       return [...list].sort((a, b) => {
-        const sellerA = bestSeller(a);
-        const sellerB = bestSeller(b);
+        const sellerA = a.selectedSeller || bestSeller(a);
+        const sellerB = b.selectedSeller || bestSeller(b);
         return (sellerB?.price || 0) - (sellerA?.price || 0);
       });
     }
@@ -219,6 +358,11 @@ export default function Landing({ initialCatalog }) {
     setLocation('all');
   };
 
+  const handleLocation = (value) => {
+    setLocation(value);
+    if (value !== 'all' && locationToState[value]) setStateValue(locationToState[value]);
+  };
+
   const handleClear = () => {
     setQuery('');
     setActiveFilter(null);
@@ -228,10 +372,108 @@ export default function Landing({ initialCatalog }) {
     setSavedOnly(false);
   };
 
-  const toggleFavorite = (id) => {
+  const toggleFavorite = async (id) => {
+    if (wishlistMode === 'loading') {
+      setAlertMessage('Your saved products are loading. Please try again in a moment.');
+      return;
+    }
+    if (wishlistBusyId) return;
+    if (wishlistMode === 'unavailable') {
+      setAlertMessage('Your account wishlist is unavailable. Please try again later or contact support.');
+      return;
+    }
+
+    if (wishlistMode === 'account') {
+      if (!supabase) {
+        setAlertMessage('Supabase is not configured, so your wishlist change was not saved.');
+        return;
+      }
+      const isSaved = favorites.includes(id);
+      setWishlistBusyId(id);
+      try {
+        const result = isSaved
+          ? await supabase.from('customer_wishlist').delete().eq('product_id', id)
+          : await supabase.from('customer_wishlist').insert({ product_id: id });
+        if (result.error) throw result.error;
+        setFavorites((current) => isSaved
+          ? current.filter((savedId) => savedId !== id)
+          : [...current, id]);
+        setAlertMessage(isSaved ? 'Product removed from your account wishlist.' : 'Product saved to your account wishlist.');
+      } catch (error) {
+        setAlertMessage(error.message || 'Your wishlist change could not be saved.');
+      } finally {
+        setWishlistBusyId('');
+      }
+      return;
+    }
+
     setFavorites((current) => (
       current.includes(id) ? current.filter((savedId) => savedId !== id) : [...current, id]
     ));
+  };
+
+  const togglePriceAlert = async (id) => {
+    if (priceAlerts[id]) {
+      setPriceAlerts((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+      setAlertMessage('Price alert removed from this browser.');
+      return;
+    }
+    if (!('Notification' in window)) {
+      setAlertMessage('This browser does not support price notifications.');
+      return;
+    }
+    try {
+      const permission = Notification.permission === 'default'
+        ? await Notification.requestPermission()
+        : Notification.permission;
+      if (permission !== 'granted') {
+        setAlertMessage('Allow browser notifications to turn on a price alert.');
+        return;
+      }
+      if (!supabase) {
+        setAlertMessage('Price alerts require Supabase and the customer-features migration.');
+        return;
+      }
+      const { data, error } = await supabase
+        .from('price_observations')
+        .select('seller_id, shop, location, price, observed_at')
+        .eq('product_id', id)
+        .eq('verification_status', 'verified')
+        .order('observed_at', { ascending: false })
+        .limit(100);
+      if (error) {
+        setAlertMessage(`Could not create a price alert: ${error.message}`);
+        return;
+      }
+      const seenSellers = new Set();
+      const lowest = (data || []).filter((row) => {
+        if (seenSellers.has(row.seller_id)) return false;
+        seenSellers.add(row.seller_id);
+        return true;
+      }).reduce((current, row) => (
+        !current || Number(row.price) < Number(current.price) ? row : current
+      ), null);
+      if (!lowest) {
+        setAlertMessage('A price alert needs at least one verified price observation for this product.');
+        return;
+      }
+      setPriceAlerts((current) => ({
+        ...current,
+        [id]: {
+          price: Number(lowest.price),
+          observed_at: lowest.observed_at,
+          shop: lowest.shop,
+          location: lowest.location
+        }
+      }));
+      setAlertMessage('Price alert enabled in this browser. It checks while the site is open and when you return.');
+    } catch (error) {
+      setAlertMessage(`Could not enable price alert: ${error.message || 'browser notification setup failed.'}`);
+    }
   };
 
   const addToCart = (item) => {
@@ -274,6 +516,16 @@ export default function Landing({ initialCatalog }) {
           source={catalog?.source}
         />
         <Categories products={products} activeCategoryId={activeFilter?.id} onCategory={handleCategory} />
+        <MarketFinder
+          products={products}
+          stateValue={stateValue}
+          location={location}
+          onState={handleState}
+          onLocation={handleLocation}
+          onExplore={() => handleScroll('browse-products')}
+        />
+        <RecentPrices products={products} />
+        <FoodPriceTrends products={products} />
         <Products
           matches={matches}
           allCount={products.length}
@@ -286,15 +538,19 @@ export default function Landing({ initialCatalog }) {
           stateValue={stateValue}
           onState={handleState}
           location={location}
-          onLocation={setLocation}
+          onLocation={handleLocation}
           sort={sort}
           onSort={setSort}
           onClear={handleClear}
           onAddToCart={addToCart}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
+          priceAlerts={priceAlerts}
+          onTogglePriceAlert={togglePriceAlert}
+          alertMessage={alertMessage}
           savedOnly={savedOnly}
           onSavedOnly={setSavedOnly}
+          isSampleCatalog={catalog?.source !== 'supabase'}
         />
         <Features />
         <Offers offers={offers} onScroll={handleScroll} />
@@ -311,8 +567,13 @@ export default function Landing({ initialCatalog }) {
         onUpdateQty={updateQty}
         onRemove={removeItem}
         onClear={() => setCart([])}
+        isSampleCatalog={catalog?.source !== 'supabase'}
       />
-      <InfoDialog type={infoType} onClose={() => setInfoType(null)} />
+      <InfoDialog
+        type={infoType}
+        onClose={() => setInfoType(null)}
+        isSampleCatalog={catalog?.source !== 'supabase'}
+      />
     </div>
   );
 }

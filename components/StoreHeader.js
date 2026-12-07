@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Icon } from './Icons';
+import CartStatusLink from './CartStatusLink';
 
 const links = [
   { href: '/', label: 'Home' },
@@ -8,10 +9,11 @@ const links = [
   { href: '/#compare-prices', label: 'Compare Prices' },
   { href: '/#location', label: 'Markets' },
   { href: '/#about-us', label: 'About Us' },
-  { href: '/#contact', label: 'Contact' }
+  { href: '/#contact', label: 'Contact' },
+  { href: '/account', label: 'My Account' }
 ];
 
-export default function StoreHeader() {
+export default function StoreHeader({ isSampleCatalog }) {
   return (
     <header className="site-header store-header">
       <div className="container nav-wrap">
@@ -29,7 +31,8 @@ export default function StoreHeader() {
         </nav>
 
         <div className="nav-actions">
-          <span className="nav-demo">Demo</span>
+          {isSampleCatalog ? <span className="nav-demo">Sample data</span> : null}
+          <CartStatusLink />
           <Link className="btn btn-sm btn-primary nav-cta" href="/#browse-products">
             Get Started <Icon name="arrow-right" />
           </Link>

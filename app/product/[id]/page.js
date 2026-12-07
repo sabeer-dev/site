@@ -1,9 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { fetchCatalog } from '../../../lib/data-source';
-import { formatPrice, lowestPrice } from '../../../lib/format';
+import { formatDateTime, formatPrice, lowestPrice } from '../../../lib/format';
 import { Icon } from '../../../components/Icons';
 import StoreHeader from '../../../components/StoreHeader';
+import PriceHistory from '../../../components/marketplace/PriceHistory';
+import CustomerFeedbackForm from '../../../components/marketplace/CustomerFeedbackForm';
+import ProductPurchaseOptions from '../../../components/marketplace/ProductPurchaseOptions';
+import { getUnit } from '../../../lib/marketplace';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,10 +15,11 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   const catalog = await fetchCatalog();
   const product = catalog.products.find((item) => item.id === id);
+  const isSampleCatalog = catalog.source !== 'supabase';
   return {
     title: product ? product.name : 'Product not found',
     description: product
-      ? `Compare sample prices for ${product.name} across markets in Nigeria on Harvest Basket.`
+      ? `${isSampleCatalog ? 'Compare sample prices' : 'Compare listed seller prices'} for ${product.name} across markets in Nigeria on Harvest Basket.`
       : 'Food product not found in the Harvest Basket catalogue.'
   };
 }
@@ -24,18 +29,28 @@ export default async function ProductPage({ params }) {
   const catalog = await fetchCatalog();
   const product = catalog.products.find((item) => item.id === id);
   if (!product) notFound();
+  const isSampleCatalog = catalog.source !== 'supabase';
 
   const sellers = [...(product.sellers || [])].sort((a, b) => a.price - b.price);
   const lowest = lowestPrice(product);
-  const unit = product.name.includes('–') ? product.name.split('–').pop().trim() : 'Sample unit';
-  const shareText = encodeURIComponent(`Check the sample prices for ${product.name} on Harvest Basket.`);
+  const lastUpdated = sellers.reduce((latest, seller) => (
+    seller.price_updated_at && (!latest || seller.price_updated_at > latest)
+      ? seller.price_updated_at
+      : latest
+  ), null);
+  const unit = getUnit(product.name);
+  const shareText = encodeURIComponent(
+    isSampleCatalog
+      ? `Check the sample prices for ${product.name} on Harvest Basket.`
+      : `Compare seller prices for ${product.name} on Harvest Basket.`
+  );
   const related = catalog.products
     .filter((item) => item.id !== product.id && item.category === product.category)
     .slice(0, 4);
 
   return (
     <>
-      <StoreHeader />
+      <StoreHeader isSampleCatalog={isSampleCatalog} />
       <main className="detail-page">
         <div className="container">
           <nav className="detail-breadcrumb" aria-label="Breadcrumb">
@@ -48,35 +63,41 @@ export default async function ProductPage({ params }) {
 
           <div className="detail-grid">
             <div className="detail-media">
-              <span className="media-tag">Sample</span>
+              {isSampleCatalog ? <span className="media-tag">Sample</span> : null}
               <img
                 src={product.image}
-                alt={`${product.name} — sample product photo`}
+                alt={isSampleCatalog ? `${product.name} — sample product photo` : `${product.name} product image`}
               />
-              <p>Illustrative product photo from Wikimedia Commons. It does not represent a real seller or live offer.</p>
+              <p>Product image is illustrative and may not depict the exact seller listing.</p>
             </div>
 
             <div className="detail-copy">
               <span className="section-tag"><Icon name="tag" /> {product.categoryLabel}</span>
               <h1>{product.name}</h1>
+              <p className="detail-description">{product.description || 'No product description has been supplied for this listing yet.'}</p>
               <div className="detail-meta">
                 <span><Icon name="tag" /> {unit}</span>
                 <span><Icon name="map-pin" /> {product.location}</span>
                 <span><Icon name="building" /> {product.shop}</span>
-                <span><Icon name="basket" /> {sellers.length} sample {sellers.length === 1 ? 'offer' : 'offers'}</span>
+                <span><Icon name="basket" /> {sellers.length}{isSampleCatalog ? ' sample' : ''} {sellers.length === 1 ? 'offer' : 'offers'}</span>
               </div>
               <div className="detail-price">
                 <div>
-                  <span className="mini-label">Lowest sample price</span>
+                  <span className="mini-label">{isSampleCatalog ? 'Lowest sample price' : 'Lowest listed price'}</span>
                   <strong>{formatPrice(lowest)}</strong>
                 </div>
               </div>
               <p className="detail-note">
-                <Icon name="info" /> Demo catalogue price — illustrative only, not a verified live market quote. Confirm current prices with sellers.
+                <Icon name="info" /> {isSampleCatalog
+                  ? 'Demo catalogue price — illustrative only, not a verified live market quote.'
+                  : 'Current catalogue listing price. Seller availability and price are checked again when you place an order.'}
               </p>
               <p className="detail-note">
-                <Icon name="clock" /> Sample listing · last updated not provided.
+                <Icon name="clock" /> {lastUpdated
+                  ? `Last catalogue update: ${formatDateTime(lastUpdated)}.`
+                  : 'No update timestamp is available for this seller listing.'}
               </p>
+              <ProductPurchaseOptions product={product} sellers={sellers} unit={unit} />
               <div className="detail-actions">
                 <Link className="btn btn-primary" href="/#compare-prices">
                   Compare Prices <Icon name="arrow-right" />
@@ -95,19 +116,21 @@ export default async function ProductPage({ params }) {
 
           <section className="detail-sellers">
             <div className="section-heading">
-              <span className="section-tag"><Icon name="chart" /> Sample seller prices</span>
+              <span className="section-tag"><Icon name="chart" /> {isSampleCatalog ? 'Sample seller prices' : 'Seller prices'}</span>
               <h2>Compare offers for this item</h2>
-              <p>The lowest sample price is highlighted. No purchase or order is processed through this site.</p>
+              <p>{isSampleCatalog
+                ? 'The lowest sample price is highlighted. Sample catalogue listings cannot be ordered.'
+                : 'Prices are checked again when an order is submitted. Delivery fees are confirmed separately.'}</p>
             </div>
             <div className="compare-table-wrap">
               <table className="compare-table">
-                <caption className="sr-only">Sample seller prices for {product.name}</caption>
+                <caption className="sr-only">{isSampleCatalog ? 'Sample seller prices' : 'Seller prices'} for {product.name}</caption>
                 <thead>
                   <tr>
                     <th scope="col">Seller</th>
                     <th scope="col">Location</th>
                     <th scope="col">Note</th>
-                    <th scope="col">Sample price</th>
+                    <th scope="col">{isSampleCatalog ? 'Sample price' : 'Price'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -115,10 +138,10 @@ export default async function ProductPage({ params }) {
                     <tr key={`${seller.shop}-${seller.location}-${index}`} className={index === 0 ? 'best-row' : undefined}>
                       <td><strong>{seller.shop}</strong></td>
                       <td>{seller.location}</td>
-                      <td>{seller.note || 'Sample listing'}</td>
+                      <td>{seller.note || (isSampleCatalog ? 'Sample listing' : 'Seller listing')}</td>
                       <td>
                         <strong>{formatPrice(seller.price)}</strong>
-                        {index === 0 ? <span className="best-price-tag">Lowest sample price</span> : null}
+                        {index === 0 ? <span className="best-price-tag">{isSampleCatalog ? 'Lowest sample price' : 'Lowest listed price'}</span> : null}
                       </td>
                     </tr>
                   ))}
@@ -127,12 +150,18 @@ export default async function ProductPage({ params }) {
             </div>
           </section>
 
+          <PriceHistory productId={product.id} />
+
+          <section className="detail-report" aria-label={`Report an incorrect price for ${product.name}`}>
+            <CustomerFeedbackForm mode="price_report" productId={product.id} />
+          </section>
+
           {related.length ? (
             <section className="detail-related">
               <div className="section-heading heading-split">
                 <div>
                   <span className="section-tag"><Icon name="grid" /> More to compare</span>
-                  <h2>Similar sample food items</h2>
+                  <h2>{isSampleCatalog ? 'Similar sample food items' : 'Similar foods to compare'}</h2>
                   <p>Keep exploring the same category and compare more everyday food prices.</p>
                 </div>
                 <Link className="btn btn-secondary" href="/#browse-products">
@@ -143,7 +172,7 @@ export default async function ProductPage({ params }) {
                 {related.map((item) => (
                   <Link className="related-card" href={`/product/${encodeURIComponent(item.id)}`} key={item.id}>
                     <span className="related-media">
-                      <img src={item.image} alt={`${item.name} — sample product photo`} loading="lazy" />
+                      <img src={item.image} alt={`${item.name} product image`} loading="lazy" />
                     </span>
                     <span className="related-body">
                       <span className="product-category">{item.categoryLabel}</span>

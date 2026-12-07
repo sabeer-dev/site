@@ -4,16 +4,17 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon } from '../Icons';
-import { formatPrice } from '../../lib/format';
+import { formatDateTime, formatPrice } from '../../lib/format';
 import { bestSeller, getUnit } from '../../lib/marketplace';
 import { stateCityOptions } from '../../data/catalog';
 
-function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite }) {
+function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite, isPriceAlert, onTogglePriceAlert, isSampleCatalog }) {
   const [added, setAdded] = useState(false);
-  const seller = bestSeller(product);
+  const seller = product.selectedSeller || bestSeller(product);
   const price = seller ? Number(seller.price) : 0;
+  const priceTimestamp = formatDateTime(seller?.price_updated_at);
   const unit = getUnit(product.name);
-  const offerCount = product.sellers?.length || 0;
+  const offerCount = product.sellerCount ?? product.sellers?.length ?? 0;
 
   useEffect(() => {
     if (!added) return undefined;
@@ -23,12 +24,15 @@ function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite }) {
 
   const add = () => {
     onAddToCart({
-      id: product.id,
+      id: `${product.id}:${seller.id || `${seller.shop}:${seller.location}`}`,
+      product_id: product.id,
+      seller_id: seller.id || null,
       name: product.name,
       image: product.image,
       price,
       unit,
-      shop: seller?.shop || product.shop || ''
+      shop: seller?.shop || product.shop || '',
+      location: seller?.location || product.location || ''
     });
     setAdded(true);
   };
@@ -48,7 +52,16 @@ function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite }) {
         >
           <Icon name={isFavorite ? 'heart-filled' : 'heart'} />
         </button>
-        <span className="hb-product-badge">Sample price</span>
+        <button
+          className={`hb-alert-btn${isPriceAlert ? ' is-active' : ''}`}
+          type="button"
+          aria-label={isPriceAlert ? `Turn off price alert for ${product.name}` : `Set a price alert for ${product.name}`}
+          aria-pressed={isPriceAlert}
+          onClick={() => onTogglePriceAlert(product.id)}
+        >
+          <Icon name="clock" />
+        </button>
+        <span className="hb-product-badge">{isSampleCatalog ? 'Sample price' : 'Listed price'}</span>
         <span className="hb-product-unit">{unit}</span>
       </div>
       <div className="hb-product-body">
@@ -62,13 +75,18 @@ function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite }) {
         <div className="hb-product-price">
           <strong>{formatPrice(price)}</strong>
         </div>
-        <p className="hb-product-price-note">Illustrative price · not a live quote</p>
+        <p className="hb-product-price-note">
+          {isSampleCatalog
+            ? `Lowest listed${product.selectedSeller ? ` in ${product.selectedSeller.location}` : ''} · illustrative, not live`
+            : `Current catalogue listing${product.selectedSeller ? ` in ${product.selectedSeller.location}` : ''}`}
+          {priceTimestamp ? ` · updated ${priceTimestamp}` : ''}
+        </p>
         <p className="hb-product-seller">
           <Icon name="building" />
           <span>{seller?.shop || product.shop || 'Market seller'}{offerCount > 1 ? ` · ${offerCount} offers` : ''}</span>
         </p>
         <div className="hb-product-actions">
-          <button className={`hb-btn hb-btn-primary hb-add-btn${added ? ' is-added' : ''}`} type="button" onClick={add}>
+          <button className={`hb-btn hb-btn-primary hb-add-btn${added ? ' is-added' : ''}`} type="button" onClick={add} disabled={!seller || !price}>
             {added ? <><Icon name="check" /> Added</> : <><Icon name="cart" /> Add to Cart</>}
           </button>
           <Link className="hb-btn hb-btn-outline hb-details-btn" href={`/product/${encodeURIComponent(product.id)}`}>
@@ -99,8 +117,12 @@ export default function Products({
   onAddToCart,
   favorites,
   onToggleFavorite,
+  priceAlerts,
+  onTogglePriceAlert,
+  alertMessage,
   savedOnly,
-  onSavedOnly
+  onSavedOnly,
+  isSampleCatalog
 }) {
   const selectedState = stateCityOptions.find((group) => group.state === stateValue);
   const cityOptions = selectedState ? selectedState.cities : stateCityOptions.flatMap((group) => group.cities);
@@ -122,6 +144,7 @@ export default function Products({
         </div>
 
         <div className="hb-filter-panel" data-reveal>
+          {alertMessage ? <p className="hb-alert-status" role="status">{alertMessage}</p> : null}
           <div className="hb-filter-chips" role="group" aria-label="Filter by category">
             <button className={`hb-chip${!categoryId && !activeFilter ? ' is-active' : ''}`} type="button" onClick={() => onCategory(null)}>
               All items
@@ -199,6 +222,9 @@ export default function Products({
                 onAddToCart={onAddToCart}
                 isFavorite={favorites.includes(product.id)}
                 onToggleFavorite={onToggleFavorite}
+                isPriceAlert={Boolean(priceAlerts[product.id])}
+                onTogglePriceAlert={onTogglePriceAlert}
+                isSampleCatalog={isSampleCatalog}
               />
             ))}
           </div>

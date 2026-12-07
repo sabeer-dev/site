@@ -6,6 +6,7 @@ import { Icon } from '../Icons';
 const links = [
   { id: 'browse-products', label: 'Shop' },
   { id: 'categories', label: 'Categories' },
+  { id: 'market-finder', label: 'Markets' },
   { id: 'about-us', label: 'About Us' },
   { id: 'contact', label: 'Contact' }
 ];
@@ -56,6 +57,9 @@ export default function SiteHeader({
               {link.label}
             </a>
           ))}
+          <Link className="hb-nav-link" href="/account" onClick={() => setNavOpen(false)}>
+            My Account
+          </Link>
           <div className="hb-mobile-actions">
             <form className="hb-mobile-search" role="search" onSubmit={(event) => go(event, 'browse-products')}>
               <label className="hb-sr-only" htmlFor="hb-mobile-search-input">Search foodstuffs</label>
@@ -88,7 +92,7 @@ export default function SiteHeader({
         </form>
 
         <div className="hb-header-actions">
-          <button className="hb-cart-button" type="button" onClick={onCartOpen} aria-label={`Open cart, ${itemCount} item${itemCount === 1 ? '' : 's'}`}>
+          <button className="hb-cart-button" type="button" onClick={onCartOpen} aria-label={`Open shopping list, ${itemCount} item${itemCount === 1 ? '' : 's'}`}>
             <Icon name="cart" />
             <span className="hb-cart-count">{itemCount}</span>
           </button>
