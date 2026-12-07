@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import CustomerDashboard from './CustomerDashboard';
 import { fetchCatalog } from '../../lib/data-source';
+import { destinationForRole, getAccountRoleContext } from '../../lib/account-role';
 import { isSupabaseConfigured } from '../../lib/supabase/config';
 import { createSupabaseServerClient } from '../../lib/supabase/server';
 
@@ -31,6 +32,13 @@ export default async function AccountPage({ nextPath = '/account' }) {
     console.error('[Harvest Basket] Customer session verification failed.', authError.message);
     return <AccountUnavailable message="We could not verify your session. Please try signing in again." />;
   }
+
+  const roleContext = await getAccountRoleContext(supabase, user.id);
+  if (roleContext.roleError) {
+    console.error('[Harvest Basket] Account role could not be loaded.', roleContext.roleError.code);
+  }
+  if (roleContext.role === 'seller') redirect('/seller/dashboard');
+  if (roleContext.role !== 'customer') redirect(destinationForRole(roleContext.role));
 
   const [profileResult, ordersResult, addressesResult, wishlistResult, catalog] = await Promise.all([
     supabase

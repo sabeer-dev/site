@@ -1,19 +1,32 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
+import { destinationForRole, getAccountRoleContext } from '../../../lib/account-role';
+
+function safeNextPath(value) {
+  return value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')
+    ? value
+    : '';
+}
 
 export async function GET(request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
-  const nextPath = requestUrl.searchParams.get('next');
-  const destination = nextPath === '/account/reset-password'
-    ? '/account/reset-password'
-    : '/account';
+  const requestedNext = safeNextPath(requestUrl.searchParams.get('next'));
 
   if (code) {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error) return NextResponse.redirect(new URL(destination, request.url));
+      if (!error) {
+        if (requestedNext === '/account/reset-password') {
+          return NextResponse.redirect(new URL('/account/reset-password', request.url));
+        }
+
+        const { data: { user } } = await supabase.auth.getUser();
+        const context = await getAccountRoleContext(supabase, user?.id);
+        const destination = destinationForRole(context.role);
+        return NextResponse.redirect(new URL(destination, request.url));
+      }
     }
   }
 
