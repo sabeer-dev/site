@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { Icon } from '../Icons';
@@ -37,75 +37,53 @@ export default function SiteHeader({
           </span>
         </Link>
 
-        <nav className={`hb-nav${navOpen ? ' is-open' : ''}`} id="hb-primary-nav" aria-label="Primary navigation">
-          <Link
-            className={`hb-nav-link${activeId === 'home' ? ' is-active' : ''}`}
-            href="/"
-            aria-current={activeId === 'home' ? 'page' : undefined}
-            onClick={() => setNavOpen(false)}
-          >
-            Home
-          </Link>
-          {links.map((link) => (
-            <a
-              key={link.id}
-              className={`hb-nav-link${activeId === link.id ? ' is-active' : ''}`}
-              href={`#${link.id}`}
-              aria-current={activeId === link.id ? 'page' : undefined}
-              onClick={(event) => go(event, link.id)}
-            >
-              {link.label}
-            </a>
-          ))}
-          <Link className="hb-nav-link" href="/account" onClick={() => setNavOpen(false)}>
-            My Account
-          </Link>
-          <div className="hb-mobile-actions">
-            <form className="hb-mobile-search" role="search" onSubmit={(event) => go(event, 'browse-products')}>
-              <label className="hb-sr-only" htmlFor="hb-mobile-search-input">Search foodstuffs</label>
+        <button
+          type="button"
+          className="hb-nav-toggle"
+          aria-label={navOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen((value) => !value)}
+        >
+          <Icon name={navOpen ? 'close' : 'menu'} />
+        </button>
+
+        <div className={`hb-header-panel${navOpen ? ' is-open' : ''}`}>
+          <nav className="hb-nav" aria-label="Primary">
+            {links.map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                className={activeId === link.id ? 'is-active' : undefined}
+                onClick={(event) => go(event, link.id)}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="hb-header-right">
+            <label className="hb-search" aria-label="Search for food items">
               <Icon name="search" />
               <input
-                id="hb-mobile-search-input"
-                type="search"
                 value={query}
-                placeholder="Search rice, beans, garri..."
-                autoComplete="off"
                 onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search egusi, rice, yam..."
               />
-              <button type="submit" aria-label="Search products"><Icon name="arrow-right" /></button>
-            </form>
+            </label>
+
+            <Link className="hb-nav-link" href="/account/login" onClick={() => setNavOpen(false)}>
+              Login
+            </Link>
+            <Link className="hb-btn hb-btn-primary hb-btn-small" href="/account/register" onClick={() => setNavOpen(false)}>
+              Create account
+            </Link>
+
+            <button type="button" className="hb-cart-btn" onClick={onCartOpen} aria-label="Open cart">
+              <Icon name="cart" />
+              <span className="hb-cart-btn-label">Cart</span>
+              <span className="hb-cart-count" aria-live="polite">{itemCount}</span>
+            </button>
           </div>
-        </nav>
-
-        <form className="hb-nav-search" role="search" onSubmit={(event) => go(event, 'browse-products')}>
-          <label className="hb-sr-only" htmlFor="hb-nav-search-input">Search foodstuffs</label>
-          <Icon name="search" />
-          <input
-            id="hb-nav-search-input"
-            type="search"
-            value={query}
-            placeholder="Search rice, beans, garri..."
-            autoComplete="off"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <button type="submit" aria-label="Search products"><Icon name="arrow-right" /></button>
-        </form>
-
-        <div className="hb-header-actions">
-          <button className="hb-cart-button" type="button" onClick={onCartOpen} aria-label={`Open shopping list, ${itemCount} item${itemCount === 1 ? '' : 's'}`}>
-            <Icon name="cart" />
-            <span className="hb-cart-count">{itemCount}</span>
-          </button>
-          <button
-            className="hb-menu-toggle"
-            type="button"
-            aria-label={navOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={navOpen}
-            aria-controls="hb-primary-nav"
-            onClick={() => setNavOpen(!navOpen)}
-          >
-            <Icon name={navOpen ? 'close' : 'menu'} />
-          </button>
         </div>
       </div>
     </header>

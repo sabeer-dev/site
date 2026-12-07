@@ -21,7 +21,7 @@ export default function SellerDashboard({ email, profile }) {
     if (!supabase || signingOut) return;
     setSigningOut(true);
     await supabase.auth.signOut();
-    router.push('/account/login');
+    router.push('/');
     router.refresh();
   };
 
@@ -168,3 +168,4 @@ export default function SellerDashboard({ email, profile }) {
     </main>
   );
 }
+

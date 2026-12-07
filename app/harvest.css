@@ -3022,3 +3022,50 @@ body.hb-nav-open { overflow: hidden; }
   .hb-role-card { padding: 20px; }
   .hb-role-card h2 { font-size: 21px; }
 }
+
+/* ---------- Google auth ---------- */
+.hb-auth-social { display: grid; gap: 14px; margin: 4px 0 18px; }
+.hb-auth-google {
+  width: 100%;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid #dce7df;
+  border-radius: 10px;
+  background: #fff;
+  color: #15251c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.hb-auth-google:hover:not(:disabled) {
+  border-color: #bfd5c8;
+  background: #fbfefd;
+  box-shadow: 0 6px 16px rgba(16, 58, 35, .06);
+}
+.hb-auth-google:disabled,
+.hb-auth-submit:disabled { opacity: .7; cursor: not-allowed; }
+.hb-auth-google svg { flex: none; }
+.hb-auth-divider {
+  position: relative;
+  text-align: center;
+  color: #7a8a81;
+  font-size: 12px;
+  font-weight: 700;
+}
+.hb-auth-divider::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  border-top: 1px solid #e2ebe5;
+}
+.hb-auth-divider span {
+  position: relative;
+  padding: 0 12px;
+  background: #fff;
+}

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
 import { destinationForRole, getAccountRoleContext } from '../../../lib/account-role';
 
@@ -12,6 +12,14 @@ export async function GET(request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const requestedNext = safeNextPath(requestUrl.searchParams.get('next'));
+  const oauthError = requestUrl.searchParams.get('error_description') || requestUrl.searchParams.get('error');
+
+  if (oauthError) {
+    const loginUrl = new URL('/account/login', request.url);
+    loginUrl.searchParams.set('auth', 'error');
+    loginUrl.searchParams.set('error_description', oauthError);
+    return NextResponse.redirect(loginUrl);
+  }
 
   if (code) {
     const supabase = await createSupabaseServerClient();

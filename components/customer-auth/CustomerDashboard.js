@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -70,7 +70,7 @@ function OrderCard({ order }) {
               <div className="hb-dashboard-order-item" key={item.id}>
                 <span>
                   <strong>{item.product_name}</strong>
-                  <small>{item.quantity} × {formatPrice(item.unit_price)} · {item.seller_name}, {item.seller_location}</small>
+                  <small>{item.quantity} Ã— {formatPrice(item.unit_price)} Â· {item.seller_name}, {item.seller_location}</small>
                 </span>
                 <strong>{formatPrice(item.line_total)}</strong>
               </div>
@@ -343,7 +343,7 @@ export default function CustomerDashboard({
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-      router.replace('/account/login');
+      router.replace('/');
       router.refresh();
     } catch (error) {
       showMessage('error', error.message || 'Could not sign out. Please try again.');
@@ -376,7 +376,7 @@ export default function CustomerDashboard({
               </Link>
             ))}
             <button type="button" className="hb-dashboard-logout" onClick={signOut} disabled={signingOut}>
-              <Icon name="close" /> {signingOut ? 'Logging out…' : 'Logout'}
+              <Icon name="close" /> {signingOut ? 'Logging outâ€¦' : 'Logout'}
             </button>
           </nav>
           <div className="hb-dashboard-sidebar-bottom">
@@ -391,7 +391,7 @@ export default function CustomerDashboard({
               <span>Harvest <strong>Basket</strong></span>
             </Link>
             <button className="hb-dashboard-mobile-signout" type="button" onClick={signOut} disabled={signingOut}>
-              {signingOut ? 'Logging out…' : 'Logout'}
+              {signingOut ? 'Logging outâ€¦' : 'Logout'}
             </button>
           </header>
           <nav className="hb-dashboard-mobile-nav" aria-label="Account sections">
@@ -428,10 +428,10 @@ export default function CustomerDashboard({
             {section === 'overview' ? (
               <section className="hb-dashboard-section" aria-label="Account overview">
                 <div className="hb-dashboard-stat-grid">
-                  <article><span className="hb-dashboard-stat-icon"><Icon name="basket" /></span><span className="hb-dashboard-overline">Total orders</span><strong>{orderDataAvailable ? orders.length : '—'}</strong></article>
-                  <article><span className="hb-dashboard-stat-icon is-amber"><Icon name="clock" /></span><span className="hb-dashboard-overline">Pending</span><strong>{orderDataAvailable ? pendingOrders.length : '—'}</strong></article>
-                  <article><span className="hb-dashboard-stat-icon is-blue"><Icon name="check-circle" /></span><span className="hb-dashboard-overline">Completed</span><strong>{orderDataAvailable ? completedOrders.length : '—'}</strong></article>
-                  <article><span className="hb-dashboard-stat-icon is-pink"><Icon name="heart" /></span><span className="hb-dashboard-overline">Wishlist items</span><strong>{dataErrors.wishlist ? '—' : wishlist.length}</strong></article>
+                  <article><span className="hb-dashboard-stat-icon"><Icon name="basket" /></span><span className="hb-dashboard-overline">Total orders</span><strong>{orderDataAvailable ? orders.length : 'â€”'}</strong></article>
+                  <article><span className="hb-dashboard-stat-icon is-amber"><Icon name="clock" /></span><span className="hb-dashboard-overline">Pending</span><strong>{orderDataAvailable ? pendingOrders.length : 'â€”'}</strong></article>
+                  <article><span className="hb-dashboard-stat-icon is-blue"><Icon name="check-circle" /></span><span className="hb-dashboard-overline">Completed</span><strong>{orderDataAvailable ? completedOrders.length : 'â€”'}</strong></article>
+                  <article><span className="hb-dashboard-stat-icon is-pink"><Icon name="heart" /></span><span className="hb-dashboard-overline">Wishlist items</span><strong>{dataErrors.wishlist ? 'â€”' : wishlist.length}</strong></article>
                 </div>
                 {dataErrors.orders ? databaseUnavailable(dataErrors.orders, 'Order history is not available yet.') : null}
                 {dataErrors.addresses ? databaseUnavailable(dataErrors.addresses, 'Delivery address storage is not available yet.') : null}
@@ -444,7 +444,7 @@ export default function CustomerDashboard({
                         {recentItems.map((item, index) => (
                           <article key={`${item.orderNumber}-${item.id || index}`}>
                             <span className="hb-dashboard-recent-icon"><Icon name="basket" /></span>
-                            <span><strong>{item.product_name}</strong><small>{item.orderNumber} · {formatDateTime(item.createdAt) || 'Date unavailable'}</small></span>
+                            <span><strong>{item.product_name}</strong><small>{item.orderNumber} Â· {formatDateTime(item.createdAt) || 'Date unavailable'}</small></span>
                             <strong>{formatPrice(item.line_total)}</strong>
                           </article>
                         ))}
@@ -476,7 +476,7 @@ export default function CustomerDashboard({
                   <label>Email address<input type="email" value={email} readOnly /><small>Your sign-in email is managed securely by Supabase Authentication.</small></label>
                   <label>Full name<input autoComplete="name" minLength={2} maxLength={120} required value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
                   <label>Phone number<input autoComplete="tel" inputMode="tel" type="tel" minLength={7} maxLength={25} pattern="[0-9+() .-]{7,25}" required value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
-                  <button className="hb-dashboard-primary" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving profile…' : 'Save changes'}</button>
+                  <button className="hb-dashboard-primary" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving profileâ€¦' : 'Save changes'}</button>
                 </form>
               </section>
             ) : null}
@@ -509,7 +509,7 @@ export default function CustomerDashboard({
                           <label>Postal code <span>(optional)</span><input autoComplete="postal-code" maxLength={20} value={address.postal_code} onChange={(event) => setAddress((current) => ({ ...current, postal_code: event.target.value }))} /></label>
                         </div>
                         <label className="hb-dashboard-checkbox"><input type="checkbox" checked={address.is_default || Boolean(editingAddressId && addresses.find((item) => item.id === editingAddressId)?.is_default)} onChange={(event) => setAddress((current) => ({ ...current, is_default: event.target.checked }))} /> Set as my default delivery address</label>
-                        <div className="hb-dashboard-form-actions"><button className="hb-dashboard-primary" type="submit" disabled={savingAddress}>{savingAddress ? 'Saving address…' : 'Save address'}</button><button className="hb-dashboard-secondary" type="button" onClick={() => { setShowAddressForm(false); setEditingAddressId(''); }}>Cancel</button></div>
+                        <div className="hb-dashboard-form-actions"><button className="hb-dashboard-primary" type="submit" disabled={savingAddress}>{savingAddress ? 'Saving addressâ€¦' : 'Save address'}</button><button className="hb-dashboard-secondary" type="button" onClick={() => { setShowAddressForm(false); setEditingAddressId(''); }}>Cancel</button></div>
                       </form>
                     ) : null}
                     {addresses.length ? (
@@ -520,8 +520,8 @@ export default function CustomerDashboard({
                             <strong>{savedAddress.recipient_name}</strong><p>{savedAddress.address_line}<br />{savedAddress.city}, {savedAddress.state}{savedAddress.postal_code ? ` ${savedAddress.postal_code}` : ''}</p><small>{savedAddress.phone}</small>
                             <div className="hb-dashboard-address-actions">
                               <button type="button" onClick={() => editAddress(savedAddress)}>Edit</button>
-                              {!savedAddress.is_default ? <button type="button" disabled={addressActionId === savedAddress.id} onClick={() => makeDefaultAddress(savedAddress.id)}>{addressActionId === savedAddress.id ? 'Updating…' : 'Make default'}</button> : null}
-                              <button className="is-danger" type="button" disabled={addressActionId === savedAddress.id} onClick={() => removeAddress(savedAddress.id)}>{addressActionId === savedAddress.id ? 'Removing…' : 'Delete'}</button>
+                              {!savedAddress.is_default ? <button type="button" disabled={addressActionId === savedAddress.id} onClick={() => makeDefaultAddress(savedAddress.id)}>{addressActionId === savedAddress.id ? 'Updatingâ€¦' : 'Make default'}</button> : null}
+                              <button className="is-danger" type="button" disabled={addressActionId === savedAddress.id} onClick={() => removeAddress(savedAddress.id)}>{addressActionId === savedAddress.id ? 'Removingâ€¦' : 'Delete'}</button>
                             </div>
                           </article>
                         ))}
@@ -548,16 +548,16 @@ export default function CustomerDashboard({
                           <div className="hb-dashboard-wishlist-copy">
                             <span className="hb-dashboard-overline">{product.categoryLabel}</span>
                             <Link href={`/product/${encodeURIComponent(product.id)}`}><h3>{product.name}</h3></Link>
-                            {seller ? <><strong>{formatPrice(seller.price)}</strong><small>{seller.shop} · {seller.location}</small></> : <small>No seller listing is currently available.</small>}
+                            {seller ? <><strong>{formatPrice(seller.price)}</strong><small>{seller.shop} Â· {seller.location}</small></> : <small>No seller listing is currently available.</small>}
                             <button className="hb-dashboard-primary" type="button" disabled={!seller} onClick={() => addWishlistItemToCart(product)}><Icon name="cart" /> Add to cart</button>
-                            <button className="hb-dashboard-remove" type="button" disabled={wishlistBusyId === product.id} onClick={() => removeWishlistItem(product.id)}>{wishlistBusyId === product.id ? 'Removing…' : 'Remove from wishlist'}</button>
+                            <button className="hb-dashboard-remove" type="button" disabled={wishlistBusyId === product.id} onClick={() => removeWishlistItem(product.id)}>{wishlistBusyId === product.id ? 'Removingâ€¦' : 'Remove from wishlist'}</button>
                           </div>
                         </article>
                       );
                     })}
                   </div>
                 ) : (
-                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="heart" /></span><h2>Your wishlist is empty</h2><p>Save favourite products from the marketplace and they’ll be waiting here when you return.</p><Link className="hb-dashboard-primary" href="/#browse-products">Explore products <Icon name="arrow-right" /></Link></div>
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="heart" /></span><h2>Your wishlist is empty</h2><p>Save favourite products from the marketplace and theyâ€™ll be waiting here when you return.</p><Link className="hb-dashboard-primary" href="/#browse-products">Explore products <Icon name="arrow-right" /></Link></div>
                 )}
                 {!dataErrors.wishlist && wishlist.length > savedProducts.length ? <p className="hb-dashboard-muted">Some saved products are no longer in the live catalogue. Remove them here after the catalogue is refreshed.</p> : null}
               </section>
@@ -566,11 +566,11 @@ export default function CustomerDashboard({
             {section === 'settings' ? (
               <section className="hb-dashboard-settings-grid" aria-label="Account settings">
                 <div className="hb-dashboard-panel hb-dashboard-form-panel">
-                  <div className="hb-dashboard-panel-heading"><div><span className="hb-dashboard-overline">Security</span><h2>Update your password</h2><p>Use a strong password you don’t use on other sites.</p></div><span className="hb-dashboard-security-icon"><Icon name="lock" /></span></div>
+                  <div className="hb-dashboard-panel-heading"><div><span className="hb-dashboard-overline">Security</span><h2>Update your password</h2><p>Use a strong password you donâ€™t use on other sites.</p></div><span className="hb-dashboard-security-icon"><Icon name="lock" /></span></div>
                   <form className="hb-dashboard-form" onSubmit={updatePassword}>
                     <label>New password<input autoComplete="new-password" type="password" minLength={8} maxLength={72} required value={passwords.password} onChange={(event) => setPasswords((current) => ({ ...current, password: event.target.value }))} /><small>Use at least 8 characters.</small></label>
                     <label>Confirm new password<input autoComplete="new-password" type="password" minLength={8} maxLength={72} required value={passwords.confirm} onChange={(event) => setPasswords((current) => ({ ...current, confirm: event.target.value }))} /></label>
-                    <button className="hb-dashboard-primary" type="submit" disabled={savingPassword}>{savingPassword ? 'Updating password…' : 'Update password'}</button>
+                    <button className="hb-dashboard-primary" type="submit" disabled={savingPassword}>{savingPassword ? 'Updating passwordâ€¦' : 'Update password'}</button>
                   </form>
                 </div>
                 <div className="hb-dashboard-panel hb-dashboard-security-summary">
@@ -584,3 +584,4 @@ export default function CustomerDashboard({
     </main>
   );
 }
+

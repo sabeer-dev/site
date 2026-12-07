@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -70,6 +70,17 @@ async function resolvePostAuthDestination(supabase) {
   return '/account/select-role';
 }
 
+function GoogleIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" focusable="false">
+      <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-.9 2.2-2 2.9l3.2 2.5c1.9-1.8 3-4.4 3-7.5 0-.7-.1-1.4-.2-2H12z" />
+      <path fill="#34A853" d="M12 22c2.7 0 5-0.9 6.6-2.5l-3.2-2.5c-.9.6-2 .9-3.4.9-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6C4.7 19.7 8.1 22 12 22z" />
+      <path fill="#4A90E2" d="M6.4 13.7c-.2-.6-.3-1.2-.3-1.7s.1-1.2.3-1.7V7.7H3.1C2.4 9 2 10.5 2 12s.4 3 1.1 4.3l3.3-2.6z" />
+      <path fill="#FBBC05" d="M12 5.9c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8.1 2 4.7 4.3 3.1 7.7l3.3 2.6c.8-2.4 3-4.4 5.6-4.4z" />
+    </svg>
+  );
+}
+
 export default function AuthForm({ mode }) {
   const router = useRouter();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
@@ -77,11 +88,21 @@ export default function AuthForm({ mode }) {
   const [values, setValues] = useState({ fullName: '', email: '', phone: '', password: '' });
   const [status, setStatus] = useState({ type: '', message: '' });
   const [loading, setLoading] = useState(false);
-  const [callbackError, setCallbackError] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [registrationComplete, setRegistrationComplete] = useState(false);
 
   useEffect(() => {
-    setCallbackError(new URLSearchParams(window.location.search).get('auth') === 'error');
+    const params = new URLSearchParams(window.location.search);
+    const authError = params.get('auth');
+    const oauthError = params.get('error_description') || params.get('error');
+    if (authError === 'error' || oauthError) {
+      setStatus({
+        type: 'error',
+        message: oauthError
+          ? decodeURIComponent(oauthError.replace(/\+/g, ' '))
+          : 'The sign-in link could not be verified. Please try again.'
+      });
+    }
   }, []);
 
   const update = (event) => {
@@ -89,9 +110,37 @@ export default function AuthForm({ mode }) {
     setValues((current) => ({ ...current, [name]: value }));
   };
 
+  const signInWithGoogle = async () => {
+    if (loading || googleLoading) return;
+    setStatus({ type: '', message: '' });
+    if (!isSupabaseConfigured || !supabase) {
+      setStatus({ type: 'error', message: 'Accounts are unavailable because Supabase is not configured.' });
+      return;
+    }
+    setGoogleLoading(true);
+    try {
+      const origin = window.location.origin;
+      const next = safeNextPath();
+      const callback = new URL('/auth/callback', origin);
+      if (next) callback.searchParams.set('next', next);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: callback.toString(),
+          queryParams: { prompt: 'select_account' }
+        }
+      });
+      if (error) throw error;
+      // Browser will redirect to Google.
+    } catch (error) {
+      setStatus({ type: 'error', message: error.message || 'Could not start Google sign-in. Please try again.' });
+      setGoogleLoading(false);
+    }
+  };
+
   const submit = async (event) => {
     event.preventDefault();
-    if (loading) return;
+    if (loading || googleLoading) return;
     setStatus({ type: '', message: '' });
 
     if (!isSupabaseConfigured || !supabase) {
@@ -116,6 +165,15 @@ export default function AuthForm({ mode }) {
         });
         if (error) throw error;
 
+        // Supabase may return an obfuscated existing user (identities empty) when email already exists.
+        if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setStatus({
+            type: 'error',
+            message: 'An account with this email already exists. Please sign in instead.'
+          });
+          return;
+        }
+
         if (data.session) {
           setRegistrationComplete(true);
           setStatus({
@@ -139,9 +197,7 @@ export default function AuthForm({ mode }) {
         });
         if (error) throw error;
         const destination = await resolvePostAuthDestination(supabase);
-        const requested = safeNextPath();
-        const next = requested && requested !== '/account' ? requested : destination;
-        router.push(next);
+        router.push(destination);
         router.refresh();
         return;
       } else if (mode === 'forgot') {
@@ -162,9 +218,13 @@ export default function AuthForm({ mode }) {
         router.refresh();
       }
     } catch (error) {
+      const message = error?.message || 'That request could not be completed. Please try again.';
+      const alreadyExists = /already registered|already exists|user already/i.test(message);
       setStatus({
         type: 'error',
-        message: error.message || 'That request could not be completed. Please try again.'
+        message: alreadyExists
+          ? 'An account with this email already exists. Please sign in instead.'
+          : message
       });
     } finally {
       setLoading(false);
@@ -172,8 +232,7 @@ export default function AuthForm({ mode }) {
   };
 
   if (!copy) return null;
-
-  const showRegisterFields = mode === 'register' && !registrationComplete;
+  const showGoogle = (mode === 'login' || mode === 'register') && !registrationComplete;
 
   return (
     <main className="hb-auth-page">
@@ -186,12 +245,6 @@ export default function AuthForm({ mode }) {
             ? 'Your Harvest Basket account is ready. The next step is to choose how you want to use the platform.'
             : copy.description}
         </p>
-
-        {mode === 'login' && callbackError ? (
-          <p className="hb-auth-message is-error" role="alert">
-            The email link could not be verified. Request a fresh link and try again.
-          </p>
-        ) : null}
 
         {registrationComplete && mode === 'register' ? (
           <div className="hb-auth-success">
@@ -206,81 +259,98 @@ export default function AuthForm({ mode }) {
             </div>
           </div>
         ) : (
-          <form className="hb-auth-form" onSubmit={submit}>
-            {mode === 'register' ? (
-              <>
+          <>
+            {showGoogle ? (
+              <div className="hb-auth-social">
+                <button
+                  type="button"
+                  className="hb-auth-google"
+                  onClick={signInWithGoogle}
+                  disabled={loading || googleLoading}
+                >
+                  <GoogleIcon />
+                  <span>{googleLoading ? 'Connecting to Google…' : 'Continue with Google'}</span>
+                </button>
+                <div className="hb-auth-divider" aria-hidden="true"><span>or</span></div>
+              </div>
+            ) : null}
+
+            <form className="hb-auth-form" onSubmit={submit}>
+              {mode === 'register' ? (
+                <>
+                  <label>
+                    Full name
+                    <input
+                      autoComplete="name"
+                      name="fullName"
+                      minLength={2}
+                      maxLength={120}
+                      required
+                      value={values.fullName}
+                      onChange={update}
+                    />
+                  </label>
+                  <label>
+                    Phone number
+                    <input
+                      autoComplete="tel"
+                      inputMode="tel"
+                      name="phone"
+                      type="tel"
+                      minLength={7}
+                      maxLength={25}
+                      pattern="[0-9+() .\\-]{7,25}"
+                      required
+                      value={values.phone}
+                      onChange={update}
+                    />
+                  </label>
+                </>
+              ) : null}
+
+              {mode !== 'reset' ? (
                 <label>
-                  Full name
+                  Email address
                   <input
-                    autoComplete="name"
-                    name="fullName"
-                    minLength={2}
-                    maxLength={120}
+                    autoComplete="email"
+                    name="email"
+                    type="email"
+                    maxLength={254}
                     required
-                    value={values.fullName}
+                    value={values.email}
                     onChange={update}
                   />
                 </label>
+              ) : null}
+
+              {mode === 'login' || mode === 'register' || mode === 'reset' ? (
                 <label>
-                  Phone number
+                  {mode === 'reset' ? 'New password' : 'Password'}
                   <input
-                    autoComplete="tel"
-                    inputMode="tel"
-                    name="phone"
-                    type="tel"
-                    minLength={7}
-                    maxLength={25}
-                    pattern="[0-9+() .\-]{7,25}"
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    name="password"
+                    type="password"
+                    minLength={8}
+                    maxLength={72}
                     required
-                    value={values.phone}
+                    value={values.password}
                     onChange={update}
                   />
+                  {mode !== 'login' ? <small>At least 8 characters.</small> : null}
                 </label>
-              </>
-            ) : null}
+              ) : null}
 
-            {mode !== 'reset' ? (
-              <label>
-                Email address
-                <input
-                  autoComplete="email"
-                  name="email"
-                  type="email"
-                  maxLength={254}
-                  required
-                  value={values.email}
-                  onChange={update}
-                />
-              </label>
-            ) : null}
+              {status.message ? (
+                <p className={`hb-auth-message is-${status.type}`} role={status.type === 'error' ? 'alert' : 'status'}>
+                  {status.message}
+                </p>
+              ) : null}
 
-            {mode === 'login' || mode === 'register' || mode === 'reset' ? (
-              <label>
-                {mode === 'reset' ? 'New password' : 'Password'}
-                <input
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  name="password"
-                  type="password"
-                  minLength={8}
-                  maxLength={72}
-                  required
-                  value={values.password}
-                  onChange={update}
-                />
-                {mode !== 'login' ? <small>At least 8 characters.</small> : null}
-              </label>
-            ) : null}
-
-            {status.message ? (
-              <p className={`hb-auth-message is-${status.type}`} role={status.type === 'error' ? 'alert' : 'status'}>
-                {status.message}
-              </p>
-            ) : null}
-
-            <button className="hb-auth-submit" type="submit" disabled={loading}>
-              {loading ? 'Please wait…' : copy.submit}
-            </button>
-          </form>
+              <button className="hb-auth-submit" type="submit" disabled={loading || googleLoading}>
+                {loading ? 'Please wait…' : copy.submit}
+              </button>
+            </form>
+          </>
         )}
 
         {!registrationComplete ? (
