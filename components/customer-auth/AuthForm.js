@@ -120,13 +120,10 @@ export default function AuthForm({ mode }) {
     setGoogleLoading(true);
     try {
       const origin = window.location.origin;
-      const next = safeNextPath();
-      const callback = new URL('/auth/callback', origin);
-      if (next) callback.searchParams.set('next', next);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: callback.toString(),
+          redirectTo: `${origin}/auth/callback`,
           queryParams: { prompt: 'select_account' }
         }
       });
@@ -370,3 +367,4 @@ export default function AuthForm({ mode }) {
     </main>
   );
 }
+
