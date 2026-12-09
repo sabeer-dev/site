@@ -95,6 +95,9 @@ export default function FoodPriceTrends({ products }) {
     return { width, height, points, first: values[0], last: values[values.length - 1] };
   }, [activeMarket]);
 
+  // Hide the chart until at least one seller has two verified observations.
+  if (result.status !== 'ready' || !chart) return null;
+
   return (
     <section className="hb-section hb-price-trends" id="price-trends">
       <div className="hb-container">

@@ -7,7 +7,7 @@ const links = [
   { id: 'browse-products', label: 'Shop' },
   { id: 'categories', label: 'Categories' },
   { id: 'market-finder', label: 'Markets' },
-  { id: 'about-us', label: 'About Us' },
+  { id: 'why-us', label: 'About Us' },
   { id: 'contact', label: 'Contact' }
 ];
 

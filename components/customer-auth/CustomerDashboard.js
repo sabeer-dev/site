@@ -2,11 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
-import { addCartItem } from '../../lib/cart-store';
-import { bestSeller, getUnit } from '../../lib/marketplace';
+import { addCartItem, readCart, saveCart, subscribeToCart } from '../../lib/cart-store';
+import { bestSeller, cartSubtotal, getUnit } from '../../lib/marketplace';
+import { isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { Icon } from '../Icons';
 
@@ -14,8 +15,11 @@ const navigation = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
   { id: 'profile', label: 'My Profile', icon: 'user' },
   { id: 'orders', label: 'My Orders', icon: 'basket' },
+  { id: 'history', label: 'Order history', icon: 'clock' },
+  { id: 'cart', label: 'My Cart', icon: 'cart' },
   { id: 'addresses', label: 'My Addresses', icon: 'map-pin' },
   { id: 'wishlist', label: 'My Wishlist', icon: 'heart' },
+  { id: 'notifications', label: 'Notifications', icon: 'bell' },
   { id: 'settings', label: 'Settings', icon: 'shield' }
 ];
 
@@ -70,13 +74,18 @@ function OrderCard({ order }) {
               <div className="hb-dashboard-order-item" key={item.id}>
                 <span>
                   <strong>{item.product_name}</strong>
-                  <small>{item.quantity} Ã— {formatPrice(item.unit_price)} Â· {item.seller_name}, {item.seller_location}</small>
+                  <small>{item.quantity} × {formatPrice(item.unit_price)} · {item.seller_name}, {item.seller_location}</small>
                 </span>
                 <strong>{formatPrice(item.line_total)}</strong>
               </div>
             ))}
           </div>
         ) : <p className="hb-dashboard-muted">No item details are available for this order.</p>}
+        {order.receipt_token ? (
+          <Link className="hb-dashboard-receipt-link" href={`/order/${order.receipt_token}`}>
+            Open private receipt <Icon name="arrow-right" />
+          </Link>
+        ) : null}
       </details>
     </article>
   );
@@ -115,6 +124,48 @@ export default function CustomerDashboard({
   const [wishlistBusyId, setWishlistBusyId] = useState('');
   const [passwords, setPasswords] = useState({ password: '', confirm: '' });
   const [showAddressForm, setShowAddressForm] = useState(false);
+  const [cartItems, setCartItems] = useState([]);
+  const [cartReady, setCartReady] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationStatus, setNotificationStatus] = useState({ loading: true, error: '' });
+
+  useEffect(() => {
+    const refresh = () => {
+      setCartItems(readCart());
+      setCartReady(true);
+    };
+    refresh();
+    return subscribeToCart(refresh);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !userId) return undefined;
+    let active = true;
+    setNotificationStatus({ loading: true, error: '' });
+
+    supabase
+      .from('notifications')
+      .select('id, type, title, body, read_at, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(50)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setNotificationStatus({
+            loading: false,
+            error: ['42P01', 'PGRST205'].includes(error.code)
+              ? 'Notifications are not enabled yet. Ask the site owner to run supabase/marketplace-upgrade.sql.'
+              : error.message || 'Notifications could not be loaded.'
+          });
+          return;
+        }
+        setNotifications(Array.isArray(data) ? data : []);
+        setNotificationStatus({ loading: false, error: '' });
+      });
+
+    return () => { active = false; };
+  }, [supabase, userId]);
 
   const displayName = fullName.trim() || email.split('@')[0] || 'there';
   const productById = useMemo(
@@ -125,6 +176,9 @@ export default function CustomerDashboard({
   const orderDataAvailable = !dataErrors.orders;
   const completedOrders = orders.filter((order) => order.status === 'fulfilled');
   const pendingOrders = orders.filter((order) => ['pending', 'confirmed'].includes(order.status));
+  const historyOrders = orders.filter((order) => ['fulfilled', 'cancelled'].includes(order.status));
+  const currentSubtotal = cartSubtotal(cartItems);
+  const unreadNotifications = notifications.filter((item) => !item.read_at).length;
   const recentItems = orders.flatMap((order) => (order.order_items || []).map((item) => ({
     ...item,
     orderNumber: order.order_number,
@@ -136,17 +190,26 @@ export default function CustomerDashboard({
   const saveProfile = async (event) => {
     event.preventDefault();
     if (!supabase || savingProfile) return;
-    setSavingProfile(true);
     setStatus({ type: '', message: '' });
+    if (fullName.trim().length < 2) {
+      showMessage('error', 'Enter your full name.');
+      return;
+    }
+    if (!isValidNigerianPhone(phone)) {
+      showMessage('error', 'Enter a valid Nigerian phone number, for example 0803 123 4567 or +234 803 123 4567.');
+      return;
+    }
+    setSavingProfile(true);
     try {
       const { error } = await supabase
         .from('customer_profiles')
         .upsert({
           user_id: userId,
           full_name: fullName.trim(),
-          phone: phone.trim()
+          phone: normalizeNigerianPhone(phone)
         }, { onConflict: 'user_id' });
       if (error) throw error;
+      setPhone(normalizeNigerianPhone(phone));
       showMessage('success', 'Your profile details have been saved.');
       router.refresh();
     } catch (error) {
@@ -315,6 +378,62 @@ export default function CustomerDashboard({
       : 'Could not save this item in browser storage. Check your storage settings and try again.');
   };
 
+  const updateCartQuantity = (id, delta) => {
+    const updated = cartItems
+      .map((item) => item.id === id ? { ...item, qty: Number(item.qty) + delta } : item)
+      .filter((item) => Number(item.qty) > 0);
+    if (!saveCart(updated)) {
+      showMessage('error', 'Could not update the cart in browser storage. Check your storage settings.');
+      return;
+    }
+    setCartItems(updated);
+  };
+
+  const removeCartItem = (id) => {
+    const updated = cartItems.filter((item) => item.id !== id);
+    if (!saveCart(updated)) {
+      showMessage('error', 'Could not update the cart in browser storage. Check your storage settings.');
+      return;
+    }
+    setCartItems(updated);
+    showMessage('success', 'Item removed from your cart.');
+  };
+
+  const clearCart = () => {
+    if (!saveCart([])) {
+      showMessage('error', 'Could not clear the cart in browser storage.');
+      return;
+    }
+    setCartItems([]);
+    showMessage('success', 'Your cart has been cleared.');
+  };
+
+  const markNotification = async (id) => {
+    if (!supabase) return;
+    const readAt = new Date().toISOString();
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read_at: readAt })
+      .eq('id', id)
+      .eq('user_id', userId);
+    if (!error) {
+      setNotifications((current) => current.map((item) => item.id === id ? { ...item, read_at: readAt } : item));
+    }
+  };
+
+  const markAllNotifications = async () => {
+    if (!supabase) return;
+    const readAt = new Date().toISOString();
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read_at: readAt })
+      .eq('user_id', userId)
+      .is('read_at', null);
+    if (!error) {
+      setNotifications((current) => current.map((item) => ({ ...item, read_at: item.read_at || readAt })));
+    }
+  };
+
   const updatePassword = async (event) => {
     event.preventDefault();
     if (!supabase || savingPassword) return;
@@ -373,10 +492,11 @@ export default function CustomerDashboard({
                 onClick={() => setStatus({ type: '', message: '' })}
               >
                 <Icon name={item.icon} /> {item.label}
+                {item.id === 'notifications' && unreadNotifications ? <span className="hb-dashboard-nav-badge">{unreadNotifications}</span> : null}
               </Link>
             ))}
             <button type="button" className="hb-dashboard-logout" onClick={signOut} disabled={signingOut}>
-              <Icon name="close" /> {signingOut ? 'Logging outâ€¦' : 'Logout'}
+              <Icon name="close" /> {signingOut ? 'Logging out…' : 'Logout'}
             </button>
           </nav>
           <div className="hb-dashboard-sidebar-bottom">
@@ -391,7 +511,7 @@ export default function CustomerDashboard({
               <span>Harvest <strong>Basket</strong></span>
             </Link>
             <button className="hb-dashboard-mobile-signout" type="button" onClick={signOut} disabled={signingOut}>
-              {signingOut ? 'Logging outâ€¦' : 'Logout'}
+              {signingOut ? 'Logging out…' : 'Logout'}
             </button>
           </header>
           <nav className="hb-dashboard-mobile-nav" aria-label="Account sections">
@@ -404,6 +524,7 @@ export default function CustomerDashboard({
                 onClick={() => setStatus({ type: '', message: '' })}
               >
                 <Icon name={item.icon} /><span>{item.label}</span>
+                {item.id === 'notifications' && unreadNotifications ? <span className="hb-dashboard-nav-badge">{unreadNotifications}</span> : null}
               </Link>
             ))}
           </nav>
@@ -428,10 +549,10 @@ export default function CustomerDashboard({
             {section === 'overview' ? (
               <section className="hb-dashboard-section" aria-label="Account overview">
                 <div className="hb-dashboard-stat-grid">
-                  <article><span className="hb-dashboard-stat-icon"><Icon name="basket" /></span><span className="hb-dashboard-overline">Total orders</span><strong>{orderDataAvailable ? orders.length : 'â€”'}</strong></article>
-                  <article><span className="hb-dashboard-stat-icon is-amber"><Icon name="clock" /></span><span className="hb-dashboard-overline">Pending</span><strong>{orderDataAvailable ? pendingOrders.length : 'â€”'}</strong></article>
-                  <article><span className="hb-dashboard-stat-icon is-blue"><Icon name="check-circle" /></span><span className="hb-dashboard-overline">Completed</span><strong>{orderDataAvailable ? completedOrders.length : 'â€”'}</strong></article>
-                  <article><span className="hb-dashboard-stat-icon is-pink"><Icon name="heart" /></span><span className="hb-dashboard-overline">Wishlist items</span><strong>{dataErrors.wishlist ? 'â€”' : wishlist.length}</strong></article>
+                  <article><span className="hb-dashboard-stat-icon"><Icon name="basket" /></span><span className="hb-dashboard-overline">Total orders</span><strong>{orderDataAvailable ? orders.length : '—'}</strong></article>
+                  <article><span className="hb-dashboard-stat-icon is-amber"><Icon name="clock" /></span><span className="hb-dashboard-overline">Pending</span><strong>{orderDataAvailable ? pendingOrders.length : '—'}</strong></article>
+                  <article><span className="hb-dashboard-stat-icon is-blue"><Icon name="check-circle" /></span><span className="hb-dashboard-overline">Completed</span><strong>{orderDataAvailable ? completedOrders.length : '—'}</strong></article>
+                  <article><span className="hb-dashboard-stat-icon is-pink"><Icon name="cart" /></span><span className="hb-dashboard-overline">In your cart</span><strong>{cartReady ? cartItems.length : '-'}</strong></article>
                 </div>
                 {dataErrors.orders ? databaseUnavailable(dataErrors.orders, 'Order history is not available yet.') : null}
                 {dataErrors.addresses ? databaseUnavailable(dataErrors.addresses, 'Delivery address storage is not available yet.') : null}
@@ -444,7 +565,7 @@ export default function CustomerDashboard({
                         {recentItems.map((item, index) => (
                           <article key={`${item.orderNumber}-${item.id || index}`}>
                             <span className="hb-dashboard-recent-icon"><Icon name="basket" /></span>
-                            <span><strong>{item.product_name}</strong><small>{item.orderNumber} Â· {formatDateTime(item.createdAt) || 'Date unavailable'}</small></span>
+                            <span><strong>{item.product_name}</strong><small>{item.orderNumber} · {formatDateTime(item.createdAt) || 'Date unavailable'}</small></span>
                             <strong>{formatPrice(item.line_total)}</strong>
                           </article>
                         ))}
@@ -475,8 +596,8 @@ export default function CustomerDashboard({
                 <form className="hb-dashboard-form" onSubmit={saveProfile}>
                   <label>Email address<input type="email" value={email} readOnly /><small>Your sign-in email is managed securely by Supabase Authentication.</small></label>
                   <label>Full name<input autoComplete="name" minLength={2} maxLength={120} required value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
-                  <label>Phone number<input autoComplete="tel" inputMode="tel" type="tel" minLength={7} maxLength={25} pattern="[0-9+() .-]{7,25}" required value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
-                  <button className="hb-dashboard-primary" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving profileâ€¦' : 'Save changes'}</button>
+                  <label>Phone number<input autoComplete="tel" inputMode="tel" type="tel" minLength={11} maxLength={20} required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="0803 123 4567" /><small>Use a Nigerian mobile number.</small></label>
+                  <button className="hb-dashboard-primary" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving profile…' : 'Save changes'}</button>
                 </form>
               </section>
             ) : null}
@@ -488,6 +609,107 @@ export default function CustomerDashboard({
                 ) : (
                   <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="basket" /></span><h2>No orders yet</h2><p>When you place an order while signed in, it will appear here with its status and item details.</p><Link className="hb-dashboard-primary" href="/#browse-products">Browse food <Icon name="arrow-right" /></Link></div>
                 )}
+              </section>
+            ) : null}
+
+            {section === 'history' ? (
+              <section className="hb-dashboard-section" aria-label="Order history">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline">Completed activity</span>
+                    <h2>Order history</h2>
+                    <p>Completed and cancelled orders are kept here for your records.</p>
+                  </div>
+                </div>
+                {dataErrors.orders ? databaseUnavailable(dataErrors.orders, 'Order history is not available yet.') : historyOrders.length ? (
+                  <div className="hb-dashboard-order-list">{historyOrders.map((order) => <OrderCard key={order.id} order={order} />)}</div>
+                ) : (
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="clock" /></span><h2>No order history yet</h2><p>Orders appear here after they are completed or cancelled.</p><Link className="hb-dashboard-primary" href="/#browse-products">Browse food <Icon name="arrow-right" /></Link></div>
+                )}
+              </section>
+            ) : null}
+
+            {section === 'cart' ? (
+              <section className="hb-dashboard-section" aria-label="My cart">
+                {!cartReady ? <p className="hb-dashboard-muted">Loading your cart…</p> : cartItems.length ? (
+                  <div className="hb-dashboard-cart-layout">
+                    <div className="hb-dashboard-cart-list">
+                      {cartItems.map((item) => {
+                        const productId = item.product_id || String(item.id).split(':')[0];
+                        const lineTotal = Number(item.price) * Number(item.qty);
+                        return (
+                          <article className="hb-dashboard-cart-item" key={item.id}>
+                            <Link className="hb-dashboard-cart-image" href={`/product/${encodeURIComponent(productId)}`}>
+                              {item.image ? <Image src={item.image} alt={item.name} fill sizes="120px" /> : <Icon name="basket" />}
+                            </Link>
+                            <div className="hb-dashboard-cart-copy">
+                              <Link href={`/product/${encodeURIComponent(productId)}`}><h3>{item.name}</h3></Link>
+                              <small>{item.shop || 'Seller'}{item.location ? ` · ${item.location}` : ''}</small>
+                              <span>{formatPrice(item.price)} each{item.unit ? ` · ${item.unit}` : ''}</span>
+                              <div className="hb-dashboard-cart-actions">
+                                <div className="hb-dashboard-cart-qty" aria-label={`Quantity for ${item.name}`}>
+                                  <button type="button" onClick={() => updateCartQuantity(item.id, -1)} aria-label={`Reduce quantity of ${item.name}`}>−</button>
+                                  <span>{item.qty}</span>
+                                  <button type="button" onClick={() => updateCartQuantity(item.id, 1)} aria-label={`Increase quantity of ${item.name}`}>+</button>
+                                </div>
+                                <strong>{formatPrice(lineTotal)}</strong>
+                                <button className="hb-dashboard-remove" type="button" onClick={() => removeCartItem(item.id)}>Remove</button>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                      <button className="hb-dashboard-clear-cart" type="button" onClick={clearCart}>Clear cart</button>
+                    </div>
+                    <aside className="hb-dashboard-panel hb-dashboard-cart-summary">
+                      <span className="hb-dashboard-overline">Basket summary</span>
+                      <h2>{cartItems.reduce((sum, item) => sum + Number(item.qty), 0)} items</h2>
+                      <div><span>Items subtotal</span><strong>{formatPrice(currentSubtotal)}</strong></div>
+                      <p>Delivery fees are confirmed after the order is reviewed. No payment is collected on this site.</p>
+                      <Link className="hb-dashboard-primary" href="/checkout">Proceed to checkout <Icon name="arrow-right" /></Link>
+                      <Link className="hb-dashboard-cart-shop" href="/#browse-products">Continue shopping</Link>
+                    </aside>
+                  </div>
+                ) : (
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="cart" /></span><h2>Your cart is empty</h2><p>Add food items from the marketplace and they will appear here.</p><Link className="hb-dashboard-primary" href="/#browse-products">Start shopping <Icon name="arrow-right" /></Link></div>
+                )}
+              </section>
+            ) : null}
+
+            {section === 'notifications' ? (
+              <section className="hb-dashboard-section" aria-label="Notifications">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline">Updates</span>
+                    <h2>Notifications</h2>
+                    <p>{unreadNotifications ? `${unreadNotifications} unread notification${unreadNotifications === 1 ? '' : 's'}.` : 'You are up to date.'}</p>
+                  </div>
+                  {unreadNotifications ? <button type="button" onClick={markAllNotifications}>Mark all read</button> : null}
+                </div>
+                {notificationStatus.loading ? <p className="hb-dashboard-muted">Loading notifications…</p> : null}
+                {notificationStatus.error ? <div className="hb-dashboard-alert"><strong>Notifications could not be loaded.</strong><span>{notificationStatus.error}</span></div> : null}
+                {!notificationStatus.loading && !notificationStatus.error && !notifications.length ? (
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="bell" /></span><h2>No notifications yet</h2><p>Order and account updates will appear here.</p></div>
+                ) : null}
+                {notifications.length ? (
+                  <div className="hb-notification-list">
+                    {notifications.map((item) => (
+                      <article className={`hb-notification${item.read_at ? '' : ' is-unread'}`} key={item.id}>
+                        <span className="hb-notification-icon"><Icon name={item.type === 'order' ? 'package' : item.type === 'support' ? 'headset' : 'bell'} /></span>
+                        <div>
+                          <strong>{item.title}</strong>
+                          <p>{item.body}</p>
+                          <small>{formatDateTime(item.created_at) || ''}</small>
+                        </div>
+                        {!item.read_at ? (
+                          <button type="button" onClick={() => markNotification(item.id)} aria-label="Mark notification as read">
+                            <Icon name="check" />
+                          </button>
+                        ) : null}
+                      </article>
+                    ))}
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
@@ -509,7 +731,7 @@ export default function CustomerDashboard({
                           <label>Postal code <span>(optional)</span><input autoComplete="postal-code" maxLength={20} value={address.postal_code} onChange={(event) => setAddress((current) => ({ ...current, postal_code: event.target.value }))} /></label>
                         </div>
                         <label className="hb-dashboard-checkbox"><input type="checkbox" checked={address.is_default || Boolean(editingAddressId && addresses.find((item) => item.id === editingAddressId)?.is_default)} onChange={(event) => setAddress((current) => ({ ...current, is_default: event.target.checked }))} /> Set as my default delivery address</label>
-                        <div className="hb-dashboard-form-actions"><button className="hb-dashboard-primary" type="submit" disabled={savingAddress}>{savingAddress ? 'Saving addressâ€¦' : 'Save address'}</button><button className="hb-dashboard-secondary" type="button" onClick={() => { setShowAddressForm(false); setEditingAddressId(''); }}>Cancel</button></div>
+                        <div className="hb-dashboard-form-actions"><button className="hb-dashboard-primary" type="submit" disabled={savingAddress}>{savingAddress ? 'Saving address…' : 'Save address'}</button><button className="hb-dashboard-secondary" type="button" onClick={() => { setShowAddressForm(false); setEditingAddressId(''); }}>Cancel</button></div>
                       </form>
                     ) : null}
                     {addresses.length ? (
@@ -520,8 +742,8 @@ export default function CustomerDashboard({
                             <strong>{savedAddress.recipient_name}</strong><p>{savedAddress.address_line}<br />{savedAddress.city}, {savedAddress.state}{savedAddress.postal_code ? ` ${savedAddress.postal_code}` : ''}</p><small>{savedAddress.phone}</small>
                             <div className="hb-dashboard-address-actions">
                               <button type="button" onClick={() => editAddress(savedAddress)}>Edit</button>
-                              {!savedAddress.is_default ? <button type="button" disabled={addressActionId === savedAddress.id} onClick={() => makeDefaultAddress(savedAddress.id)}>{addressActionId === savedAddress.id ? 'Updatingâ€¦' : 'Make default'}</button> : null}
-                              <button className="is-danger" type="button" disabled={addressActionId === savedAddress.id} onClick={() => removeAddress(savedAddress.id)}>{addressActionId === savedAddress.id ? 'Removingâ€¦' : 'Delete'}</button>
+                              {!savedAddress.is_default ? <button type="button" disabled={addressActionId === savedAddress.id} onClick={() => makeDefaultAddress(savedAddress.id)}>{addressActionId === savedAddress.id ? 'Updating…' : 'Make default'}</button> : null}
+                              <button className="is-danger" type="button" disabled={addressActionId === savedAddress.id} onClick={() => removeAddress(savedAddress.id)}>{addressActionId === savedAddress.id ? 'Removing…' : 'Delete'}</button>
                             </div>
                           </article>
                         ))}
@@ -548,16 +770,16 @@ export default function CustomerDashboard({
                           <div className="hb-dashboard-wishlist-copy">
                             <span className="hb-dashboard-overline">{product.categoryLabel}</span>
                             <Link href={`/product/${encodeURIComponent(product.id)}`}><h3>{product.name}</h3></Link>
-                            {seller ? <><strong>{formatPrice(seller.price)}</strong><small>{seller.shop} Â· {seller.location}</small></> : <small>No seller listing is currently available.</small>}
+                            {seller ? <><strong>{formatPrice(seller.price)}</strong><small>{seller.shop} · {seller.location}</small></> : <small>No seller listing is currently available.</small>}
                             <button className="hb-dashboard-primary" type="button" disabled={!seller} onClick={() => addWishlistItemToCart(product)}><Icon name="cart" /> Add to cart</button>
-                            <button className="hb-dashboard-remove" type="button" disabled={wishlistBusyId === product.id} onClick={() => removeWishlistItem(product.id)}>{wishlistBusyId === product.id ? 'Removingâ€¦' : 'Remove from wishlist'}</button>
+                            <button className="hb-dashboard-remove" type="button" disabled={wishlistBusyId === product.id} onClick={() => removeWishlistItem(product.id)}>{wishlistBusyId === product.id ? 'Removing…' : 'Remove from wishlist'}</button>
                           </div>
                         </article>
                       );
                     })}
                   </div>
                 ) : (
-                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="heart" /></span><h2>Your wishlist is empty</h2><p>Save favourite products from the marketplace and theyâ€™ll be waiting here when you return.</p><Link className="hb-dashboard-primary" href="/#browse-products">Explore products <Icon name="arrow-right" /></Link></div>
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="heart" /></span><h2>Your wishlist is empty</h2><p>Save favourite products from the marketplace and they’ll be waiting here when you return.</p><Link className="hb-dashboard-primary" href="/#browse-products">Explore products <Icon name="arrow-right" /></Link></div>
                 )}
                 {!dataErrors.wishlist && wishlist.length > savedProducts.length ? <p className="hb-dashboard-muted">Some saved products are no longer in the live catalogue. Remove them here after the catalogue is refreshed.</p> : null}
               </section>
@@ -566,11 +788,11 @@ export default function CustomerDashboard({
             {section === 'settings' ? (
               <section className="hb-dashboard-settings-grid" aria-label="Account settings">
                 <div className="hb-dashboard-panel hb-dashboard-form-panel">
-                  <div className="hb-dashboard-panel-heading"><div><span className="hb-dashboard-overline">Security</span><h2>Update your password</h2><p>Use a strong password you donâ€™t use on other sites.</p></div><span className="hb-dashboard-security-icon"><Icon name="lock" /></span></div>
+                  <div className="hb-dashboard-panel-heading"><div><span className="hb-dashboard-overline">Security</span><h2>Update your password</h2><p>Use a strong password you don’t use on other sites.</p></div><span className="hb-dashboard-security-icon"><Icon name="lock" /></span></div>
                   <form className="hb-dashboard-form" onSubmit={updatePassword}>
                     <label>New password<input autoComplete="new-password" type="password" minLength={8} maxLength={72} required value={passwords.password} onChange={(event) => setPasswords((current) => ({ ...current, password: event.target.value }))} /><small>Use at least 8 characters.</small></label>
                     <label>Confirm new password<input autoComplete="new-password" type="password" minLength={8} maxLength={72} required value={passwords.confirm} onChange={(event) => setPasswords((current) => ({ ...current, confirm: event.target.value }))} /></label>
-                    <button className="hb-dashboard-primary" type="submit" disabled={savingPassword}>{savingPassword ? 'Updating passwordâ€¦' : 'Update password'}</button>
+                    <button className="hb-dashboard-primary" type="submit" disabled={savingPassword}>{savingPassword ? 'Updating password…' : 'Update password'}</button>
                   </form>
                 </div>
                 <div className="hb-dashboard-panel hb-dashboard-security-summary">

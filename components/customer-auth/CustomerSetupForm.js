@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { isSupabaseConfigured } from '../../lib/supabase/config';
+import { isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
 
 function isMissingSetup(error) {
   return Boolean(error && ['PGRST202', 'PGRST205', '42P01', '42883'].includes(error.code));
@@ -27,6 +28,16 @@ export default function CustomerSetupForm({ initialFullName = '', initialPhone =
     if (loading) return;
     setStatus({ type: '', message: '' });
 
+    if (values.fullName.trim().length < 2) {
+      setStatus({ type: 'error', message: 'Enter your full name.' });
+      return;
+    }
+
+    if (!isValidNigerianPhone(values.phone)) {
+      setStatus({ type: 'error', message: 'Enter a valid Nigerian phone number, for example 0803 123 4567 or +234 803 123 4567.' });
+      return;
+    }
+
     if (!isSupabaseConfigured || !supabase) {
       setStatus({ type: 'error', message: 'Supabase is not configured for this deployment.' });
       return;
@@ -36,7 +47,7 @@ export default function CustomerSetupForm({ initialFullName = '', initialPhone =
     try {
       const { data, error } = await supabase.rpc('complete_customer_setup', {
         p_full_name: values.fullName.trim(),
-        p_phone: values.phone.trim()
+        p_phone: normalizeNigerianPhone(values.phone)
       });
       if (error) {
         if (isMissingSetup(error)) {
@@ -84,12 +95,12 @@ export default function CustomerSetupForm({ initialFullName = '', initialPhone =
               inputMode="tel"
               name="phone"
               type="tel"
-              minLength={7}
-              maxLength={25}
-              pattern="[0-9+() .\-]{7,25}"
+              minLength={11}
+              maxLength={20}
               required
               value={values.phone}
               onChange={update}
+              placeholder="0803 123 4567"
             />
           </label>
 

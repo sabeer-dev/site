@@ -134,9 +134,9 @@ export default function Products({
       <div className="hb-container">
         <div className="hb-section-head" data-reveal>
           <div>
-            <span className="hb-kicker"><Icon name="basket" /> Popular food products</span>
-            <h2>Fill your basket for less</h2>
-            <p>Compare listed sellers and locations. Prices shown are illustrative, not live market quotes.</p>
+            <span className="hb-kicker"><Icon name="basket" /> Best selling products</span>
+            <h2>Popular food picks for your basket</h2>
+            <p>Featured catalogue listings — not a sales ranking. Compare real seller prices, sizes and locations before you order.</p>
           </div>
           <span className="hb-result-pill" aria-live="polite">
             {matches.length} of {allCount} items
@@ -170,11 +170,6 @@ export default function Products({
           </div>
 
           <div className="hb-filter-row">
-            <label className="hb-search-field">
-              <span className="hb-sr-only">Search products</span>
-              <Icon name="search" />
-              <input type="search" value={query} placeholder="Search foodstuffs..." autoComplete="off" onChange={(event) => setQuery(event.target.value)} />
-            </label>
             <label className="hb-select-field">
               <span className="hb-sr-only">Filter by state</span>
               <select value={stateValue} onChange={(event) => onState(event.target.value)}>
@@ -204,6 +199,13 @@ export default function Products({
               <button className="hb-clear-btn" type="button" onClick={onClear}><Icon name="close" /> Clear</button>
             ) : null}
           </div>
+
+          {query.trim() ? (
+            <div className="hb-active-filter">
+              <Icon name="search" /> Searching <strong>{query.trim()}</strong>
+              <button type="button" onClick={() => setQuery('')} aria-label="Clear product search"><Icon name="close" /></button>
+            </div>
+          ) : null}
 
           {activeFilter ? (
             <div className="hb-active-filter">

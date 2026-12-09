@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCatalog } from '../../lib/data-source';
-import { bestSeller, cartCount, getDatabaseOffers, productMatches, sellersForLocation } from '../../lib/marketplace';
+import { bestSeller, cartCount, productMatches, sellersForLocation } from '../../lib/marketplace';
 import { locationToState } from '../../data/catalog';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { CART_STORAGE_KEY, saveCart } from '../../lib/cart-store';
@@ -14,9 +14,9 @@ import RecentPrices from './RecentPrices';
 import FoodPriceTrends from './FoodPriceTrends';
 import Products from './Products';
 import Features from './Features';
-import Offers from './Offers';
+import BecomeSeller from './BecomeSeller';
 import HowItWorks from './HowItWorks';
-import About from './About';
+import Faq from './Faq';
 import Reviews from './Reviews';
 import Cta from './Cta';
 import SiteFooter from './SiteFooter';
@@ -25,7 +25,7 @@ import InfoDialog from './InfoDialog';
 
 const FAVORITES_KEY = 'hb:favorites:v1';
 const PRICE_ALERTS_KEY = 'hb:price-alerts:v1';
-const NAV_IDS = ['home', 'browse-products', 'categories', 'market-finder', 'why-us', 'offers', 'how-it-works', 'about-us', 'contact'];
+const NAV_IDS = ['home', 'categories', 'browse-products', 'market-finder', 'why-us', 'become-a-seller', 'how-it-works', 'faq', 'contact'];
 
 function scrollToSection(id) {
   const target = document.getElementById(id);
@@ -34,7 +34,7 @@ function scrollToSection(id) {
   target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
 
-export default function Landing({ initialCatalog }) {
+export default function Landing({ initialCatalog, siteSettings }) {
   const rootRef = useRef(null);
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [catalog, setCatalog] = useState(initialCatalog || null);
@@ -302,7 +302,15 @@ export default function Landing({ initialCatalog }) {
     };
   }, []);
 
-  const offers = useMemo(() => getDatabaseOffers(catalog || {}), [catalog]);
+  const sellerCount = useMemo(() => {
+    const listed = new Set();
+    products.forEach((product) => {
+      (product.sellers || []).forEach((seller) => {
+        if (seller?.shop) listed.add(`${seller.shop}::${seller.location || ''}`);
+      });
+    });
+    return listed.size;
+  }, [products]);
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -347,6 +355,8 @@ export default function Landing({ initialCatalog }) {
   };
 
   const handleScroll = (id) => handleNavigate(null, id);
+
+  const handleSearch = () => handleNavigate(null, 'browse-products');
 
   const handleCategory = (category) => {
     setActiveFilter(category || null);
@@ -510,22 +520,20 @@ export default function Landing({ initialCatalog }) {
       />
       <main>
         <Hero
-          onScroll={handleScroll}
-          productCount={products.length}
-          categoryCount={categories.length}
-          source={catalog?.source}
-        />
-        <Categories products={products} activeCategoryId={activeFilter?.id} onCategory={handleCategory} />
-        <MarketFinder
-          products={products}
+          query={query}
+          setQuery={setQuery}
           stateValue={stateValue}
           location={location}
           onState={handleState}
           onLocation={handleLocation}
-          onExplore={() => handleScroll('browse-products')}
+          onSearch={handleSearch}
+          onScroll={handleScroll}
+          productCount={products.length}
+          categoryCount={categories.length}
+          sellerCount={sellerCount}
+          source={catalog?.source}
         />
-        <RecentPrices products={products} />
-        <FoodPriceTrends products={products} />
+        <Categories products={products} activeCategoryId={activeFilter?.id} onCategory={handleCategory} />
         <Products
           matches={matches}
           allCount={products.length}
@@ -552,14 +560,24 @@ export default function Landing({ initialCatalog }) {
           onSavedOnly={setSavedOnly}
           isSampleCatalog={catalog?.source !== 'supabase'}
         />
+        <MarketFinder
+          products={products}
+          stateValue={stateValue}
+          location={location}
+          onState={handleState}
+          onLocation={handleLocation}
+          onExplore={() => handleScroll('browse-products')}
+        />
+        <RecentPrices products={products} />
+        <FoodPriceTrends products={products} />
         <Features />
-        <Offers offers={offers} onScroll={handleScroll} />
+        <BecomeSeller />
         <HowItWorks />
-        <About productCount={products.length} />
+        <Faq />
         <Reviews />
         <Cta onScroll={handleScroll} />
       </main>
-      <SiteFooter onNavigate={handleNavigate} onInfo={setInfoType} source={catalog?.source} />
+      <SiteFooter onNavigate={handleNavigate} onInfo={setInfoType} source={catalog?.source} settings={siteSettings} />
       <CartDrawer
         open={cartOpen}
         onClose={() => setCartOpen(false)}

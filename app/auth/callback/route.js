@@ -30,6 +30,10 @@ export async function GET(request) {
           return NextResponse.redirect(new URL('/account/reset-password', request.url));
         }
 
+        if (requestedNext.startsWith('/account/setup/')) {
+          return NextResponse.redirect(new URL(requestedNext, request.url));
+        }
+
         const { data: { user } } = await supabase.auth.getUser();
         const context = await getAccountRoleContext(supabase, user?.id);
         const destination = destinationForRole(context.role);

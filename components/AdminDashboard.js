@@ -1,15 +1,45 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon } from './Icons';
 import { createSupabaseBrowserClient } from '../lib/supabase/browser';
-import { formatPrice, lowestPrice } from '../lib/format';
+import { formatDateTime, formatPrice, lowestPrice } from '../lib/format';
 
 const visuals = [
   'rice', 'beans', 'maize', 'tomato', 'yam', 'pepper', 'banana',
   'oil', 'spice', 'noodles', 'bread', 'milk', 'meat', 'fish', 'egg', 'drink'
 ];
+
+const ADMIN_TABS = [
+  { id: 'overview', label: 'Overview', icon: 'grid' },
+  { id: 'sellers', label: 'Sellers', icon: 'building' },
+  { id: 'buyers', label: 'Buyers', icon: 'user' },
+  { id: 'orders', label: 'Orders', icon: 'cart' },
+  { id: 'catalogue', label: 'Catalogue', icon: 'basket' },
+  { id: 'feedback', label: 'Reviews & support', icon: 'headset' },
+  { id: 'settings', label: 'Site settings', icon: 'settings' }
+];
+
+const SETTING_FIELDS = [
+  { key: 'contact_email', label: 'Support email', placeholder: 'support@example.com', type: 'email' },
+  { key: 'contact_phone', label: 'Support phone', placeholder: '0803 123 4567', type: 'tel' },
+  { key: 'whatsapp_number', label: 'WhatsApp number', placeholder: '2348031234567', type: 'tel' },
+  { key: 'support_hours', label: 'Support hours', placeholder: 'Mon–Sat, 9am–5pm' },
+  { key: 'business_address', label: 'Business address', placeholder: 'Market, city, state' },
+  { key: 'instagram_url', label: 'Instagram URL', placeholder: 'https://instagram.com/...', type: 'url' },
+  { key: 'facebook_url', label: 'Facebook URL', placeholder: 'https://facebook.com/...', type: 'url' },
+  { key: 'x_url', label: 'X (Twitter) URL', placeholder: 'https://x.com/...', type: 'url' }
+];
+
+const SELLER_STATUSES = [
+  { value: 'pending_verification', label: 'Pending review' },
+  { value: 'active', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'suspended', label: 'Suspended' }
+];
+
+const ORDER_STATUSES = ['pending', 'confirmed', 'fulfilled', 'cancelled'];
 
 const emptySeller = () => ({ id: null, shop: '', location: '', note: '', price: '' });
 
@@ -75,20 +105,111 @@ function sellersForState(productId, rows) {
   }));
 }
 
+function isMissingUpgrade(error) {
+  return Boolean(error && (
+    ['PGRST202', 'PGRST205', '42883', '42P01'].includes(error.code)
+    || /schema cache|does not exist|could not find the function/i.test(error.message || '')
+  ));
+}
+
+function sellerStatusLabel(status) {
+  return SELLER_STATUSES.find((item) => item.value === status)?.label || 'Pending review';
+}
+
+function statusClass(status) {
+  if (['active', 'approved', 'fulfilled'].includes(status)) return 'is-success';
+  if (['suspended', 'rejected', 'cancelled'].includes(status)) return 'is-danger';
+  if (['pending', 'pending_verification'].includes(status)) return 'is-pending';
+  return '';
+}
+
+function categorySlug(label) {
+  return label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+}
+
 export default function AdminDashboard({ userEmail, categories, initialProducts, testimonialCount }) {
   const router = useRouter();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+  const [tab, setTab] = useState('overview');
   const [products, setProducts] = useState(initialProducts);
+  const [categoryList, setCategoryList] = useState(categories || []);
   const [form, setForm] = useState(() => blankForm(categories));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [listQuery, setListQuery] = useState('');
+  const [categoryForm, setCategoryForm] = useState({ id: '', label: '', sort_order: '', icon: 'basket', description: '' });
+  const [categorySaving, setCategorySaving] = useState(false);
+  const [ops, setOps] = useState({
+    sellers: [],
+    customers: [],
+    orders: [],
+    feedback: [],
+    settings: {},
+    loading: true,
+    error: '',
+    setupNeeded: false
+  });
+  const [settingsForm, setSettingsForm] = useState({});
+  const [opsBusyId, setOpsBusyId] = useState('');
+  const [feedbackFilter, setFeedbackFilter] = useState('all');
+  const [settingsSaving, setSettingsSaving] = useState(false);
 
   const sellerCount = products.reduce((total, product) => total + product.sellers.length, 0);
   const editing = Boolean(form.id);
 
-  const categoryLabel = (id) => categories.find((category) => category.id === id)?.label || id;
+  const loadOperations = async () => {
+    if (!supabase) return;
+    setOps((current) => ({ ...current, loading: true, error: '', setupNeeded: false }));
+    const [sellerResult, customerResult, orderResult, feedbackResult, settingsResult] = await Promise.all([
+      supabase.rpc('admin_list_sellers'),
+      supabase.rpc('admin_list_customers'),
+      supabase.rpc('admin_list_orders'),
+      supabase.rpc('admin_list_feedback'),
+      supabase.rpc('admin_get_settings')
+    ]);
+
+    const missing = [sellerResult.error, customerResult.error, orderResult.error, feedbackResult.error, settingsResult.error].find(isMissingUpgrade);
+    if (missing) {
+      setOps({
+        sellers: [], customers: [], orders: [], feedback: [], settings: {},
+        loading: false,
+        error: 'Seller, buyer, order and support tools are not enabled yet. Run supabase/marketplace-upgrade.sql in Supabase, then reload this page.',
+        setupNeeded: true
+      });
+      return;
+    }
+
+    const failure = [sellerResult.error, customerResult.error, orderResult.error, feedbackResult.error, settingsResult.error].find(Boolean);
+    if (failure) {
+      setOps((current) => ({ ...current, loading: false, error: failure.message || 'Operations data could not be loaded.' }));
+      return;
+    }
+
+    const nextSettings = settingsResult.data && typeof settingsResult.data === 'object' ? settingsResult.data : {};
+    setOps({
+      sellers: Array.isArray(sellerResult.data) ? sellerResult.data : [],
+      customers: Array.isArray(customerResult.data) ? customerResult.data : [],
+      orders: Array.isArray(orderResult.data) ? orderResult.data : [],
+      feedback: Array.isArray(feedbackResult.data) ? feedbackResult.data : [],
+      settings: nextSettings,
+      loading: false,
+      error: '',
+      setupNeeded: false
+    });
+    setSettingsForm((current) => {
+      const next = {};
+      for (const field of SETTING_FIELDS) next[field.key] = current[field.key] ?? nextSettings[field.key] ?? '';
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    loadOperations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabase]);
+
+  const categoryLabel = (id) => categoryList.find((category) => category.id === id)?.label || id;
 
   const filteredProducts = useMemo(() => {
     const needle = listQuery.trim().toLowerCase();
@@ -100,7 +221,12 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
       product.location,
       ...(product.tags || [])
     ].join(' ').toLowerCase().includes(needle));
-  }, [products, listQuery, categories]);
+  }, [products, listQuery, categoryList]);
+
+  const filteredFeedback = useMemo(() => {
+    if (feedbackFilter === 'all') return ops.feedback;
+    return ops.feedback.filter((item) => item.feedback_type === feedbackFilter);
+  }, [ops.feedback, feedbackFilter]);
 
   const setField = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
@@ -126,7 +252,13 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     }));
   };
 
-  const resetForm = () => setForm(blankForm(categories));
+  const resetForm = () => setForm(blankForm(categoryList));
+
+  const switchTab = (nextTab) => {
+    setTab(nextTab);
+    setMessage('');
+    setError('');
+  };
 
   const replaceSellers = async (productId, rows, originalSellers) => {
     const keptIds = new Set(rows.filter((row) => row.id).map((row) => row.id));
@@ -251,7 +383,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
   };
 
   const handleDelete = async (product) => {
-    if (!window.confirm(`Delete â€œ${product.name}â€ and its seller rows?`)) return;
+    if (!window.confirm(`Delete "${product.name}" and its seller rows?`)) return;
     setError('');
     setMessage('');
 
@@ -273,6 +405,199 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     router.refresh();
   };
 
+  const editCategory = (category) => {
+    setCategoryForm({
+      id: category.id,
+      label: category.label || '',
+      sort_order: String(category.sort_order ?? ''),
+      icon: category.icon || 'basket',
+      description: category.description || ''
+    });
+    document.getElementById('admin-category-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const saveCategory = async (event) => {
+    event.preventDefault();
+    if (!supabase || categorySaving) return;
+    setError('');
+    setMessage('');
+    const label = categoryForm.label.trim();
+    if (label.length < 2) {
+      setError('Enter a category name with at least 2 characters.');
+      return;
+    }
+    const id = categoryForm.id || categorySlug(label);
+    if (id.length < 2) {
+      setError('Enter a category name that can be used as an identifier.');
+      return;
+    }
+    if (!categoryForm.id && categoryList.some((category) => category.id === id)) {
+      setError('A category with that name already exists. Edit the existing category instead.');
+      return;
+    }
+
+    setCategorySaving(true);
+    try {
+      if (categoryForm.id) {
+        const { error: updateError } = await supabase
+          .from('categories')
+          .update({
+            label,
+            icon: categoryForm.icon || 'basket',
+            description: categoryForm.description.trim(),
+            sort_order: Number(categoryForm.sort_order) || 0
+          })
+          .eq('id', categoryForm.id);
+        if (updateError) throw updateError;
+        setCategoryList((current) => current.map((category) => category.id === categoryForm.id
+          ? { ...category, label, icon: categoryForm.icon || 'basket', description: categoryForm.description.trim(), sort_order: Number(categoryForm.sort_order) || 0 }
+          : category));
+        setMessage('Category updated.');
+      } else {
+        const nextOrder = Number(categoryForm.sort_order) || categoryList.length + 1;
+        const { data, error: insertError } = await supabase
+          .from('categories')
+          .insert({
+            id,
+            label,
+            icon: categoryForm.icon || 'basket',
+            description: categoryForm.description.trim(),
+            sort_order: nextOrder
+          })
+          .select()
+          .single();
+        if (insertError) throw insertError;
+        setCategoryList((current) => [...current, data]);
+        setMessage('Category added.');
+      }
+      setCategoryForm({ id: '', label: '', sort_order: '', icon: 'basket', description: '' });
+      router.refresh();
+    } catch (saveError) {
+      setError(saveError.message || 'Unable to save the category.');
+    } finally {
+      setCategorySaving(false);
+    }
+  };
+
+  const deleteCategory = async (category) => {
+    if (!supabase) return;
+    const count = products.filter((product) => product.category_id === category.id).length;
+    if (count > 0) {
+      setError(`"${category.label}" is used by ${count} product${count === 1 ? '' : 's'}. Move those products to another category before deleting it.`);
+      return;
+    }
+    if (!window.confirm(`Delete the category "${category.label}"?`)) return;
+    setError('');
+    setMessage('');
+    const { error: deleteError } = await supabase.from('categories').delete().eq('id', category.id);
+    if (deleteError) {
+      setError(deleteError.message);
+      return;
+    }
+    setCategoryList((current) => current.filter((item) => item.id !== category.id));
+    if (form.category_id === category.id) setForm((current) => ({ ...current, category_id: '' }));
+    setMessage('Category deleted.');
+    router.refresh();
+  };
+
+  const updateSellerStatus = async (seller, nextStatus) => {
+    if (!supabase || opsBusyId) return;
+    setOpsBusyId(`seller:${seller.user_id}`);
+    setError('');
+    setMessage('');
+    try {
+      const { error: updateError } = await supabase.rpc('admin_set_seller_status', {
+        p_user_id: seller.user_id,
+        p_status: nextStatus
+      });
+      if (updateError) throw updateError;
+      setOps((current) => ({
+        ...current,
+        sellers: current.sellers.map((item) => item.user_id === seller.user_id ? { ...item, status: nextStatus } : item)
+      }));
+      setMessage(`Seller status updated to ${sellerStatusLabel(nextStatus)}.`);
+    } catch (updateError) {
+      setError(updateError.message || 'The seller status could not be updated.');
+    } finally {
+      setOpsBusyId('');
+    }
+  };
+
+  const updateOrderStatus = async (order, nextStatus) => {
+    if (!supabase || opsBusyId) return;
+    setOpsBusyId(`order:${order.id}`);
+    setError('');
+    setMessage('');
+    try {
+      const { error: updateError } = await supabase.rpc('admin_set_order_status', {
+        p_order_id: order.id,
+        p_status: nextStatus
+      });
+      if (updateError) throw updateError;
+      setOps((current) => ({
+        ...current,
+        orders: current.orders.map((item) => item.id === order.id ? { ...item, status: nextStatus } : item)
+      }));
+      setMessage(`Order ${order.order_number} updated to ${nextStatus}.`);
+    } catch (updateError) {
+      setError(updateError.message || 'The order status could not be updated.');
+    } finally {
+      setOpsBusyId('');
+    }
+  };
+
+  const updateFeedbackStatus = async (item, nextStatus) => {
+    if (!supabase || opsBusyId) return;
+    setOpsBusyId(`feedback:${item.id}`);
+    setError('');
+    setMessage('');
+    try {
+      const { error: updateError } = await supabase.rpc('admin_set_feedback_status', {
+        p_id: item.id,
+        p_status: nextStatus
+      });
+      if (updateError) throw updateError;
+      setOps((current) => ({
+        ...current,
+        feedback: current.feedback.map((entry) => entry.id === item.id ? { ...entry, status: nextStatus } : entry)
+      }));
+      setMessage(nextStatus === 'approved' ? 'Feedback approved and ready to appear publicly.' : 'Feedback status updated.');
+    } catch (updateError) {
+      setError(updateError.message || 'The feedback status could not be updated.');
+    } finally {
+      setOpsBusyId('');
+    }
+  };
+
+  const saveSettings = async (event) => {
+    event.preventDefault();
+    if (!supabase || settingsSaving) return;
+    setError('');
+    setMessage('');
+    setSettingsSaving(true);
+    try {
+      const results = await Promise.all(SETTING_FIELDS.map((field) => (
+        supabase.rpc('admin_set_setting', {
+          p_key: field.key,
+          p_value: String(settingsForm[field.key] || '').trim()
+        })
+      )));
+      const failed = results.find((result) => result.error);
+      if (failed) throw failed.error;
+      setOps((current) => ({ ...current, settings: { ...settingsForm } }));
+      setMessage('Site settings saved. Public pages will use the new values on their next load.');
+      router.refresh();
+    } catch (saveError) {
+      setError(saveError.message || 'The settings could not be saved.');
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
+
+  const pendingSellers = ops.sellers.filter((seller) => seller.status === 'pending_verification').length;
+  const activeSellers = ops.sellers.filter((seller) => seller.status === 'active').length;
+  const openOrders = ops.orders.filter((order) => ['pending', 'confirmed'].includes(order.status)).length;
+  const pendingFeedback = ops.feedback.filter((item) => item.status === 'pending').length;
 
   return (
     <main className="admin-page">
@@ -283,9 +608,18 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
             <div><strong>Harvest Basket</strong><small>Admin workspace</small></div>
           </div>
           <nav className="admin-nav">
-            <a className="active" href="#admin-overview"><Icon name="grid" /> Overview</a>
-            <a href="#admin-editor"><Icon name="tag" /> Catalogue editor</a>
-            <a href="#admin-products"><Icon name="basket" /> Products</a>
+            {ADMIN_TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={tab === item.id ? 'active' : ''}
+                onClick={() => switchTab(item.id)}
+              >
+                <Icon name={item.icon} /> {item.label}
+                {item.id === 'sellers' && pendingSellers ? <span className="admin-nav-badge">{pendingSellers}</span> : null}
+                {item.id === 'feedback' && pendingFeedback ? <span className="admin-nav-badge">{pendingFeedback}</span> : null}
+              </button>
+            ))}
             <a href="/"><Icon name="house" /> View public site</a>
           </nav>
           <div className="admin-sidebar-foot">
@@ -296,82 +630,379 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
         <div className="admin-main">
           <header className="admin-topbar">
             <div>
-              <span className="admin-breadcrumb">Workspace / Catalogue</span>
-              <h1>Manage Harvest Basket</h1>
-              <p>Add, edit and organise the sample food catalogue. Changes save directly to Supabase.</p>
+              <span className="admin-breadcrumb">Workspace / {ADMIN_TABS.find((item) => item.id === tab)?.label}</span>
+              <h1>{tab === 'overview' ? 'Manage Harvest Basket' : ADMIN_TABS.find((item) => item.id === tab)?.label}</h1>
+              <p>
+                {tab === 'overview' ? 'Real marketplace activity from your catalogue, sellers, buyers and orders.' : null}
+                {tab === 'sellers' ? 'Review seller applications and manage store access.' : null}
+                {tab === 'buyers' ? 'Customer accounts and their order activity.' : null}
+                {tab === 'orders' ? 'Review and update the status of customer orders.' : null}
+                {tab === 'catalogue' ? 'Add, edit and organise the food catalogue. Changes save directly to Supabase.' : null}
+                {tab === 'feedback' ? 'Moderate reviews and respond to support messages.' : null}
+                {tab === 'settings' ? 'Configure the public support details used across the site.' : null}
+              </p>
             </div>
             <div className="admin-topbar-actions">
               <a className="btn btn-secondary btn-sm" href="/">View site <Icon name="arrow-right" /></a>
               <button className="btn btn-primary btn-sm" type="button" onClick={handleSignOut}>Sign out <Icon name="arrow-right" /></button>
             </div>
           </header>
-          <section className="admin-overview" id="admin-overview" aria-label="Catalogue overview">
-            <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="basket" /></span><div><strong>{products.length}</strong><span>Products</span></div></article>
-            <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="building" /></span><div><strong>{sellerCount}</strong><span>Seller rows</span></div></article>
-            <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="grid" /></span><div><strong>{categories.length}</strong><span>Categories</span></div></article>
-            <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="star" /></span><div><strong>{testimonialCount}</strong><span>Testimonials</span></div></article>
-          </section>
+
+          {ops.setupNeeded ? (
+            <div className="admin-error" role="alert"><Icon name="info" /> {ops.error}</div>
+          ) : null}
           {message ? <p className="admin-success" role="status"><Icon name="check-circle" /> {message}</p> : null}
           {error ? <p className="admin-error" role="alert"><Icon name="info" /> {error}</p> : null}
-          <div className="admin-grid">
-            <section className="admin-panel" id="admin-editor">
-              <div className="admin-panel-head">
-                <div><span className="admin-panel-kicker">Catalogue editor</span><h2>{editing ? `Editing: ${form.name}` : 'Add a new food item'}</h2></div>
-                {editing ? <button className="text-btn" type="button" onClick={resetForm}>Cancel edit</button> : null}
-              </div>
-              <form className="admin-form" onSubmit={handleSubmit}>
-                <div className="admin-field-grid">
-                  <div className="admin-field full"><label htmlFor="product-name">Product name</label><input id="product-name" required value={form.name} onChange={(e) => setField('name', e.target.value)} /></div>
-                  <div className="admin-field"><label htmlFor="product-category">Category</label><select id="product-category" value={form.category_id} onChange={(e) => setField('category_id', e.target.value)}>{categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
-                  <div className="admin-field"><label htmlFor="product-visual">Fallback icon</label><select id="product-visual" value={form.visual} onChange={(e) => setField('visual', e.target.value)}>{visuals.map((v) => <option key={v} value={v}>{v}</option>)}</select></div>
-                  <div className="admin-field"><label htmlFor="product-was">Previous / was price (₦)</label><input id="product-was" type="number" min="0" value={form.was} onChange={(e) => setField('was', e.target.value)} /></div>
-                  <div className="admin-field"><label htmlFor="product-image">Image path</label><input id="product-image" placeholder="/assets/products/rice.jpg" value={form.image} onChange={(e) => setField('image', e.target.value)} /></div>
-                  <div className="admin-field full"><label htmlFor="product-tags">Search tags (comma separated)</label><input id="product-tags" value={form.tags} onChange={(e) => setField('tags', e.target.value)} /></div>
-                </div>
-                <div className="admin-sellers">
-                  <div className="admin-panel-head compact"><div><span className="admin-panel-kicker">Price rows</span><h3>Seller offers</h3></div><button className="text-btn" type="button" onClick={addSeller}>Add seller</button></div>
-                  {form.sellers.map((seller, index) => (
-                    <div className="admin-seller-row" key={seller.id || `new-${index}`}>
-                      <input aria-label={`Seller ${index + 1} shop`} placeholder="Shop name" value={seller.shop} onChange={(e) => setSellerField(index, 'shop', e.target.value)} />
-                      <input aria-label={`Seller ${index + 1} location`} placeholder="Location" value={seller.location} onChange={(e) => setSellerField(index, 'location', e.target.value)} />
-                      <input aria-label={`Seller ${index + 1} note`} placeholder="Note" value={seller.note} onChange={(e) => setSellerField(index, 'note', e.target.value)} />
-                      <input aria-label={`Seller ${index + 1} price`} type="number" min="1" placeholder="Price" value={seller.price} onChange={(e) => setSellerField(index, 'price', e.target.value)} />
-                      <button className="icon-btn" type="button" aria-label={`Remove seller ${index + 1}`} disabled={form.sellers.length === 1} onClick={() => removeSeller(index)}><Icon name="close" /></button>
+
+          {tab === 'overview' ? (
+            <>
+              <section className="admin-overview" aria-label="Marketplace overview">
+                <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="basket" /></span><div><strong>{products.length}</strong><span>Products</span></div></article>
+                <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="building" /></span><div><strong>{ops.sellers.length}</strong><span>Sellers</span></div></article>
+                <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="user" /></span><div><strong>{ops.customers.length}</strong><span>Buyers</span></div></article>
+                <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="cart" /></span><div><strong>{ops.orders.length}</strong><span>Orders</span></div></article>
+                <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="clock" /></span><div><strong>{openOrders}</strong><span>Open orders</span></div></article>
+                <article className="admin-stat-card"><span className="admin-stat-icon"><Icon name="warning" /></span><div><strong>{pendingSellers}</strong><span>Seller reviews</span></div></article>
+              </section>
+
+              {ops.loading ? <p className="admin-empty-note">Loading marketplace activity…</p> : null}
+
+              <div className="admin-ops-grid">
+                <section className="admin-panel">
+                  <div className="admin-panel-head">
+                    <div><span className="admin-panel-kicker">Recent orders</span><h2>Latest customer activity</h2></div>
+                    <button className="text-btn" type="button" onClick={() => switchTab('orders')}>View all</button>
+                  </div>
+                  {ops.orders.length ? (
+                    <div className="admin-recent-list">
+                      {ops.orders.slice(0, 5).map((order) => (
+                        <article key={order.id}>
+                          <span className="admin-ops-avatar small"><Icon name="basket" /></span>
+                          <span>
+                            <strong>{order.order_number}</strong>
+                            <small>{order.customer_name} · {formatDateTime(order.created_at) || 'Date unavailable'}</small>
+                          </span>
+                          <span className={`admin-status ${statusClass(order.status)}`}>{order.status}</span>
+                          <strong>{formatPrice(order.total_amount)}</strong>
+                        </article>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <div className="admin-form-actions">
-                  <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'Saving...' : editing ? 'Update product' : 'Add product'} <Icon name="arrow-right" /></button>
-                  {editing ? <button className="btn btn-secondary" type="button" onClick={resetForm}>Cancel</button> : null}
-                </div>
-              </form>
-            </section>
-            <section className="admin-panel" id="admin-products">
+                  ) : (
+                    <div className="admin-empty compact"><Icon name="cart" /><h3>No orders yet</h3><p>Customer orders will appear here.</p></div>
+                  )}
+                </section>
+
+                <section className="admin-panel">
+                  <div className="admin-panel-head">
+                    <div><span className="admin-panel-kicker">Seller approvals</span><h2>Applications to review</h2></div>
+                    <button className="text-btn" type="button" onClick={() => switchTab('sellers')}>Manage sellers</button>
+                  </div>
+                  {ops.sellers.filter((seller) => seller.status === 'pending_verification').slice(0, 5).length ? (
+                    <div className="admin-recent-list">
+                      {ops.sellers.filter((seller) => seller.status === 'pending_verification').slice(0, 5).map((seller) => (
+                        <article key={seller.user_id}>
+                          <span className="admin-ops-avatar small"><Icon name="building" /></span>
+                          <span>
+                            <strong>{seller.business_name}</strong>
+                            <small>{seller.city}, {seller.state} · {seller.product_count} product{seller.product_count === 1 ? '' : 's'}</small>
+                          </span>
+                          <span className="admin-status is-pending">Pending</span>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="admin-empty compact"><Icon name="check-circle" /><h3>No pending reviews</h3><p>New seller applications will appear here.</p></div>
+                  )}
+                  <div className="admin-mini-stats">
+                    <span><strong>{activeSellers}</strong> approved sellers</span>
+                    <span><strong>{sellerCount}</strong> catalogue seller rows</span>
+                    <span><strong>{categoryList.length}</strong> categories</span>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : null}
+
+          {tab === 'sellers' ? (
+            <section className="admin-panel">
               <div className="admin-panel-head">
-                <div><span className="admin-panel-kicker">Catalogue</span><h2>Products</h2></div>
-                <button className="btn btn-primary btn-sm" type="button" onClick={() => { resetForm(); document.getElementById('admin-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>Add product</button>
+                <div><span className="admin-panel-kicker">Seller accounts</span><h2>Seller applications and stores</h2></div>
+                <span className="admin-count-pill">{ops.sellers.length} total</span>
               </div>
-              <div className="admin-list-tools">
-                <Icon name="search" />
-                <label className="sr-only" htmlFor="admin-product-search">Search products</label>
-                <input id="admin-product-search" type="search" placeholder="Search name, category, seller..." value={listQuery} onChange={(e) => setListQuery(e.target.value)} />
-                <span>{filteredProducts.length} shown</span>
-              </div>
-              <div className="admin-list">
-                {filteredProducts.length === 0 ? (
-                  <div className="admin-empty"><Icon name="basket" /><h3>{listQuery ? 'No matching products' : 'No products yet'}</h3><p>{listQuery ? 'Try another search term.' : 'Add your first food item using the editor.'}</p></div>
-                ) : null}
-                {filteredProducts.map((product) => (
-                  <article className="admin-item" key={product.id}>
-                    <div className="admin-item-thumb">{product.image ? <img src={product.image} alt="" loading="lazy" /> : <Icon name={product.visual || 'rice'} />}</div>
-                    <div className="admin-item-main"><strong>{product.name}</strong><span>{categoryLabel(product.category_id)} · {product.sellers.length} sellers · {product.location}</span></div>
-                    <div className="admin-item-price">{product.sellers.length ? formatPrice(lowestPrice(product)) : 'No sellers'}</div>
-                    <div className="admin-item-actions"><button className="text-btn" type="button" onClick={() => handleEdit(product)}>Edit</button><button className="text-btn danger" type="button" onClick={() => handleDelete(product)}>Delete</button></div>
+              {ops.loading ? <p className="admin-empty-note">Loading sellers…</p> : null}
+              {!ops.loading && !ops.sellers.length ? <div className="admin-empty"><Icon name="building" /><h3>No seller accounts yet</h3><p>Seller registrations will appear here for review.</p></div> : null}
+              <div className="admin-ops-list">
+                {ops.sellers.map((seller) => (
+                  <article className="admin-ops-card" key={seller.user_id}>
+                    <div className="admin-ops-main">
+                      <span className="admin-ops-avatar"><Icon name="building" /></span>
+                      <div>
+                        <strong>{seller.business_name}</strong>
+                        <span>{seller.seller_full_name} · {seller.city}, {seller.state}</span>
+                        <small>{seller.email} · {seller.phone}</small>
+                        <small>{seller.market_address}</small>
+                        <p>{(seller.food_categories || []).join(', ') || 'No categories selected'}</p>
+                      </div>
+                    </div>
+                    <div className="admin-ops-meta">
+                      <span className="admin-meta-block"><small>Products</small><strong>{seller.product_count}</strong></span>
+                      <span className={`admin-status ${statusClass(seller.status)}`}>{sellerStatusLabel(seller.status)}</span>
+                      <label className="admin-status-select">
+                        <span>Status</span>
+                        <select
+                          value={seller.status}
+                          disabled={opsBusyId === `seller:${seller.user_id}`}
+                          onChange={(event) => updateSellerStatus(seller, event.target.value)}
+                        >
+                          {SELLER_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        </select>
+                      </label>
+                    </div>
                   </article>
                 ))}
               </div>
             </section>
-          </div>
+          ) : null}
+
+          {tab === 'buyers' ? (
+            <section className="admin-panel">
+              <div className="admin-panel-head">
+                <div><span className="admin-panel-kicker">Customer accounts</span><h2>Buyers</h2></div>
+                <span className="admin-count-pill">{ops.customers.length} total</span>
+              </div>
+              {ops.loading ? <p className="admin-empty-note">Loading buyers…</p> : null}
+              {!ops.loading && !ops.customers.length ? <div className="admin-empty"><Icon name="user" /><h3>No customer profiles yet</h3><p>Customers appear here after completing account setup.</p></div> : null}
+              <div className="admin-ops-list">
+                {ops.customers.map((customer) => (
+                  <article className="admin-ops-card" key={customer.user_id}>
+                    <div className="admin-ops-main">
+                      <span className="admin-ops-avatar"><Icon name="user" /></span>
+                      <div>
+                        <strong>{customer.full_name || 'Unnamed customer'}</strong>
+                        <span>{customer.email || 'Email unavailable'}</span>
+                        <small>{customer.phone || 'No phone number'}</small>
+                        <small>Joined {formatDateTime(customer.created_at) || 'date unavailable'}</small>
+                      </div>
+                    </div>
+                    <div className="admin-ops-meta">
+                      <span className="admin-meta-block"><small>Orders</small><strong>{customer.order_count}</strong></span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {tab === 'orders' ? (
+            <section className="admin-panel">
+              <div className="admin-panel-head">
+                <div><span className="admin-panel-kicker">Fulfilment</span><h2>Customer orders</h2></div>
+                <span className="admin-count-pill">{ops.orders.length} total</span>
+              </div>
+              {ops.loading ? <p className="admin-empty-note">Loading orders…</p> : null}
+              {!ops.loading && !ops.orders.length ? <div className="admin-empty"><Icon name="cart" /><h3>No orders yet</h3><p>Customer order requests will appear here.</p></div> : null}
+              <div className="admin-ops-list">
+                {ops.orders.map((order) => (
+                  <article className="admin-ops-card is-column" key={order.id}>
+                    <div className="admin-order-head">
+                      <div>
+                        <strong>{order.order_number}</strong>
+                        <small>{formatDateTime(order.created_at) || 'Date unavailable'}</small>
+                      </div>
+                      <div className="admin-order-status">
+                        <span className={`admin-status ${statusClass(order.status)}`}>{order.status}</span>
+                        <select
+                          value={order.status}
+                          disabled={opsBusyId === `order:${order.id}`}
+                          onChange={(event) => updateOrderStatus(order, event.target.value)}
+                          aria-label={`Update status for order ${order.order_number}`}
+                        >
+                          {ORDER_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="admin-order-customer">
+                      <span><Icon name="user" /> {order.customer_name}</span>
+                      <a href={`tel:${order.customer_phone}`}><Icon name="phone" /> {order.customer_phone}</a>
+                      <a href={`mailto:${order.customer_email}`}><Icon name="mail" /> {order.customer_email}</a>
+                      <span><Icon name="map-pin" /> {order.delivery_address}</span>
+                    </div>
+                    <div className="admin-order-items">
+                      {(order.items || []).map((item, index) => (
+                        <div key={`${order.id}-${index}`}>
+                          <span>{item.product_name}<small>{item.seller_name} · {item.quantity} × {formatPrice(item.unit_price)}</small></span>
+                          <strong>{formatPrice(item.line_total)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="admin-order-total"><span>Order total</span><strong>{formatPrice(order.total_amount)}</strong></div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {tab === 'catalogue' ? (
+            <>
+              <div className="admin-grid">
+                <section className="admin-panel" id="admin-editor">
+                  <div className="admin-panel-head">
+                    <div><span className="admin-panel-kicker">Catalogue editor</span><h2>{editing ? `Editing: ${form.name}` : 'Add a new food item'}</h2></div>
+                    {editing ? <button className="text-btn" type="button" onClick={resetForm}>Cancel edit</button> : null}
+                  </div>
+                  <form className="admin-form" onSubmit={handleSubmit}>
+                    <div className="admin-field-grid">
+                      <div className="admin-field full"><label htmlFor="product-name">Product name</label><input id="product-name" required value={form.name} onChange={(e) => setField('name', e.target.value)} /></div>
+                      <div className="admin-field"><label htmlFor="product-category">Category</label><select id="product-category" value={form.category_id} onChange={(e) => setField('category_id', e.target.value)}>{categoryList.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
+                      <div className="admin-field"><label htmlFor="product-visual">Fallback icon</label><select id="product-visual" value={form.visual} onChange={(e) => setField('visual', e.target.value)}>{visuals.map((v) => <option key={v} value={v}>{v}</option>)}</select></div>
+                      <div className="admin-field"><label htmlFor="product-was">Previous / was price (₦)</label><input id="product-was" type="number" min="0" value={form.was} onChange={(e) => setField('was', e.target.value)} /></div>
+                      <div className="admin-field"><label htmlFor="product-image">Image path</label><input id="product-image" placeholder="/assets/products/rice.jpg" value={form.image} onChange={(e) => setField('image', e.target.value)} /></div>
+                      <div className="admin-field full"><label htmlFor="product-tags">Search tags (comma separated)</label><input id="product-tags" value={form.tags} onChange={(e) => setField('tags', e.target.value)} /></div>
+                    </div>
+                    <div className="admin-sellers">
+                      <div className="admin-panel-head compact"><div><span className="admin-panel-kicker">Price rows</span><h3>Seller offers</h3></div><button className="text-btn" type="button" onClick={addSeller}>Add seller</button></div>
+                      {form.sellers.map((seller, index) => (
+                        <div className="admin-seller-row" key={seller.id || `new-${index}`}>
+                          <input aria-label={`Seller ${index + 1} shop`} placeholder="Shop name" value={seller.shop} onChange={(e) => setSellerField(index, 'shop', e.target.value)} />
+                          <input aria-label={`Seller ${index + 1} location`} placeholder="Location" value={seller.location} onChange={(e) => setSellerField(index, 'location', e.target.value)} />
+                          <input aria-label={`Seller ${index + 1} note`} placeholder="Note" value={seller.note} onChange={(e) => setSellerField(index, 'note', e.target.value)} />
+                          <input aria-label={`Seller ${index + 1} price`} type="number" min="1" placeholder="Price" value={seller.price} onChange={(e) => setSellerField(index, 'price', e.target.value)} />
+                          <button className="icon-btn" type="button" aria-label={`Remove seller ${index + 1}`} disabled={form.sellers.length === 1} onClick={() => removeSeller(index)}><Icon name="close" /></button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="admin-form-actions">
+                      <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'Saving...' : editing ? 'Update product' : 'Add product'} <Icon name="arrow-right" /></button>
+                      {editing ? <button className="btn btn-secondary" type="button" onClick={resetForm}>Cancel</button> : null}
+                    </div>
+                  </form>
+                </section>
+                <section className="admin-panel" id="admin-products">
+                  <div className="admin-panel-head">
+                    <div><span className="admin-panel-kicker">Catalogue</span><h2>Products</h2></div>
+                    <button className="btn btn-primary btn-sm" type="button" onClick={() => { resetForm(); document.getElementById('admin-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>Add product</button>
+                  </div>
+                  <div className="admin-list-tools">
+                    <Icon name="search" />
+                    <label className="sr-only" htmlFor="admin-product-search">Search products</label>
+                    <input id="admin-product-search" type="search" placeholder="Search name, category, seller..." value={listQuery} onChange={(e) => setListQuery(e.target.value)} />
+                    <span>{filteredProducts.length} shown</span>
+                  </div>
+                  <div className="admin-list">
+                    {filteredProducts.length === 0 ? (
+                      <div className="admin-empty"><Icon name="basket" /><h3>{listQuery ? 'No matching products' : 'No products yet'}</h3><p>{listQuery ? 'Try another search term.' : 'Add your first food item using the editor.'}</p></div>
+                    ) : null}
+                    {filteredProducts.map((product) => (
+                      <article className="admin-item" key={product.id}>
+                        <div className="admin-item-thumb">{product.image ? <img src={product.image} alt="" loading="lazy" /> : <Icon name={product.visual || 'rice'} />}</div>
+                        <div className="admin-item-main"><strong>{product.name}</strong><span>{categoryLabel(product.category_id)} · {product.sellers.length} sellers · {product.location}</span></div>
+                        <div className="admin-item-price">{product.sellers.length ? formatPrice(lowestPrice(product)) : 'No sellers'}</div>
+                        <div className="admin-item-actions"><button className="text-btn" type="button" onClick={() => handleEdit(product)}>Edit</button><button className="text-btn danger" type="button" onClick={() => handleDelete(product)}>Delete</button></div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              </div>
+
+              <section className="admin-panel admin-category-panel" id="admin-category-editor">
+                <div className="admin-panel-head">
+                  <div><span className="admin-panel-kicker">Categories</span><h2>Food categories</h2></div>
+                  <span className="admin-count-pill">{categoryList.length} categories</span>
+                </div>
+                <div className="admin-category-layout">
+                  <form className="admin-form admin-category-form" onSubmit={saveCategory}>
+                    <div className="admin-field"><label htmlFor="category-label">Category name</label><input id="category-label" required maxLength={60} value={categoryForm.label} onChange={(e) => setCategoryForm((current) => ({ ...current, label: e.target.value }))} placeholder="e.g. Fresh vegetables" /></div>
+                    <div className="admin-field"><label htmlFor="category-order">Sort order</label><input id="category-order" type="number" min="0" value={categoryForm.sort_order} onChange={(e) => setCategoryForm((current) => ({ ...current, sort_order: e.target.value }))} /></div>
+                    <div className="admin-field full"><label htmlFor="category-description">Description</label><textarea id="category-description" rows={3} maxLength={300} value={categoryForm.description} onChange={(e) => setCategoryForm((current) => ({ ...current, description: e.target.value }))} /></div>
+                    <div className="admin-form-actions">
+                      <button className="btn btn-primary" type="submit" disabled={categorySaving}>{categorySaving ? 'Saving…' : categoryForm.id ? 'Update category' : 'Add category'}</button>
+                      {categoryForm.id ? <button className="btn btn-secondary" type="button" onClick={() => setCategoryForm({ id: '', label: '', sort_order: '', icon: 'basket', description: '' })}>Cancel</button> : null}
+                    </div>
+                  </form>
+                  <div className="admin-category-list">
+                    {categoryList.map((category) => (
+                      <article key={category.id}>
+                        <span className="admin-ops-avatar small"><Icon name={category.icon || 'basket'} /></span>
+                        <div><strong>{category.label}</strong><small>{category.id} · {products.filter((product) => product.category_id === category.id).length} products</small></div>
+                        <div className="admin-category-actions">
+                          <button className="text-btn" type="button" onClick={() => editCategory(category)}>Edit</button>
+                          <button className="text-btn danger" type="button" onClick={() => deleteCategory(category)}>Delete</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            </>
+          ) : null}
+
+          {tab === 'feedback' ? (
+            <section className="admin-panel">
+              <div className="admin-panel-head">
+                <div><span className="admin-panel-kicker">Moderation</span><h2>Reviews and support messages</h2></div>
+                <div className="admin-filter-chips">
+                  {['all', 'review', 'price_report', 'support'].map((type) => (
+                    <button key={type} type="button" className={feedbackFilter === type ? 'is-active' : ''} onClick={() => setFeedbackFilter(type)}>
+                      {type === 'all' ? 'All' : type === 'support' ? 'Support' : type === 'review' ? 'Reviews' : 'Price reports'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {ops.loading ? <p className="admin-empty-note">Loading feedback…</p> : null}
+              {!ops.loading && !filteredFeedback.length ? <div className="admin-empty"><Icon name="headset" /><h3>No feedback in this view</h3><p>New reviews and support messages will appear here.</p></div> : null}
+              <div className="admin-feedback-list">
+                {filteredFeedback.map((item) => (
+                  <article className="admin-feedback-card" key={item.id}>
+                    <div className="admin-feedback-head">
+                      <div>
+                        <strong>{item.display_name || 'Anonymous'}</strong>
+                        <small>{item.contact_email || 'No contact email'} · {formatDateTime(item.created_at) || 'Date unavailable'}</small>
+                      </div>
+                      <div className="admin-feedback-tags">
+                        <span className="admin-status is-pending">{item.feedback_type === 'support' ? 'Support' : item.feedback_type === 'review' ? 'Review' : 'Price report'}</span>
+                        <span className={`admin-status ${statusClass(item.status)}`}>{item.status}</span>
+                      </div>
+                    </div>
+                    {item.rating ? <span className="admin-feedback-rating">Rating: {item.rating}/5</span> : null}
+                    <p>{item.message}</p>
+                    <div className="admin-feedback-actions">
+                      <button className="text-btn" type="button" disabled={opsBusyId === `feedback:${item.id}`} onClick={() => updateFeedbackStatus(item, 'approved')}>Approve</button>
+                      <button className="text-btn danger" type="button" disabled={opsBusyId === `feedback:${item.id}`} onClick={() => updateFeedbackStatus(item, 'rejected')}>Reject</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {tab === 'settings' ? (
+            <section className="admin-panel">
+              <div className="admin-panel-head">
+                <div><span className="admin-panel-kicker">Public information</span><h2>Support and social settings</h2></div>
+              </div>
+              <p className="admin-settings-note">These values appear on the public contact page and footer when configured. Leave a field empty to hide it.</p>
+              <form className="admin-form admin-settings-form" onSubmit={saveSettings}>
+                <div className="admin-field-grid">
+                  {SETTING_FIELDS.map((field) => (
+                    <div className="admin-field" key={field.key}>
+                      <label htmlFor={`setting-${field.key}`}>{field.label}</label>
+                      <input
+                        id={`setting-${field.key}`}
+                        type={field.type || 'text'}
+                        maxLength={field.key === 'business_address' ? 500 : 500}
+                        value={settingsForm[field.key] || ''}
+                        onChange={(e) => setSettingsForm((current) => ({ ...current, [field.key]: e.target.value }))}
+                        placeholder={field.placeholder}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="admin-form-actions">
+                  <button className="btn btn-primary" type="submit" disabled={settingsSaving}>{settingsSaving ? 'Saving…' : 'Save settings'}</button>
+                </div>
+              </form>
+            </section>
+          ) : null}
         </div>
       </div>
     </main>

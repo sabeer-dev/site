@@ -46,20 +46,18 @@ export default function Reviews() {
     return () => { active = false; };
   }, [supabase]);
 
+  // Only render the reviews section when real approved reviews exist.
+  if (result.status !== 'ready' || !result.reviews.length) return null;
+
   return (
     <section className="hb-section hb-reviews" id="reviews">
       <div className="hb-container">
         <div className="hb-reviews-shell" data-reveal>
           <div className="hb-reviews-copy">
             <span className="hb-kicker"><Icon name="star" /> Customer reviews</span>
-            <h2>Real voices, only when they&apos;re real</h2>
-            <p>Customer-submitted reviews appear here only after moderation. We do not publish invented testimonials.</p>
+            <h2>Real voices from real customers</h2>
+            <p>Customer-submitted reviews appear here only after moderation.</p>
             <span className="hb-reviews-badge"><Icon name="shield" /> Approved reviews only</span>
-            {result.status === 'loading' ? <p className="hb-review-feedback">Loading approved reviews…</p> : null}
-            {result.status === 'error' ? <p className="hb-review-feedback is-error" role="status">{result.message}</p> : null}
-            {result.status === 'ready' && !result.reviews.length ? (
-              <p className="hb-review-feedback">No approved customer reviews yet.</p>
-            ) : null}
             {result.reviews.map((review) => (
               <article className="hb-customer-review" key={review.id}>
                 <div className="hb-customer-review-stars" aria-label={`${review.rating} out of 5 stars`}>

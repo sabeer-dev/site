@@ -48,7 +48,7 @@ export default async function AccountPage({ nextPath = '/account' }) {
       .maybeSingle(),
     supabase
       .from('orders')
-      .select('id, order_number, created_at, total_amount, status, order_items(id, product_name, product_description, product_image, category_label, seller_name, seller_location, quantity, unit_price, line_total)')
+      .select('id, order_number, receipt_token, created_at, total_amount, status, order_items(id, product_name, product_description, product_image, category_label, seller_name, seller_location, quantity, unit_price, line_total)')
       .eq('customer_id', user.id)
       .order('created_at', { ascending: false }),
     supabase

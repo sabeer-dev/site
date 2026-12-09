@@ -51,6 +51,9 @@ export default function RecentPrices({ products }) {
     return () => { active = false; };
   }, [supabase]);
 
+  // Keep the homepage clean: hide the section until verified observations exist.
+  if (result.status !== 'ready' || !result.rows.length) return null;
+
   return (
     <section className="hb-section hb-recent-prices" id="recent-prices">
       <div className="hb-container">

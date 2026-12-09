@@ -5,18 +5,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { isSupabaseConfigured } from '../../lib/supabase/config';
-
-const CATEGORY_OPTIONS = [
-  'Rice', 'Beans', 'Garri', 'Yam', 'Maize', 'Palm Oil',
-  'Groundnut Oil', 'Tomatoes', 'Onions', 'Pepper', 'Vegetables', 'Other Foodstuffs'
-];
-
-const STATES = [
-  'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
-  'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo', 'Jigawa', 'Kaduna',
-  'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo',
-  'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
-];
+import { NIGERIAN_STATES, SELLER_CATEGORY_OPTIONS, isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
 
 function isMissingSetup(error) {
   return Boolean(error && ['PGRST202', 'PGRST205', '42P01', '42883'].includes(error.code));
@@ -55,6 +44,26 @@ export default function SellerSetupForm({ initialFullName = '', initialPhone = '
     if (loading) return;
     setStatus({ type: '', message: '' });
 
+    if (values.businessName.trim().length < 2) {
+      setStatus({ type: 'error', message: 'Enter your business or shop name.' });
+      return;
+    }
+    if (values.sellerFullName.trim().length < 2) {
+      setStatus({ type: 'error', message: 'Enter your full name.' });
+      return;
+    }
+    if (!isValidNigerianPhone(values.phone)) {
+      setStatus({ type: 'error', message: 'Enter a valid Nigerian phone number, for example 0803 123 4567 or +234 803 123 4567.' });
+      return;
+    }
+    if (!values.state || values.city.trim().length < 2) {
+      setStatus({ type: 'error', message: 'Select your state and enter your city.' });
+      return;
+    }
+    if (values.marketAddress.trim().length < 8) {
+      setStatus({ type: 'error', message: 'Enter your market or shop address.' });
+      return;
+    }
     if (categories.length === 0) {
       setStatus({ type: 'error', message: 'Select at least one food category you sell.' });
       return;
@@ -70,7 +79,7 @@ export default function SellerSetupForm({ initialFullName = '', initialPhone = '
       const { data, error } = await supabase.rpc('complete_seller_setup', {
         p_business_name: values.businessName.trim(),
         p_seller_full_name: values.sellerFullName.trim(),
-        p_phone: values.phone.trim(),
+        p_phone: normalizeNigerianPhone(values.phone),
         p_email: values.email.trim(),
         p_state: values.state.trim(),
         p_city: values.city.trim(),
@@ -115,7 +124,7 @@ export default function SellerSetupForm({ initialFullName = '', initialPhone = '
             </label>
             <label>
               Phone number
-              <input autoComplete="tel" inputMode="tel" name="phone" type="tel" minLength={7} maxLength={25} pattern="[0-9+() .\-]{7,25}" required value={values.phone} onChange={update} />
+              <input autoComplete="tel" inputMode="tel" name="phone" type="tel" minLength={11} maxLength={20} required value={values.phone} onChange={update} placeholder="0803 123 4567" />
             </label>
             <label>
               Email address
@@ -125,7 +134,7 @@ export default function SellerSetupForm({ initialFullName = '', initialPhone = '
               State
               <select name="state" required value={values.state} onChange={update}>
                 <option value="">Select a state</option>
-                {STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+                {NIGERIAN_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
               </select>
             </label>
             <label>
@@ -143,7 +152,7 @@ export default function SellerSetupForm({ initialFullName = '', initialPhone = '
             <legend>Food categories sold</legend>
             <p className="hb-setup-help">Select all that apply.</p>
             <div className="hb-setup-categories">
-              {CATEGORY_OPTIONS.map((category) => {
+              {SELLER_CATEGORY_OPTIONS.map((category) => {
                 const checked = categories.includes(category);
                 return (
                   <label key={category} className={`hb-setup-category${checked ? ' is-selected' : ''}`}>
