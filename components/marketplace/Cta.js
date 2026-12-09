@@ -6,8 +6,8 @@ export default function Cta({ onScroll }) {
       <div className="hb-container hb-cta-inner" data-reveal>
         <div>
           <span className="hb-kicker hb-kicker-light"><Icon name="leaf" /> Start today</span>
-          <h2>Your Everyday Food Shopping Starts Here!</h2>
-          <p>Get the foodstuffs you need without stress. Explore our marketplace today.</p>
+          <h2>Shop Smart. Eat Better.</h2>
+          <p>Find quality foodstuffs at fair prices — all in one marketplace.</p>
         </div>
         <button className="hb-btn hb-btn-accent hb-btn-lg" type="button" onClick={() => onScroll('browse-products')}>
           Start Shopping <Icon name="arrow-right" />

@@ -4277,3 +4277,172 @@ body.hb-nav-open { overflow: hidden; }
   .admin-feedback-tags { justify-content: flex-start; }
   .admin-panel-head { align-items: flex-start; flex-wrap: wrap; }
 }
+
+/* =========================================================
+   Storefront refresh — deep forest green, cream and orange
+   Matches the premium marketplace mockup: dark hero with a
+   single photo, best-seller row, side panels and CTA bands.
+   ========================================================= */
+.hb-site {
+  --hb-green: #166534;
+  --hb-green-dark: #14532d;
+  --hb-green-deep: #0b2e17;
+  --hb-green-soft: #eaf5ec;
+  --hb-lime: #d9f2a8;
+  --hb-accent: #f97316;
+  --hb-accent-dark: #ea580c;
+  --hb-cream: #fbf7ef;
+  --hb-line: #e7e2d6;
+  --hb-ink: #14251a;
+  --hb-muted: #5f7165;
+  --hb-shadow: 0 18px 45px rgba(11, 46, 23, .1);
+  --hb-shadow-soft: 0 8px 22px rgba(11, 46, 23, .06);
+}
+
+.hb-header { background: rgba(251, 247, 239, .97); }
+.hb-categories { background: var(--hb-cream); }
+.hb-kicker { background: var(--hb-green-soft); color: var(--hb-green-dark); }
+.hb-btn-accent { background: var(--hb-accent); color: #fff; box-shadow: 0 14px 28px rgba(249, 115, 22, .28); }
+.hb-btn-accent:hover { background: var(--hb-accent-dark); box-shadow: 0 18px 34px rgba(249, 115, 22, .34); }
+.hb-site a.hb-btn-accent { color: #fff; }
+.hb-btn-primary { background: var(--hb-green); box-shadow: 0 12px 24px rgba(22, 101, 52, .22); }
+.hb-btn-primary:hover { background: var(--hb-green-dark); }
+
+/* Hero */
+.hb-hero {
+  background:
+    radial-gradient(circle at 8% 0%, rgba(217, 242, 168, .16) 0, transparent 42%),
+    radial-gradient(circle at 92% 100%, rgba(249, 115, 22, .14) 0, transparent 40%),
+    linear-gradient(135deg, #0a2a15 0%, #123f22 55%, #166534 100%);
+  color: #fff;
+  padding: 76px 0 86px;
+}
+.hb-hero-glow-one { background: #2f7d46; opacity: .3; }
+.hb-hero-glow-two { background: #f97316; opacity: .16; }
+.hb-hero-inner { grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: 58px; }
+.hb-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); color: #eaf7d9;
+  font-size: 12px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase;
+}
+.hb-eyebrow .icon { width: 16px; height: 16px; }
+.hb-hero h1 { color: #fff; margin-top: 18px; }
+.hb-hero h1 span { color: var(--hb-lime); }
+.hb-hero-lead { color: rgba(255, 255, 255, .82); font-size: 17px; max-width: 540px; }
+.hb-hero-search { border-color: rgba(255, 255, 255, .18); box-shadow: 0 20px 45px rgba(0, 0, 0, .24); }
+.hb-hero-stats { border-top-color: rgba(255, 255, 255, .18); }
+.hb-hero-stats strong { color: #fff; }
+.hb-hero-stats span { color: rgba(255, 255, 255, .68); }
+.hb-hero-note { color: rgba(255, 255, 255, .6); }
+.hb-hero-float { background: #fff; }
+.hb-hero-float strong { color: var(--hb-green-dark); }
+.hb-float-icon { background: var(--hb-green-soft); color: var(--hb-green); }
+
+.hb-hero-visual { padding: 0; }
+.hb-hero-media {
+  position: relative; overflow: hidden; border-radius: 30px;
+  height: 540px; border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .34);
+  background: #123f22;
+}
+.hb-hero-media img { object-fit: cover; }
+.hb-hero-media-shade {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(5, 20, 11, .05) 0%, rgba(5, 20, 11, .18) 45%, rgba(5, 20, 11, .82) 100%);
+}
+.hb-hero-media-badge {
+  position: absolute; left: 18px; top: 18px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 13px; border-radius: 999px;
+  background: rgba(5, 20, 11, .62); color: #fff;
+  font-size: 11.5px; font-weight: 800; backdrop-filter: blur(8px);
+}
+.hb-hero-media-badge .icon { width: 15px; height: 15px; color: var(--hb-lime); }
+.hb-hero-media-copy {
+  position: absolute; left: 26px; right: 26px; bottom: 28px; z-index: 2;
+  display: grid; gap: 2px;
+  font-size: clamp(28px, 3.2vw, 42px); line-height: 1.06;
+  font-weight: 800; letter-spacing: -.045em; color: #fff;
+  text-shadow: 0 8px 26px rgba(0, 0, 0, .4);
+}
+.hb-hero-media-copy span:last-child { color: var(--hb-lime); }
+
+/* Best sellers + side panels */
+.hb-best-sellers { background: linear-gradient(180deg, #fff, var(--hb-cream)); }
+.hb-best-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, .85fr);
+  gap: 24px; align-items: start;
+}
+.hb-best-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.hb-best-card {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border: 1px solid var(--hb-line); border-radius: 20px;
+  box-shadow: var(--hb-shadow-soft);
+  transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+}
+.hb-best-card:hover { transform: translateY(-5px); box-shadow: var(--hb-shadow); border-color: #cfe4d5; }
+.hb-best-media { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--hb-green-soft); }
+.hb-best-media img { object-fit: cover; transition: transform .6s ease; }
+.hb-best-card:hover .hb-best-media img { transform: scale(1.06); }
+.hb-best-tag {
+  position: absolute; left: 12px; top: 12px; z-index: 2;
+  padding: 5px 10px; border-radius: 999px;
+  background: rgba(11, 46, 23, .82); color: #fff;
+  font-size: 10.5px; font-weight: 800;
+}
+.hb-best-body { display: flex; flex: 1; flex-direction: column; gap: 5px; padding: 16px; }
+.hb-best-body h3 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+.hb-best-body h3 a:hover { color: var(--hb-green); }
+.hb-best-meta { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--hb-muted); font-size: 12px; }
+.hb-best-meta .icon { width: 13px; height: 13px; }
+.hb-best-price { display: flex; align-items: baseline; gap: 7px; margin-top: auto; padding-top: 8px; }
+.hb-best-price strong { color: var(--hb-green-dark); font-size: 20px; letter-spacing: -.03em; }
+.hb-best-price span { color: var(--hb-muted); font-size: 11px; }
+.hb-best-add { width: 100%; margin-top: 10px; }
+.hb-best-side { display: grid; gap: 18px; }
+.hb-why-panel {
+  padding: 24px; border-radius: 22px;
+  background: #edf7e7; border: 1px solid #d9e9cf;
+}
+.hb-why-panel h3 { margin: 0 0 16px; font-size: 22px; line-height: 1.2; letter-spacing: -.035em; }
+.hb-why-panel h3 span { display: block; color: var(--hb-green); }
+.hb-why-panel ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.hb-why-panel li { display: flex; align-items: flex-start; gap: 10px; }
+.hb-why-icon {
+  display: grid; place-items: center; flex: none;
+  width: 32px; height: 32px; border-radius: 10px;
+  background: #fff; color: var(--hb-green); box-shadow: var(--hb-shadow-soft);
+}
+.hb-why-icon .icon { width: 17px; height: 17px; }
+.hb-why-panel li strong { display: block; font-size: 13px; }
+.hb-why-panel li p { margin: 2px 0 0; color: var(--hb-muted); font-size: 11.5px; line-height: 1.5; }
+.hb-seller-mini {
+  padding: 24px; border-radius: 22px; color: #fff;
+  background: linear-gradient(135deg, var(--hb-green-deep), #14532d 70%, #166534);
+}
+.hb-seller-mini h3 { margin: 14px 0 8px; color: #fff; font-size: 22px; line-height: 1.2; letter-spacing: -.03em; }
+.hb-seller-mini p { margin: 0 0 18px; color: rgba(255, 255, 255, .78); font-size: 13px; line-height: 1.6; }
+
+/* CTA + footer */
+.hb-cta { background: linear-gradient(120deg, #0a2a15, #14532d 60%, #166534); }
+.hb-footer { background: #0d371c; }
+.hb-footer-col a:hover, .hb-footer-col button:hover { color: var(--hb-lime); }
+
+@media (max-width: 1080px) {
+  .hb-hero-inner { grid-template-columns: 1fr; gap: 46px; }
+  .hb-hero-media { height: 420px; }
+  .hb-best-layout { grid-template-columns: 1fr; }
+  .hb-best-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .hb-hero { padding: 52px 0 64px; }
+  .hb-hero-search { grid-template-columns: 1fr; }
+  .hb-hero-location { border-left: 0; border-top: 1px solid #e7efe9; padding-top: 8px; }
+  .hb-hero-location select { flex: 1; max-width: none; }
+  .hb-hero-media { height: 340px; border-radius: 22px; }
+  .hb-best-grid { grid-template-columns: 1fr; }
+  .hb-best-side { grid-template-columns: 1fr; }
+  .hb-why-panel, .hb-seller-mini { padding: 20px; }
+}

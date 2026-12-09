@@ -13,8 +13,7 @@ import MarketFinder from './MarketFinder';
 import RecentPrices from './RecentPrices';
 import FoodPriceTrends from './FoodPriceTrends';
 import Products from './Products';
-import Features from './Features';
-import BecomeSeller from './BecomeSeller';
+import BestSellers from './BestSellers';
 import HowItWorks from './HowItWorks';
 import Faq from './Faq';
 import Reviews from './Reviews';
@@ -534,6 +533,11 @@ export default function Landing({ initialCatalog, siteSettings }) {
           source={catalog?.source}
         />
         <Categories products={products} activeCategoryId={activeFilter?.id} onCategory={handleCategory} />
+        <BestSellers
+          products={products}
+          onAddToCart={addToCart}
+          onViewAll={() => handleScroll('browse-products')}
+        />
         <Products
           matches={matches}
           allCount={products.length}
@@ -570,8 +574,6 @@ export default function Landing({ initialCatalog, siteSettings }) {
         />
         <RecentPrices products={products} />
         <FoodPriceTrends products={products} />
-        <Features />
-        <BecomeSeller />
         <HowItWorks />
         <Faq />
         <Reviews />

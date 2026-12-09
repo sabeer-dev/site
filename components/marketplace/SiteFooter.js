@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { Icon } from '../Icons';
-import { shopCategories } from '../../lib/marketplace';
 
 const envContactEmail = (process.env.NEXT_PUBLIC_CONTACT_EMAIL || '').trim();
 const envWhatsApp = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '').replace(/\D/g, '');
@@ -72,14 +71,13 @@ export default function SiteFooter({ onNavigate, source, settings }) {
           </div>
 
           <div className="hb-footer-col">
-            <h3>Food Categories</h3>
+            <h3>Seller Information</h3>
             <ul>
-              {shopCategories.slice(0, 8).map((category) => (
-                <li key={category.id}>
-                  <button type="button" onClick={(event) => onNavigate(event, 'browse-products', category)}>{category.label}</button>
-                </li>
-              ))}
-              <li><a href="#categories" onClick={(event) => jump(event, 'categories')}>View all categories</a></li>
+              <li><Link href="/account/register?role=seller">Become a seller</Link></li>
+              <li><Link href="/account/login">Seller sign in</Link></li>
+              <li><Link href="/seller/dashboard">Seller dashboard</Link></li>
+              <li><a href="#how-it-works" onClick={(event) => jump(event, 'how-it-works')}>How selling works</a></li>
+              <li><Link href="/terms">Terms and Conditions</Link></li>
             </ul>
           </div>
 

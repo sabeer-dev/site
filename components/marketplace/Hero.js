@@ -5,18 +5,6 @@ import { useMemo } from 'react';
 import { Icon } from '../Icons';
 import { stateCityOptions } from '../../data/catalog';
 
-const heroPhotos = [
-  { src: '/assets/products/basmati-rice.jpg', alt: 'Rice grains', className: 'hb-hero-photo-main', label: 'Rice' },
-  { src: '/assets/products/brown-beans.jpg', alt: 'Brown beans', className: 'hb-hero-photo-beans' },
-  { src: '/assets/products/garri.jpg', alt: 'Garri', className: 'hb-hero-photo-garri' },
-  { src: '/assets/products/tomatoes-basket.jpg', alt: 'Fresh tomatoes', className: 'hb-hero-photo-tomatoes' },
-  { src: '/assets/categories/onions.jpg', alt: 'Onions', className: 'hb-hero-photo-onions' },
-  { src: '/assets/products/fresh-pepper.jpg', alt: 'Fresh chilli peppers', className: 'hb-hero-photo-pepper' },
-  { src: '/assets/products/palm-oil.jpg', alt: 'Palm oil', className: 'hb-hero-photo-oil' },
-  { src: '/assets/products/maize.jpg', alt: 'Maize', className: 'hb-hero-photo-maize' },
-  { src: '/assets/products/yam-10kg.jpg', alt: 'Yam tuber', className: 'hb-hero-photo-yam' }
-];
-
 export default function Hero({
   query,
   setQuery,
@@ -47,11 +35,11 @@ export default function Hero({
       <div className="hb-hero-glow hb-hero-glow-two" aria-hidden="true" />
       <div className="hb-container hb-hero-inner">
         <div className="hb-hero-copy" data-reveal>
-          <span className="hb-eyebrow"><Icon name="leaf" /> Fresh food. Fair prices. Every day.</span>
+          <span className="hb-eyebrow"><Icon name="leaf" /> Fresh Food. Better Prices. A Healthier You.</span>
           <h1>Your Everyday Food Shopping, <span>Made Easier.</span></h1>
           <p className="hb-hero-lead">
-            Shop fresh, affordable, and quality foodstuffs from trusted sellers across Nigeria
-            — delivered conveniently to your doorstep.
+            Discover quality foodstuffs, compare prices from sellers around Nigeria,
+            and shop conveniently from one marketplace.
           </p>
 
           <form className="hb-hero-search" onSubmit={submit} role="search">
@@ -61,7 +49,7 @@ export default function Hero({
               <input
                 id="hero-food-search"
                 type="search"
-                placeholder="Search rice, beans, garri, palm oil..."
+                placeholder="Search for products..."
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -85,16 +73,16 @@ export default function Hero({
                 {cities.map((city) => <option key={city} value={city}>{city}</option>)}
               </select>
             </div>
-            <button className="hb-btn hb-btn-primary hb-hero-search-submit" type="submit">
+            <button className="hb-btn hb-btn-accent hb-hero-search-submit" type="submit">
               Search <Icon name="arrow-right" />
             </button>
           </form>
 
           <div className="hb-hero-actions">
-            <button className="hb-btn hb-btn-primary hb-btn-lg" type="button" onClick={onSearch}>
+            <button className="hb-btn hb-btn-accent hb-btn-lg" type="button" onClick={onSearch}>
               Shop Now <Icon name="arrow-right" />
             </button>
-            <button className="hb-btn hb-btn-light hb-btn-lg" type="button" onClick={() => onScroll('categories')}>
+            <button className="hb-btn hb-btn-ghost-light hb-btn-lg" type="button" onClick={() => onScroll('categories')}>
               Explore Categories <Icon name="grid" />
             </button>
           </div>
@@ -114,14 +102,23 @@ export default function Hero({
         </div>
 
         <div className="hb-hero-visual" data-reveal>
-          <div className="hb-hero-photo-grid">
-            {heroPhotos.map((photo) => (
-              <div className={`hb-hero-photo ${photo.className}`} key={photo.src}>
-                <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 900px) 45vw, 300px" priority={photo.className === 'hb-hero-photo-main'} />
-                {photo.label ? <span className="hb-hero-photo-label">{photo.label}</span> : null}
-              </div>
-            ))}
+          <div className="hb-hero-media">
+            <Image
+              src="/assets/products/tomatoes-basket.jpg"
+              alt="Fresh Nigerian foodstuffs"
+              fill
+              priority
+              sizes="(max-width: 900px) 100vw, 560px"
+            />
+            <span className="hb-hero-media-shade" aria-hidden="true" />
+            <span className="hb-hero-media-badge"><Icon name="leaf" /> Sourced across Nigeria</span>
+            <div className="hb-hero-media-copy">
+              <span>Fresh Food.</span>
+              <span>Better Prices.</span>
+              <span>A Healthier You.</span>
+            </div>
           </div>
+
           <div className="hb-hero-float hb-hero-float-one">
             <span className="hb-float-icon"><Icon name="tag" /></span>
             <span><small>Price listings</small><strong>Compare sellers</strong></span>
