@@ -1,20 +1,21 @@
 ﻿import { redirect } from 'next/navigation';
-import AuthForm from '../../../components/customer-auth/AuthForm';
-import { destinationForRole, getAccountRoleContext } from '../../../lib/account-role';
-import { isSupabaseConfigured } from '../../../lib/supabase/config';
-import { createSupabaseServerClient } from '../../../lib/supabase/server';
 
-export const metadata = { title: 'Create account' };
-
-export default async function CustomerRegistrationPage() {
-  if (isSupabaseConfigured) {
-    const supabase = await createSupabaseServerClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const context = await getAccountRoleContext(supabase, user.id);
-      redirect(destinationForRole(context.role));
+function queryString(params) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params || {})) {
+    if (Array.isArray(value)) {
+      value.forEach((entry) => {
+        if (entry != null) query.append(key, String(entry));
+      });
+    } else if (value != null) {
+      query.set(key, String(value));
     }
   }
+  const value = query.toString();
+  return value ? `?${value}` : '';
+}
 
-  return <AuthForm mode="register" />;
+export default async function LegacyRegisterPage({ searchParams }) {
+  const params = await searchParams;
+  redirect(`/register${queryString(params)}`);
 }

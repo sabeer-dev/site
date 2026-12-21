@@ -27,7 +27,7 @@ export default async function AccountPage({ nextPath = '/account' }) {
 
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (!user) redirect(`/account/login?next=${encodeURIComponent(nextPath)}`);
+  if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   if (authError) {
     console.error('[Harvest Basket] Customer session verification failed.', authError.message);
     return <AccountUnavailable message="We could not verify your session. Please try signing in again." />;

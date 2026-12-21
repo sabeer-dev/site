@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useMemo } from 'react';
 import { Icon } from '../Icons';
 import { stateCityOptions } from '../../data/catalog';
@@ -79,12 +80,12 @@ export default function Hero({
           </form>
 
           <div className="hb-hero-actions">
-            <button className="hb-btn hb-btn-accent hb-btn-lg" type="button" onClick={onSearch}>
-              Shop Now <Icon name="arrow-right" />
-            </button>
-            <button className="hb-btn hb-btn-ghost-light hb-btn-lg" type="button" onClick={() => onScroll('categories')}>
+            <Link className="hb-btn hb-btn-accent hb-btn-lg" href="/shop">
+              Start Shopping <Icon name="arrow-right" />
+            </Link>
+            <Link className="hb-btn hb-btn-ghost-light hb-btn-lg" href="/categories">
               Explore Categories <Icon name="grid" />
-            </button>
+            </Link>
           </div>
 
           <div className="hb-hero-stats" aria-label="Marketplace highlights">

@@ -24,7 +24,8 @@ export default function About({ productCount }) {
           </p>
           <p>
             Browse {productCount} catalogue items, compare offers from listed sellers and build a basket
-            that suits your needs — all from one place. Prices are illustrative until independently verified.
+            that suits your needs — all from one place. Prices are set by sellers and can change, so
+            confirm the final price before you pay.
           </p>
           <div className="hb-about-points">
             <span><Icon name="check-circle" /> Clear product information</span>

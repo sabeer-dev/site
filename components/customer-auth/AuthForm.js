@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { destinationForRole, getAccountRoleContext } from '../../lib/account-role';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { isSupabaseConfigured } from '../../lib/supabase/config';
 import { isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
@@ -45,10 +46,6 @@ function safeNextPath() {
     : '';
 }
 
-function isMissingTable(error) {
-  return Boolean(error && ['PGRST205', '42P01'].includes(error.code));
-}
-
 function passwordScore(password) {
   let score = 0;
   if (password.length >= 8) score += 1;
@@ -87,27 +84,12 @@ function friendlyAuthError(message) {
 
 async function resolvePostAuthDestination(supabase) {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return '/account/login';
+  if (!user) return '/login';
 
-  const [roleResult, customerResult, sellerResult] = await Promise.all([
-    supabase.from('account_roles').select('role').eq('user_id', user.id).maybeSingle(),
-    supabase.from('customer_profiles').select('user_id').eq('user_id', user.id).maybeSingle(),
-    supabase.from('seller_profiles').select('user_id').eq('user_id', user.id).maybeSingle()
-  ]);
-
-  let role = roleResult.data?.role || null;
-  if (!role && customerResult.data?.user_id) role = 'customer';
-  if (!role && sellerResult.data?.user_id) role = 'seller';
-
-  // If the role tables are not installed yet, preserve existing customer access.
-  if (!role && (isMissingTable(roleResult.error) || isMissingTable(sellerResult.error))) {
-    if (customerResult.data?.user_id) return '/account';
-    return '/account/select-role';
-  }
-
-  if (role === 'seller') return '/seller/dashboard';
-  if (role === 'customer') return '/account';
-  return '/account/select-role';
+  const context = await getAccountRoleContext(supabase, user.id, {
+    requestedRole: user.user_metadata?.requested_role
+  });
+  return destinationForRole(context.role, context);
 }
 
 function GoogleIcon() {
@@ -386,7 +368,7 @@ export default function AuthForm({ mode }) {
               </p>
             ) : null}
             <div className="hb-auth-links" aria-label="Next steps">
-              <Link href="/account/login">Sign in to continue</Link>
+              <Link href="/login">Sign in to continue</Link>
               <Link href="/">Return to home</Link>
             </div>
           </div>
@@ -567,20 +549,20 @@ export default function AuthForm({ mode }) {
 
         {!registrationComplete ? (
           <nav className="hb-auth-links" aria-label="Account options">
-            {mode === 'register' ? <Link href="/account/login">Already have an account? Sign in</Link> : null}
+            {mode === 'register' ? <Link href="/login">Already have an account? Sign in</Link> : null}
             {mode === 'login' ? (
               <>
                 <Link href="/account/forgot-password">Forgot password?</Link>
-                <Link href="/account/register">Create an account</Link>
+                <Link href="/register">Create an account</Link>
               </>
             ) : null}
             {mode === 'forgot' ? (
               <>
-                <Link href="/account/login">Back to sign in</Link>
+                <Link href="/login">Back to sign in</Link>
                 <Link href="/contact">Contact support</Link>
               </>
             ) : null}
-            {mode === 'reset' ? <Link href="/account/login">Return to sign in</Link> : null}
+            {mode === 'reset' ? <Link href="/login">Return to sign in</Link> : null}
           </nav>
         ) : null}
       </section>

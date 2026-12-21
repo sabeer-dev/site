@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Icon } from '../Icons';
 
 const buyerSteps = [
@@ -61,7 +62,7 @@ export default function HowItWorks() {
               <h3>For sellers</h3>
               <p>Set up your store, list your foodstuffs and manage customer orders.</p>
             </div>
-            <a className="hb-link-btn" href="/account/register?role=seller">Start selling <Icon name="arrow-right" /></a>
+            <Link className="hb-link-btn" href="/register?role=seller">Start selling <Icon name="arrow-right" /></Link>
           </div>
           <StepGrid steps={sellerSteps} />
         </div>

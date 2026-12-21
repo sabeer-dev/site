@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Icon } from '../Icons';
 
 const faqs = [
@@ -44,9 +45,9 @@ export default function Faq() {
             Everything you need to know about shopping, delivery and selling on Harvest Basket.
             Still need help? Our support team is one message away.
           </p>
-          <a className="hb-link-btn" href="#contact">
+          <Link className="hb-link-btn" href="/contact">
             Contact support <Icon name="arrow-right" />
-          </a>
+          </Link>
         </div>
         <div className="hb-faq-list" data-reveal>
           {faqs.map((item, index) => (

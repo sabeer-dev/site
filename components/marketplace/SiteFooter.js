@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { Icon } from '../Icons';
@@ -7,20 +7,16 @@ const envContactEmail = (process.env.NEXT_PUBLIC_CONTACT_EMAIL || '').trim();
 const envWhatsApp = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
 const quickLinks = [
-  { id: 'home', label: 'Home' },
-  { id: 'browse-products', label: 'Shop foodstuffs' },
-  { id: 'categories', label: 'Categories' },
-  { id: 'why-us', label: 'Why choose us' },
-  { id: 'become-a-seller', label: 'Become a seller' },
-  { id: 'how-it-works', label: 'How it works' },
-  { id: 'faq', label: 'FAQ' }
+  { href: '/', label: 'Home' },
+  { href: '/shop', label: 'Shop' },
+  { href: '/categories', label: 'Categories' },
+  { href: '/prices', label: 'Compare Prices' },
+  { href: '/about', label: 'About Us' },
+  { href: '/contact', label: 'Contact' },
+  { href: '/register?role=seller', label: 'Become a Seller' }
 ];
 
-export default function SiteFooter({ onNavigate, source, settings }) {
-  const jump = (event, id) => {
-    onNavigate(event, id);
-  };
-
+export default function SiteFooter({ source, settings }) {
   const contactEmail = (settings?.contact_email || envContactEmail || '').trim();
   const contactPhone = (settings?.contact_phone || '').trim();
   const whatsapp = (settings?.whatsapp_number || envWhatsApp || '').replace(/\D/g, '');
@@ -33,11 +29,11 @@ export default function SiteFooter({ onNavigate, source, settings }) {
   ].filter((item) => item.href);
 
   return (
-    <footer className="hb-footer" id="contact">
+    <footer className="hb-footer">
       <div className="hb-container">
         <div className="hb-footer-top">
           <div className="hb-footer-brand">
-            <Link className="hb-brand" href="/" onClick={(event) => jump(event, 'home')}>
+            <Link className="hb-brand" href="/">
               <span className="hb-brand-mark"><Icon name="basket" /></span>
               <span className="hb-brand-text">
                 <strong>Harvest<span>Basket</span></strong>
@@ -63,8 +59,8 @@ export default function SiteFooter({ onNavigate, source, settings }) {
             <h3>Quick Links</h3>
             <ul>
               {quickLinks.map((item) => (
-                <li key={item.id}>
-                  <a href={`#${item.id}`} onClick={(event) => jump(event, item.id)}>{item.label}</a>
+                <li key={item.href}>
+                  <Link href={item.href}>{item.label}</Link>
                 </li>
               ))}
             </ul>
@@ -73,10 +69,10 @@ export default function SiteFooter({ onNavigate, source, settings }) {
           <div className="hb-footer-col">
             <h3>Seller Information</h3>
             <ul>
-              <li><Link href="/account/register?role=seller">Become a seller</Link></li>
-              <li><Link href="/account/login">Seller sign in</Link></li>
+              <li><Link href="/register?role=seller">Become a seller</Link></li>
+              <li><Link href="/login?next=/seller/dashboard">Seller sign in</Link></li>
               <li><Link href="/seller/dashboard">Seller dashboard</Link></li>
-              <li><a href="#how-it-works" onClick={(event) => jump(event, 'how-it-works')}>How selling works</a></li>
+              <li><Link href="/#how-it-works">How selling works</Link></li>
               <li><Link href="/terms">Terms and Conditions</Link></li>
             </ul>
           </div>
@@ -84,8 +80,8 @@ export default function SiteFooter({ onNavigate, source, settings }) {
           <div className="hb-footer-col">
             <h3>Customer Support</h3>
             <ul>
-              <li><a href="#how-it-works" onClick={(event) => jump(event, 'how-it-works')}>How shopping works</a></li>
-              <li><a href="#faq" onClick={(event) => jump(event, 'faq')}>Frequently asked questions</a></li>
+              <li><Link href="/#how-it-works">How shopping works</Link></li>
+              <li><Link href="/#faq">Frequently asked questions</Link></li>
               <li><Link href="/contact">Contact support</Link></li>
               <li><Link href="/privacy">Privacy Policy</Link></li>
               <li><Link href="/terms">Terms and Conditions</Link></li>
@@ -109,7 +105,12 @@ export default function SiteFooter({ onNavigate, source, settings }) {
               {!businessAddress && !contactPhone && !contactEmail && !whatsapp ? (
                 <li><Icon name="headset" /> <span>Send us a message through the <Link href="/contact">support page</Link>.</span></li>
               ) : null}
-              <li><Icon name="info" /> <span>{source === 'supabase' ? 'Live catalogue · seller-set prices' : 'Demo catalogue · illustrative prices'}</span></li>
+              {source ? (
+                <li>
+                  <Icon name="info" />
+                  <span>{source === 'supabase' ? 'Live catalogue · seller-set prices' : 'Demo catalogue · illustrative prices'}</span>
+                </li>
+              ) : null}
             </ul>
           </div>
         </div>

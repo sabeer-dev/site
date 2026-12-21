@@ -47,7 +47,7 @@ export default function ProfileForm({ userId, email, initialProfile }) {
       setSigningOut(false);
       return;
     }
-    router.replace('/account/login');
+    router.replace('/login');
     router.refresh();
   };
 

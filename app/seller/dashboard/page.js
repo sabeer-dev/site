@@ -8,15 +8,17 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Seller dashboard' };
 
 export default async function SellerDashboardPage() {
-  if (!isSupabaseConfigured) redirect('/account/login');
+  if (!isSupabaseConfigured) redirect('/login');
 
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/account/login?next=/seller/dashboard');
+  if (!user) redirect('/login?next=/seller/dashboard');
 
-  const context = await getAccountRoleContext(supabase, user.id);
+  const context = await getAccountRoleContext(supabase, user.id, {
+    requestedRole: user.user_metadata?.requested_role
+  });
   if (context.role === 'customer') redirect('/account');
-  if (context.role !== 'seller') redirect(destinationForRole(context.role));
+  if (context.role !== 'seller') redirect(destinationForRole(context.role, context));
 
   let sellerProfile = context.sellerProfile;
   if (!sellerProfile && !context.sellerTableMissing) {

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -53,6 +53,8 @@ export default function CheckoutClient({ catalog }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [items, setItems] = useState([]);
   const [cartReady, setCartReady] = useState(false);
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: '', message: '' });
   const [customer, setCustomer] = useState({
@@ -72,6 +74,43 @@ export default function CheckoutClient({ catalog }) {
     refresh();
     return subscribeToCart(refresh);
   }, [products]);
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) {
+      setAuthReady(true);
+      return undefined;
+    }
+
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      const currentUser = data?.user || null;
+      if (!active) return;
+      setUser(currentUser);
+
+      if (currentUser) {
+        const metadata = currentUser.user_metadata || {};
+        let profile = null;
+        const { data: profileRow } = await supabase
+          .from('customer_profiles')
+          .select('full_name, phone')
+          .eq('user_id', currentUser.id)
+          .maybeSingle();
+        profile = profileRow || null;
+        if (!active) return;
+        setCustomer((current) => ({
+          name: current.name || profile?.full_name || metadata.full_name || '',
+          phone: current.phone || profile?.phone || metadata.phone || '',
+          email: current.email || currentUser.email || '',
+          address: current.address
+        }));
+      }
+
+      if (active) setAuthReady(true);
+    })();
+
+    return () => { active = false; };
+  }, [supabase]);
 
   const updateQuantity = (id, delta) => {
     const updated = items
@@ -122,6 +161,10 @@ export default function CheckoutClient({ catalog }) {
   const submitOrder = async (event) => {
     event.preventDefault();
     if (submitting) return;
+    if (!user) {
+      setStatus({ type: 'error', message: 'Please sign in or create an account to complete your order.' });
+      return;
+    }
     if (isSampleCatalog) {
       setStatus({ type: 'error', message: 'Orders are disabled for the bundled sample catalogue. Connect the live Supabase catalogue first.' });
       return;
@@ -182,7 +225,7 @@ export default function CheckoutClient({ catalog }) {
   return (
     <main className="hb-checkout-page">
       <div className="hb-checkout-container">
-        <Link className="hb-checkout-back" href="/"><Icon name="arrow-right" /> Continue shopping</Link>
+        <Link className="hb-checkout-back" href="/shop"><Icon name="arrow-right" /> Continue shopping</Link>
         <header className="hb-checkout-heading">
           <span className="hb-kicker"><Icon name="lock" /> Secure order request</span>
           <h1>Checkout</h1>
@@ -203,7 +246,7 @@ export default function CheckoutClient({ catalog }) {
             <Icon name="basket" />
             <h2>Your cart is empty</h2>
             <p>Add products from the marketplace before checkout.</p>
-            <Link className="hb-btn hb-btn-primary" href="/">Browse products</Link>
+            <Link className="hb-btn hb-btn-primary" href="/shop">Start shopping</Link>
           </section>
         ) : (
           <form className="hb-checkout-grid" onSubmit={submitOrder}>
@@ -241,32 +284,56 @@ export default function CheckoutClient({ catalog }) {
               <p className="hb-checkout-delivery-note">Delivery fees are not configured in the catalogue and will be confirmed separately. No payment is collected on this site.</p>
             </section>
 
-            <section className="hb-checkout-card hb-checkout-customer" aria-labelledby="hb-checkout-customer-title">
-              <h2 id="hb-checkout-customer-title">Your details</h2>
-              <label>
-                Full name
-                <input name="name" type="text" autoComplete="name" minLength={2} maxLength={120} required value={customer.name} onChange={handleCustomerChange} />
-              </label>
-              <label>
-                Phone number
-                <input name="phone" type="tel" autoComplete="tel" inputMode="tel" minLength={7} maxLength={25} pattern="[0-9+() .-]{7,25}" required value={customer.phone} onChange={handleCustomerChange} />
-              </label>
-              <label>
-                Email address
-                <input name="email" type="email" autoComplete="email" maxLength={254} required value={customer.email} onChange={handleCustomerChange} />
-              </label>
-              <label>
-                Delivery address
-                <textarea name="address" autoComplete="street-address" minLength={8} maxLength={1000} rows={4} required value={customer.address} onChange={handleCustomerChange} />
-              </label>
-              <button className="hb-btn hb-btn-primary hb-place-order" type="submit" disabled={submitting || isSampleCatalog}>
-                {submitting ? 'Submitting order…' : 'Place Order'} <Icon name="arrow-right" />
-              </button>
-              <p className="hb-checkout-privacy">Your contact and delivery details are used to process this order request.</p>
-            </section>
+            {!authReady ? (
+              <section className="hb-checkout-card hb-checkout-customer" aria-labelledby="hb-checkout-auth-title">
+                <h2 id="hb-checkout-auth-title">Your details</h2>
+                <p className="hb-checkout-privacy">Checking your account…</p>
+              </section>
+            ) : !user ? (
+              <section className="hb-checkout-card hb-checkout-customer hb-checkout-auth-gate" aria-labelledby="hb-checkout-auth-title">
+                <span className="hb-kicker"><Icon name="user" /> Account required</span>
+                <h2 id="hb-checkout-auth-title">Sign in to complete your order</h2>
+                <p className="hb-auth-description">
+                  Your cart is saved. Create an account or sign in to enter delivery details and place your order.
+                </p>
+                <div className="hb-checkout-auth-actions">
+                  <Link className="hb-btn hb-btn-primary" href="/register?next=/checkout">Create account</Link>
+                  <Link className="hb-btn hb-btn-outline" href="/login?next=/checkout">Sign in</Link>
+                </div>
+                <p className="hb-checkout-privacy">
+                  You can keep shopping without an account. We only ask you to sign in when you are ready to checkout.
+                </p>
+              </section>
+            ) : (
+              <section className="hb-checkout-card hb-checkout-customer" aria-labelledby="hb-checkout-customer-title">
+                <h2 id="hb-checkout-customer-title">Your details</h2>
+                <p className="hb-checkout-privacy">Signed in as <strong>{user.email}</strong>. Your cart has been kept ready for checkout.</p>
+                <label>
+                  Full name
+                  <input name="name" type="text" autoComplete="name" minLength={2} maxLength={120} required value={customer.name} onChange={handleCustomerChange} />
+                </label>
+                <label>
+                  Phone number
+                  <input name="phone" type="tel" autoComplete="tel" inputMode="tel" minLength={7} maxLength={25} pattern="[0-9+() .-]{7,25}" required value={customer.phone} onChange={handleCustomerChange} />
+                </label>
+                <label>
+                  Email address
+                  <input name="email" type="email" autoComplete="email" maxLength={254} required value={customer.email} onChange={handleCustomerChange} />
+                </label>
+                <label>
+                  Delivery address
+                  <textarea name="address" autoComplete="street-address" minLength={8} maxLength={1000} rows={4} required value={customer.address} onChange={handleCustomerChange} />
+                </label>
+                <button className="hb-btn hb-btn-primary hb-place-order" type="submit" disabled={submitting || isSampleCatalog}>
+                  {submitting ? 'Submitting order…' : 'Place Order'} <Icon name="arrow-right" />
+                </button>
+                <p className="hb-checkout-privacy">Your contact and delivery details are used to process this order request.</p>
+              </section>
+            )}
           </form>
         )}
       </div>
     </main>
   );
 }
+

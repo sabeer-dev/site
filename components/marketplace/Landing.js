@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { fetchCatalog } from '../../lib/data-source';
 import { bestSeller, cartCount, productMatches, sellersForLocation } from '../../lib/marketplace';
 import { locationToState } from '../../data/catalog';
@@ -24,7 +25,6 @@ import InfoDialog from './InfoDialog';
 
 const FAVORITES_KEY = 'hb:favorites:v1';
 const PRICE_ALERTS_KEY = 'hb:price-alerts:v1';
-const NAV_IDS = ['home', 'categories', 'browse-products', 'market-finder', 'why-us', 'become-a-seller', 'how-it-works', 'faq', 'contact'];
 
 function scrollToSection(id) {
   const target = document.getElementById(id);
@@ -54,8 +54,6 @@ export default function Landing({ initialCatalog, siteSettings }) {
   const [savedOnly, setSavedOnly] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [infoType, setInfoType] = useState(null);
-  const [navOpen, setNavOpen] = useState(false);
-  const [activeId, setActiveId] = useState('home');
   const products = catalog?.products || [];
   const categories = catalog?.categories || [];
 
@@ -217,7 +215,7 @@ export default function Landing({ initialCatalog, siteSettings }) {
           if (Number(lowest.price) < Number(baseline.price)) {
             const product = products.find((item) => item.id === productId);
             new Notification(`Price drop: ${product?.name || 'Saved food item'}`, {
-              body: `Lowest verified price is now ₦${Number(lowest.price).toLocaleString('en-NG')} at ${lowest.shop}, ${lowest.location}.`
+              body: `Lowest verified price is now â‚¦${Number(lowest.price).toLocaleString('en-NG')} at ${lowest.shop}, ${lowest.location}.`
             });
           }
         }));
@@ -240,19 +238,6 @@ export default function Landing({ initialCatalog, siteSettings }) {
   }, [priceAlerts, priceAlertsReady, products]);
 
   useEffect(() => {
-    document.body.classList.toggle('hb-nav-open', navOpen);
-    return () => document.body.classList.remove('hb-nav-open');
-  }, [navOpen]);
-
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setNavOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
     const elements = Array.from(root.querySelectorAll('[data-reveal]'));
@@ -271,35 +256,6 @@ export default function Landing({ initialCatalog, siteSettings }) {
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [catalog]);
-
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      const marker = window.scrollY + 150;
-      let current = NAV_IDS[0];
-      NAV_IDS.forEach((id) => {
-        const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top + window.scrollY <= marker) current = id;
-      });
-      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
-      setActiveId(nearBottom ? 'contact' : current);
-    };
-    const onScroll = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        update();
-        frame = 0;
-      });
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', update);
-    };
-  }, []);
 
   const sellerCount = useMemo(() => {
     const listed = new Set();
@@ -343,19 +299,17 @@ export default function Landing({ initialCatalog, siteSettings }) {
 
   const itemCount = cartCount(cart);
 
-  const handleNavigate = (event, id, category) => {
-    if (event && typeof event.preventDefault === 'function') event.preventDefault();
-    setNavOpen(false);
-    if (category !== undefined) setActiveFilter(category || null);
+  const handleScroll = (id) => {
     scrollToSection(id);
     if (window.history && window.history.replaceState) {
       window.history.replaceState(null, '', `#${id}`);
     }
   };
 
-  const handleScroll = (id) => handleNavigate(null, id);
-
-  const handleSearch = () => handleNavigate(null, 'browse-products');
+  const handleSearch = () => {
+    const value = query.trim();
+    router.push(value ? `/shop?q=${encodeURIComponent(value)}` : '/shop');
+  };
 
   const handleCategory = (category) => {
     setActiveFilter(category || null);
@@ -512,10 +466,7 @@ export default function Landing({ initialCatalog, siteSettings }) {
         setQuery={setQuery}
         itemCount={itemCount}
         onCartOpen={() => setCartOpen(true)}
-        onNavigate={handleNavigate}
-        navOpen={navOpen}
-        setNavOpen={setNavOpen}
-        activeId={activeId}
+        onSearch={handleSearch}
       />
       <main>
         <Hero
@@ -577,9 +528,9 @@ export default function Landing({ initialCatalog, siteSettings }) {
         <HowItWorks />
         <Faq />
         <Reviews />
-        <Cta onScroll={handleScroll} />
+        <Cta />
       </main>
-      <SiteFooter onNavigate={handleNavigate} onInfo={setInfoType} source={catalog?.source} settings={siteSettings} />
+      <SiteFooter source={catalog?.source} settings={siteSettings} />
       <CartDrawer
         open={cartOpen}
         onClose={() => setCartOpen(false)}
@@ -597,3 +548,6 @@ export default function Landing({ initialCatalog, siteSettings }) {
     </div>
   );
 }
+
+
+

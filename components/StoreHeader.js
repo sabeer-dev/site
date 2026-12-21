@@ -4,12 +4,11 @@ import CartStatusLink from './CartStatusLink';
 
 const links = [
   { href: '/', label: 'Home' },
-  { href: '/#browse-products', label: 'Browse Food' },
-  { href: '/#categories', label: 'Categories' },
-  { href: '/#compare-prices', label: 'Compare Prices' },
-  { href: '/#location', label: 'Markets' },
-  { href: '/#about-us', label: 'About Us' },
-  { href: '/#contact', label: 'Contact' },
+  { href: '/about', label: 'About' },
+  { href: '/prices', label: 'Food Prices' },
+  { href: '/contact', label: 'Contact' },
+  { href: '/login', label: 'Login' },
+  { href: '/register', label: 'Register' },
   { href: '/account', label: 'My Account' }
 ];
 
@@ -33,8 +32,8 @@ export default function StoreHeader({ isSampleCatalog }) {
         <div className="nav-actions">
           {isSampleCatalog ? <span className="nav-demo">Sample data</span> : null}
           <CartStatusLink />
-          <Link className="btn btn-sm btn-primary nav-cta" href="/#browse-products">
-            Get Started <Icon name="arrow-right" />
+          <Link className="btn btn-sm btn-primary nav-cta" href="/prices">
+            Browse Food Prices <Icon name="arrow-right" />
           </Link>
           <Link className="btn btn-sm btn-secondary store-back" href="/">
             <Icon name="arrow-right" className="store-back-icon" /> Back to shop

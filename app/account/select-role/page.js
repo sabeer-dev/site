@@ -8,11 +8,11 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Choose account type' };
 
 export default async function SelectRolePage() {
-  if (!isSupabaseConfigured) redirect('/account/login');
+  if (!isSupabaseConfigured) redirect('/login');
 
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/account/login?next=/account/select-role');
+  if (!user) redirect('/login?next=/account/select-role');
 
   const context = await getAccountRoleContext(supabase, user.id);
   if (context.role) redirect(destinationForRole(context.role));

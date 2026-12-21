@@ -537,7 +537,7 @@ export default function CustomerDashboard({
                   ? 'Your Harvest Basket account, orders and saved foods in one place.'
                   : 'Manage your customer account and shopping details.'}</p>
               </div>
-              <Link className="hb-dashboard-shop-link" href="/#browse-products"><Icon name="basket" /> Shop food</Link>
+              <Link className="hb-dashboard-shop-link" href="/shop"><Icon name="basket" /> Shop food</Link>
             </header>
 
             {status.message ? (
@@ -571,7 +571,7 @@ export default function CustomerDashboard({
                         ))}
                       </div>
                     ) : (
-                      <div className="hb-dashboard-empty compact"><span className="hb-dashboard-empty-icon"><Icon name="basket" /></span><h3>No purchases yet</h3><p>Your completed and pending orders will appear here.</p><Link href="/#browse-products">Find something for your basket <Icon name="arrow-right" /></Link></div>
+                      <div className="hb-dashboard-empty compact"><span className="hb-dashboard-empty-icon"><Icon name="basket" /></span><h3>No purchases yet</h3><p>Your completed and pending orders will appear here.</p><Link href="/shop">Find something for your basket <Icon name="arrow-right" /></Link></div>
                     )}
                   </section>
                   <section className="hb-dashboard-profile-card">
@@ -585,7 +585,7 @@ export default function CustomerDashboard({
                 <div className="hb-dashboard-continue">
                   <span className="hb-dashboard-continue-icon"><Icon name="leaf" /></span>
                   <div><strong>Find fresh food for your basket</strong><p>Compare available seller listings and prices across the catalogue.</p></div>
-                  <Link href="/#browse-products">Continue shopping <Icon name="arrow-right" /></Link>
+                  <Link href="/shop">Continue shopping <Icon name="arrow-right" /></Link>
                 </div>
               </section>
             ) : null}
@@ -607,7 +607,7 @@ export default function CustomerDashboard({
                 {dataErrors.orders ? databaseUnavailable(dataErrors.orders, 'Order history is not available yet.') : orders.length ? (
                   <div className="hb-dashboard-order-list">{orders.map((order) => <OrderCard key={order.id} order={order} />)}</div>
                 ) : (
-                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="basket" /></span><h2>No orders yet</h2><p>When you place an order while signed in, it will appear here with its status and item details.</p><Link className="hb-dashboard-primary" href="/#browse-products">Browse food <Icon name="arrow-right" /></Link></div>
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="basket" /></span><h2>No orders yet</h2><p>When you place an order while signed in, it will appear here with its status and item details.</p><Link className="hb-dashboard-primary" href="/shop">Browse food <Icon name="arrow-right" /></Link></div>
                 )}
               </section>
             ) : null}
@@ -624,7 +624,7 @@ export default function CustomerDashboard({
                 {dataErrors.orders ? databaseUnavailable(dataErrors.orders, 'Order history is not available yet.') : historyOrders.length ? (
                   <div className="hb-dashboard-order-list">{historyOrders.map((order) => <OrderCard key={order.id} order={order} />)}</div>
                 ) : (
-                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="clock" /></span><h2>No order history yet</h2><p>Orders appear here after they are completed or cancelled.</p><Link className="hb-dashboard-primary" href="/#browse-products">Browse food <Icon name="arrow-right" /></Link></div>
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="clock" /></span><h2>No order history yet</h2><p>Orders appear here after they are completed or cancelled.</p><Link className="hb-dashboard-primary" href="/shop">Browse food <Icon name="arrow-right" /></Link></div>
                 )}
               </section>
             ) : null}
@@ -667,11 +667,11 @@ export default function CustomerDashboard({
                       <div><span>Items subtotal</span><strong>{formatPrice(currentSubtotal)}</strong></div>
                       <p>Delivery fees are confirmed after the order is reviewed. No payment is collected on this site.</p>
                       <Link className="hb-dashboard-primary" href="/checkout">Proceed to checkout <Icon name="arrow-right" /></Link>
-                      <Link className="hb-dashboard-cart-shop" href="/#browse-products">Continue shopping</Link>
+                      <Link className="hb-dashboard-cart-shop" href="/shop">Continue shopping</Link>
                     </aside>
                   </div>
                 ) : (
-                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="cart" /></span><h2>Your cart is empty</h2><p>Add food items from the marketplace and they will appear here.</p><Link className="hb-dashboard-primary" href="/#browse-products">Start shopping <Icon name="arrow-right" /></Link></div>
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="cart" /></span><h2>Your cart is empty</h2><p>Add food items from the marketplace and they will appear here.</p><Link className="hb-dashboard-primary" href="/shop">Start shopping <Icon name="arrow-right" /></Link></div>
                 )}
               </section>
             ) : null}
@@ -779,7 +779,7 @@ export default function CustomerDashboard({
                     })}
                   </div>
                 ) : (
-                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="heart" /></span><h2>Your wishlist is empty</h2><p>Save favourite products from the marketplace and they’ll be waiting here when you return.</p><Link className="hb-dashboard-primary" href="/#browse-products">Explore products <Icon name="arrow-right" /></Link></div>
+                  <div className="hb-dashboard-empty"><span className="hb-dashboard-empty-icon"><Icon name="heart" /></span><h2>Your wishlist is empty</h2><p>Save favourite products from the marketplace and they’ll be waiting here when you return.</p><Link className="hb-dashboard-primary" href="/shop">Explore products <Icon name="arrow-right" /></Link></div>
                 )}
                 {!dataErrors.wishlist && wishlist.length > savedProducts.length ? <p className="hb-dashboard-muted">Some saved products are no longer in the live catalogue. Remove them here after the catalogue is refreshed.</p> : null}
               </section>
@@ -806,4 +806,5 @@ export default function CustomerDashboard({
     </main>
   );
 }
+
 

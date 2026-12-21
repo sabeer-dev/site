@@ -15,7 +15,7 @@ export async function GET(request) {
   const oauthError = requestUrl.searchParams.get('error_description') || requestUrl.searchParams.get('error');
 
   if (oauthError) {
-    const loginUrl = new URL('/account/login', request.url);
+    const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('auth', 'error');
     loginUrl.searchParams.set('error_description', oauthError);
     return NextResponse.redirect(loginUrl);
@@ -35,12 +35,14 @@ export async function GET(request) {
         }
 
         const { data: { user } } = await supabase.auth.getUser();
-        const context = await getAccountRoleContext(supabase, user?.id);
-        const destination = destinationForRole(context.role);
+        const context = await getAccountRoleContext(supabase, user?.id, {
+          requestedRole: user?.user_metadata?.requested_role
+        });
+        const destination = destinationForRole(context.role, context);
         return NextResponse.redirect(new URL(destination, request.url));
       }
     }
   }
 
-  return NextResponse.redirect(new URL('/account/login?auth=error', request.url));
+  return NextResponse.redirect(new URL('/login?auth=error', request.url));
 }

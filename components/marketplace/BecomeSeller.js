@@ -37,10 +37,10 @@ export default function BecomeSeller() {
               Create your store, list your products and manage orders from one simple dashboard.
             </p>
             <div className="hb-seller-cta-actions">
-              <Link className="hb-btn hb-btn-accent hb-btn-lg" href="/account/register?role=seller">
+              <Link className="hb-btn hb-btn-accent hb-btn-lg" href="/register?role=seller">
                 Become a Seller <Icon name="arrow-right" />
               </Link>
-              <Link className="hb-btn hb-btn-ghost-light hb-btn-lg" href="/account/login">
+              <Link className="hb-btn hb-btn-ghost-light hb-btn-lg" href="/login?next=/seller/dashboard">
                 Seller sign in
               </Link>
             </div>

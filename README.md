@@ -73,8 +73,9 @@ Run `supabase/customer-auth.sql` in the same Supabase project after `schema.sql`
 
 Customer pages:
 
-- `/account/register` — create an account with name, email, phone and password.
-- `/account/login` — sign in.
+- `/register` — create an account with name, email, phone and password.
+- `/login` — sign in.
+- `/account/register` and `/account/login` — legacy aliases that redirect to the canonical auth pages while preserving query parameters.
 - `/account/forgot-password` and `/account/reset-password` — request and complete password resets.
 - `/account` — protected customer dashboard with account overview, profile, order history, delivery addresses, wishlist, password settings and sign out.
 

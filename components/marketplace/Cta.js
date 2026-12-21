@@ -1,6 +1,7 @@
+﻿import Link from 'next/link';
 import { Icon } from '../Icons';
 
-export default function Cta({ onScroll }) {
+export default function Cta() {
   return (
     <section className="hb-cta" id="cta">
       <div className="hb-container hb-cta-inner" data-reveal>
@@ -9,9 +10,9 @@ export default function Cta({ onScroll }) {
           <h2>Shop Smart. Eat Better.</h2>
           <p>Find quality foodstuffs at fair prices — all in one marketplace.</p>
         </div>
-        <button className="hb-btn hb-btn-accent hb-btn-lg" type="button" onClick={() => onScroll('browse-products')}>
+        <Link className="hb-btn hb-btn-accent hb-btn-lg" href="/shop">
           Start Shopping <Icon name="arrow-right" />
-        </button>
+        </Link>
       </div>
     </section>
   );

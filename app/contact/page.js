@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import SupportForm from '../../components/SupportForm';
 import { Icon } from '../../components/Icons';
+import SiteChrome from '../../components/marketplace/SiteChrome';
 import { fetchSiteSettings } from '../../lib/site-settings';
 
 export const dynamic = 'force-dynamic';
@@ -20,19 +21,9 @@ export default async function ContactPage() {
   ].filter((item) => item.value);
 
   return (
-    <main className="hb-support-page">
-      <header className="hb-support-topbar">
-        <Link className="hb-brand" href="/" aria-label="Harvest Basket home">
-          <span className="hb-brand-mark"><Icon name="basket" /></span>
-          <span className="hb-brand-text">
-            <strong>Harvest<span>Basket</span></strong>
-            <small>Nigeria&apos;s food marketplace</small>
-          </span>
-        </Link>
-        <Link className="hb-btn hb-btn-outline" href="/">Back to shop</Link>
-      </header>
-
-      <div className="hb-container hb-support-layout">
+    <SiteChrome settings={settings}>
+      <main className="hb-support-page">
+        <div className="hb-container hb-support-layout">
         <section className="hb-support-copy">
           <span className="hb-kicker"><Icon name="headset" /> Customer support</span>
           <h1>We&apos;re here to help.</h1>
@@ -79,6 +70,7 @@ export default async function ContactPage() {
           <SupportForm />
         </section>
       </div>
-    </main>
+      </main>
+    </SiteChrome>
   );
 }

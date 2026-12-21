@@ -121,7 +121,7 @@ export default function BestSellers({ products = [], onAddToCart, onViewAll }) {
               <span className="hb-kicker hb-kicker-light"><Icon name="sprout" /> For sellers</span>
               <h3>Are You a Foodstuff Seller?</h3>
               <p>Grow your business with us and reach customers across Nigeria.</p>
-              <Link className="hb-btn hb-btn-accent" href="/account/register?role=seller">
+              <Link className="hb-btn hb-btn-accent" href="/register?role=seller">
                 Become a Seller <Icon name="arrow-right" />
               </Link>
             </div>

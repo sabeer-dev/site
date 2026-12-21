@@ -8,11 +8,11 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Customer setup' };
 
 export default async function CustomerSetupPage() {
-  if (!isSupabaseConfigured) redirect('/account/login');
+  if (!isSupabaseConfigured) redirect('/login');
 
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/account/login?next=/account/setup/customer');
+  if (!user) redirect('/login?next=/account/setup/customer');
 
   const context = await getAccountRoleContext(supabase, user.id);
   if (context.role === 'customer') redirect('/account');
