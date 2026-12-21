@@ -9,7 +9,19 @@ export const metadata = {
   description: 'Create a Harvest Basket buyer or seller account.'
 };
 
-export default async function RegisterPage() {
+function safeNextPath(value) {
+  return typeof value === 'string'
+    && value.startsWith('/')
+    && !value.startsWith('//')
+    && !value.includes('\\')
+    ? value
+    : '';
+}
+
+export default async function RegisterPage({ searchParams }) {
+  const params = (await searchParams) || {};
+  const nextPath = safeNextPath(params.next);
+
   if (isSupabaseConfigured) {
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -17,9 +29,12 @@ export default async function RegisterPage() {
       const context = await getAccountRoleContext(supabase, user.id, {
         requestedRole: user.user_metadata?.requested_role
       });
-      redirect(destinationForRole(context.role, context));
+      redirect(nextPath || (context.role === 'customer' ? '/shop' : destinationForRole(context.role, context)));
     }
   }
 
-  return <AuthForm mode="register" />;
+  const customerFlow = nextPath === '/shop'
+    || nextPath.startsWith('/shop?')
+    || nextPath === '/checkout';
+  return <AuthForm mode="register" nextPath={nextPath} customerFlow={customerFlow} />;
 }

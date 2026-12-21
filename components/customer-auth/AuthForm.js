@@ -58,6 +58,9 @@ function passwordScore(password) {
 
 function friendlyAuthError(message) {
   const text = String(message || '').trim();
+  if (/complete_customer_setup|function .* does not exist|could not find the function/i.test(text)) {
+    return 'Customer account setup is not installed yet. Ask the site owner to run supabase/account-roles.sql.';
+  }
   if (/invalid login credentials|invalid credentials|incorrect.*password/i.test(text)) {
     return 'Incorrect email or password. Please check your details and try again.';
   }
@@ -82,13 +85,14 @@ function friendlyAuthError(message) {
   return text || 'That request could not be completed. Please try again.';
 }
 
-async function resolvePostAuthDestination(supabase) {
+async function resolvePostAuthDestination(supabase, nextPath = '') {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return '/login';
 
   const context = await getAccountRoleContext(supabase, user.id, {
     requestedRole: user.user_metadata?.requested_role
   });
+  if (context.role === 'customer') return nextPath || '/shop';
   return destinationForRole(context.role, context);
 }
 
@@ -149,7 +153,7 @@ function StrengthMeter({ password }) {
   );
 }
 
-export default function AuthForm({ mode }) {
+export default function AuthForm({ mode, nextPath: requestedNextPath = '', customerFlow = false }) {
   const router = useRouter();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const copy = formCopy[mode];
@@ -175,7 +179,7 @@ export default function AuthForm({ mode }) {
     const oauthError = params.get('error_description') || params.get('error');
     const requestedRole = params.get('role');
 
-    if (mode === 'register' && requestedRole === 'seller') {
+    if (mode === 'register' && requestedRole === 'seller' && !customerFlow) {
       setValues((current) => ({ ...current, accountType: 'seller' }));
     }
 
@@ -184,7 +188,7 @@ export default function AuthForm({ mode }) {
         type: 'error',
         message: oauthError
           ? decodeURIComponent(oauthError.replace(/\+/g, ' '))
-          : 'The sign-in link could not be verified. Please try again.'
+          : 'Your session could not be verified. Please sign in again.'
       });
     }
   }, [mode]);
@@ -204,7 +208,16 @@ export default function AuthForm({ mode }) {
     setGoogleLoading(true);
     try {
       const origin = window.location.origin;
-      const next = mode === 'register' ? `/account/setup/${values.accountType}` : '';
+      const customerSetupNext = requestedNextPath === '/checkout'
+        ? '/checkout'
+        : requestedNextPath.startsWith('/shop')
+          ? requestedNextPath
+          : '/shop';
+      const next = mode === 'register'
+        ? values.accountType === 'customer' && customerFlow
+          ? `/account/setup/customer?next=${encodeURIComponent(customerSetupNext)}`
+          : `/account/setup/${values.accountType}`
+        : '';
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -227,6 +240,14 @@ export default function AuthForm({ mode }) {
 
     if (!isSupabaseConfigured || !supabase) {
       setStatus({ type: 'error', message: 'Accounts are unavailable because Supabase is not configured.' });
+      return;
+    }
+
+    if (
+      mode !== 'reset'
+      && (values.email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
+    ) {
+      setStatus({ type: 'error', message: 'Enter a valid email address.' });
       return;
     }
 
@@ -268,7 +289,13 @@ export default function AuthForm({ mode }) {
     try {
       const origin = window.location.origin;
       if (mode === 'register') {
-        const next = `/account/setup/${values.accountType}`;
+        const next = values.accountType === 'seller'
+          ? '/account/setup/seller'
+          : customerFlow && requestedNextPath === '/checkout'
+            ? '/checkout'
+            : customerFlow && requestedNextPath.startsWith('/shop')
+              ? requestedNextPath
+              : '/shop';
         const { data, error } = await supabase.auth.signUp({
           email: values.email.trim(),
           password: values.password,
@@ -276,6 +303,7 @@ export default function AuthForm({ mode }) {
             data: {
               full_name: values.fullName.trim(),
               phone: normalizeNigerianPhone(values.phone),
+              account_type: values.accountType,
               requested_role: values.accountType
             },
             emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`
@@ -293,12 +321,23 @@ export default function AuthForm({ mode }) {
         }
 
         if (data.session) {
+          if (values.accountType === 'customer') {
+            const { data: setupData, error: setupError } = await supabase.rpc('complete_customer_setup', {
+              p_full_name: values.fullName.trim(),
+              p_phone: normalizeNigerianPhone(values.phone)
+            });
+            if (setupError) throw setupError;
+            if (setupData?.role !== 'customer') {
+              throw new Error('Customer account setup could not be completed.');
+            }
+          }
+
           setRegistrationComplete(true);
           setStatus({
             type: 'success',
             message: values.accountType === 'seller'
               ? 'Your account is ready. Next, set up your seller store for review.'
-              : 'Your account is ready. Next, complete your customer profile.'
+              : 'Your account is ready. Opening the shop…'
           });
           router.push(next);
           router.refresh();
@@ -308,7 +347,9 @@ export default function AuthForm({ mode }) {
         setRegistrationComplete(true);
         setStatus({
           type: 'success',
-          message: 'Account created successfully. Check your email to confirm your address, then sign in to finish setting up your account.'
+          message: values.accountType === 'customer'
+            ? 'Account created. Confirm your email address to enter the shop.'
+            : 'Account created successfully. Check your email to confirm your address, then sign in to finish setting up your account.'
         });
       } else if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({
@@ -317,7 +358,7 @@ export default function AuthForm({ mode }) {
         });
         if (error) throw error;
         const nextPath = safeNextPath();
-        const destination = nextPath || await resolvePostAuthDestination(supabase);
+        const destination = nextPath || await resolvePostAuthDestination(supabase, requestedNextPath);
         router.push(destination);
         router.refresh();
         return;
@@ -357,7 +398,9 @@ export default function AuthForm({ mode }) {
         <p className="hb-auth-description">
           {registrationComplete
             ? 'Your Harvest Basket account is ready. Check your email if confirmation is required, then sign in to continue.'
-            : copy.description}
+            : mode === 'register' && customerFlow
+              ? 'Create your customer account to enter the Harvest Basket shop.'
+              : copy.description}
         </p>
 
         {registrationComplete && mode === 'register' ? (
@@ -368,7 +411,9 @@ export default function AuthForm({ mode }) {
               </p>
             ) : null}
             <div className="hb-auth-links" aria-label="Next steps">
-              <Link href="/login">Sign in to continue</Link>
+              <Link href={requestedNextPath ? `/login?next=${encodeURIComponent(requestedNextPath)}` : '/login'}>
+                Sign in to continue
+              </Link>
               <Link href="/">Return to home</Link>
             </div>
           </div>
@@ -426,7 +471,7 @@ export default function AuthForm({ mode }) {
                     />
                     <small>Nigerian mobile number. You can use 080… or +234 80….</small>
                   </label>
-                  <fieldset className="hb-account-type">
+                  {!customerFlow ? <fieldset className="hb-account-type">
                     <legend>How do you want to use Harvest Basket?</legend>
                     <div className="hb-account-type-grid">
                       <label className={`hb-account-type-card${values.accountType === 'customer' ? ' is-selected' : ''}`}>
@@ -458,7 +503,7 @@ export default function AuthForm({ mode }) {
                         </span>
                       </label>
                     </div>
-                  </fieldset>
+                  </fieldset> : null}
                 </>
               ) : null}
 
@@ -549,11 +594,17 @@ export default function AuthForm({ mode }) {
 
         {!registrationComplete ? (
           <nav className="hb-auth-links" aria-label="Account options">
-            {mode === 'register' ? <Link href="/login">Already have an account? Sign in</Link> : null}
+            {mode === 'register' ? (
+              <Link href={requestedNextPath ? `/login?next=${encodeURIComponent(requestedNextPath)}` : '/login'}>
+                Already have an account? Sign in
+              </Link>
+            ) : null}
             {mode === 'login' ? (
               <>
                 <Link href="/account/forgot-password">Forgot password?</Link>
-                <Link href="/register">Create an account</Link>
+                <Link href={requestedNextPath ? `/register?next=${encodeURIComponent(requestedNextPath)}` : '/register'}>
+                  Create an account
+                </Link>
               </>
             ) : null}
             {mode === 'forgot' ? (

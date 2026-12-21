@@ -301,7 +301,7 @@ export default function CheckoutClient({ catalog }) {
                   <Link className="hb-btn hb-btn-outline" href="/login?next=/checkout">Sign in</Link>
                 </div>
                 <p className="hb-checkout-privacy">
-                  You can keep shopping without an account. We only ask you to sign in when you are ready to checkout.
+                  Your cart is saved locally while you sign in. Your delivery details are used only to process this order.
                 </p>
               </section>
             ) : (

@@ -1,5 +1,5 @@
 -- Customer order storage and secure order RPCs.
--- Run after schema.sql, seed.sql, and admin.sql.
+-- Run after schema.sql, seed.sql, admin.sql, customer-auth.sql, and account-roles.sql.
 
 alter table public.products
   add column if not exists description text not null default '';
@@ -77,6 +77,18 @@ declare
   v_order_number text;
   v_receipt_token uuid;
 begin
+  if auth.uid() is null then
+    raise exception using errcode = '42501', message = 'You must be signed in to place an order.';
+  end if;
+
+  if not exists (
+    select 1
+    from public.customer_profiles cp
+    where cp.user_id = auth.uid()
+  ) then
+    raise exception using errcode = '42501', message = 'A customer profile is required to place an order.';
+  end if;
+
   if char_length(btrim(coalesce(p_customer_name, ''))) not between 2 and 120
     or char_length(btrim(coalesce(p_customer_phone, ''))) not between 7 and 25
     or btrim(coalesce(p_customer_phone, '')) !~ '^[0-9+() .-]+$'
@@ -151,11 +163,11 @@ begin
   v_receipt_token := gen_random_uuid();
 
   insert into public.orders (
-    id, order_number, receipt_token, customer_name, customer_phone, customer_email,
+    id, customer_id, order_number, receipt_token, customer_name, customer_phone, customer_email,
     delivery_address, items_subtotal, total_amount
   )
   values (
-    v_order_id, v_order_number, v_receipt_token, btrim(p_customer_name), btrim(p_customer_phone),
+    v_order_id, auth.uid(), v_order_number, v_receipt_token, btrim(p_customer_name), btrim(p_customer_phone),
     btrim(p_customer_email), btrim(p_delivery_address), v_subtotal, v_subtotal
   );
 
@@ -227,10 +239,13 @@ as $$
   from public.orders o
   left join public.order_items oi on oi.order_id = o.id
   where o.receipt_token = p_receipt_token
+    and o.customer_id = (select auth.uid())
   group by o.id;
 $$;
 
 revoke all on function public.place_customer_order(text, text, text, text, jsonb) from public;
 revoke all on function public.get_customer_order(uuid) from public;
-grant execute on function public.place_customer_order(text, text, text, text, jsonb) to anon, authenticated;
-grant execute on function public.get_customer_order(uuid) to anon, authenticated;
+revoke all on function public.place_customer_order(text, text, text, text, jsonb) from anon;
+revoke all on function public.get_customer_order(uuid) from anon;
+grant execute on function public.place_customer_order(text, text, text, text, jsonb) to authenticated;
+grant execute on function public.get_customer_order(uuid) to authenticated;

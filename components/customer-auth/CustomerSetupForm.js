@@ -11,7 +11,12 @@ function isMissingSetup(error) {
   return Boolean(error && ['PGRST202', 'PGRST205', '42P01', '42883'].includes(error.code));
 }
 
-export default function CustomerSetupForm({ initialFullName = '', initialPhone = '', email = '' }) {
+export default function CustomerSetupForm({
+  initialFullName = '',
+  initialPhone = '',
+  email = '',
+  nextPath = '/account'
+}) {
   const router = useRouter();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [values, setValues] = useState({ fullName: initialFullName, phone: initialPhone });
@@ -56,7 +61,7 @@ export default function CustomerSetupForm({ initialFullName = '', initialPhone =
         throw error;
       }
       if (data?.role !== 'customer') throw new Error('Customer setup could not be completed.');
-      router.push('/account');
+      router.push(nextPath);
       router.refresh();
     } catch (error) {
       setStatus({ type: 'error', message: error.message || 'Could not complete customer setup.' });

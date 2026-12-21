@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { formatPrice, formatDateTime } from '../../../lib/format';
-import { createSupabaseServerClient } from '../../../lib/supabase/server';
+import { requireCustomerAccess } from '../../../lib/customer-access';
 import { Icon } from '../../../components/Icons';
 import StoreHeader from '../../../components/StoreHeader';
 
@@ -20,18 +20,7 @@ export default async function OrderConfirmationPage({ params }) {
     notFound();
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return (
-      <main className="hb-order-page">
-        <section className="hb-order-message">
-          <h1>Order details are unavailable</h1>
-          <p>Supabase is not configured for this deployment.</p>
-          <Link className="hb-btn hb-btn-primary" href="/">Return to Harvest Basket</Link>
-        </section>
-      </main>
-    );
-  }
+  const { supabase } = await requireCustomerAccess(`/order/${token}`);
 
   const { data: order, error } = await supabase.rpc('get_customer_order', {
     p_receipt_token: token

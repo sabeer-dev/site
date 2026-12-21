@@ -29,15 +29,12 @@ export default async function LoginPage({ searchParams }) {
       const context = await getAccountRoleContext(supabase, user.id, {
         requestedRole: user.user_metadata?.requested_role
       });
-      const destination = destinationForRole(context.role, context);
-
-      // A seller sign-in link must still reach the form when the current
-      // browser session belongs to a customer account.
-      if (!nextPath || destination === nextPath || nextPath.startsWith('/account/setup/')) {
-        redirect(nextPath && nextPath.startsWith('/account/setup/') ? nextPath : destination);
-      }
+      const destination = context.role === 'customer'
+        ? '/shop'
+        : destinationForRole(context.role, context);
+      redirect(nextPath || destination);
     }
   }
 
-  return <AuthForm mode="login" />;
+  return <AuthForm mode="login" nextPath={nextPath} />;
 }

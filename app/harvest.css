@@ -256,6 +256,20 @@ body.hb-nav-open { overflow: hidden; }
   transition: color 0.2s ease;
 }
 .hb-login:hover { color: #087443; }
+.hb-logout-button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.hb-header-auth-message {
+  margin: 0;
+  padding: 6px 16px;
+  color: #a52c25;
+  background: #fff4f1;
+  text-align: center;
+  font-size: 13px;
+}
 
 .hb-header-cta {
   display: inline-flex;
@@ -375,6 +389,12 @@ body.hb-nav-open { overflow: hidden; }
 .hb-mobile-cta {
   background: #087443;
   color: #fff;
+}
+.hb-mobile-logout {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
 }
 
 @media (max-width: 1180px) {

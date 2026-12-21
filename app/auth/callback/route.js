@@ -35,10 +35,37 @@ export async function GET(request) {
         }
 
         const { data: { user } } = await supabase.auth.getUser();
+        const isCustomerDestination = requestedNext === '/checkout'
+          || requestedNext === '/shop'
+          || requestedNext.startsWith('/shop?');
+        if (
+          user
+          && isCustomerDestination
+          && user.user_metadata?.requested_role === 'customer'
+        ) {
+          const { data: setupData, error: setupError } = await supabase.rpc('complete_customer_setup', {
+            p_full_name: user.user_metadata.full_name || '',
+            p_phone: user.user_metadata.phone || ''
+          });
+          if (!setupError && setupData?.role === 'customer') {
+            return NextResponse.redirect(new URL(requestedNext, request.url));
+          }
+
+          console.error(
+            '[Harvest Basket] Customer account setup after email confirmation failed.',
+            setupError?.code || 'invalid_setup_response'
+          );
+          const setupUrl = new URL('/account/setup/customer', request.url);
+          setupUrl.searchParams.set('next', requestedNext);
+          return NextResponse.redirect(setupUrl);
+        }
+
         const context = await getAccountRoleContext(supabase, user?.id, {
           requestedRole: user?.user_metadata?.requested_role
         });
-        const destination = destinationForRole(context.role, context);
+        const destination = context.role === 'customer'
+          ? requestedNext || '/shop'
+          : destinationForRole(context.role, context);
         return NextResponse.redirect(new URL(destination, request.url));
       }
     }

@@ -2,15 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../Icons';
 import { readCart, subscribeToCart } from '../../lib/cart-store';
 import { cartCount } from '../../lib/marketplace';
+import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 
 const links = [
   { href: '/', label: 'Home' },
   { href: '/shop', label: 'Shop' },
   { href: '/categories', label: 'Categories' },
+  { href: '/account/orders', label: 'My Orders' },
   { href: '/prices', label: 'Compare Prices' },
   { href: '/register?role=seller', label: 'Become a Seller' },
   { href: '/about', label: 'About Us' },
@@ -32,9 +34,12 @@ export default function SiteHeader({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [navOpen, setNavOpen] = useState(false);
   const [localQuery, setLocalQuery] = useState('');
   const [liveCartCount, setLiveCartCount] = useState(Number(itemCount) || 0);
+  const [user, setUser] = useState(null);
+  const [authMessage, setAuthMessage] = useState('');
   const controlledSearch = typeof setQuery === 'function';
   const searchValue = controlledSearch ? (query || '') : localQuery;
   const updateSearch = controlledSearch ? setQuery : setLocalQuery;
@@ -42,6 +47,27 @@ export default function SiteHeader({
   useEffect(() => {
     setNavOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let active = true;
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setAuthMessage('Your account status could not be checked.');
+        return;
+      }
+      setUser(data.user || null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null);
+      setAuthMessage('');
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   useEffect(() => {
     document.body.classList.toggle('hb-nav-open', navOpen);
@@ -67,6 +93,23 @@ export default function SiteHeader({
   }, [itemCount]);
 
   const closeMenu = () => setNavOpen(false);
+
+  const signOut = async () => {
+    if (!supabase) {
+      setAuthMessage('Supabase is not configured, so you could not be signed out.');
+      return;
+    }
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setAuthMessage('Could not sign out. Please try again.');
+      return;
+    }
+    setUser(null);
+    setAuthMessage('');
+    closeMenu();
+    router.replace('/');
+    router.refresh();
+  };
 
   const submitSearch = (event) => {
     event.preventDefault();
@@ -140,12 +183,8 @@ export default function SiteHeader({
         <div className="hb-header-actions">
           {searchForm('hb-desktop-search')}
 
-          <Link className="hb-login" href="/login" onClick={closeMenu}>
-            Login
-          </Link>
-          <Link className="hb-header-cta" href="/register" onClick={closeMenu}>
-            Register
-          </Link>
+          <Link className="hb-login" href="/login" onClick={closeMenu}>Login</Link>
+          <Link className="hb-header-cta" href="/register" onClick={closeMenu}>Register</Link>
 
           {typeof onCartOpen === 'function' ? (
             <button
@@ -180,6 +219,7 @@ export default function SiteHeader({
           </button>
         </div>
       </div>
+      {authMessage ? <p className="hb-header-auth-message" role="alert">{authMessage}</p> : null}
 
       <div className="hb-container hb-mobile-search-row">
         {searchForm('hb-mobile-search')}
@@ -206,6 +246,12 @@ export default function SiteHeader({
           <div className="hb-mobile-menu-actions">
             <Link className="hb-mobile-login" href="/login" onClick={closeMenu}>Login</Link>
             <Link className="hb-mobile-cta" href="/register" onClick={closeMenu}>Register</Link>
+            {user ? (
+              <>
+                <Link className="hb-mobile-login" href="/account" onClick={closeMenu}>My Account</Link>
+                <button className="hb-mobile-cta hb-mobile-logout" type="button" onClick={signOut}>Logout</button>
+              </>
+            ) : null}
           </div>
         </div>
       </div>

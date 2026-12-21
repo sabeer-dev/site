@@ -157,7 +157,7 @@ export default function ShopClient({ catalog, initialQuery = '', initialCategory
           <span className="hb-kicker"><Icon name="basket" /> Shop foodstuffs</span>
           <h1>Shop fresh food at better prices.</h1>
           <p>
-            Browse real seller listings, compare prices, and add items to your cart. No account needed to start shopping.
+            Browse real seller listings, compare prices, and add items to your cart. Sign in to shop and manage your orders.
           </p>
           <div className="hb-page-hero-stats">
             <div><strong>{products.length}</strong><span>catalogue items</span></div>

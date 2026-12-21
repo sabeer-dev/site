@@ -69,7 +69,7 @@ Public visitors cannot write data: `admin.sql` adds RLS insert/update/delete pol
 
 ## Customer accounts
 
-Run `supabase/customer-auth.sql` in the same Supabase project after `schema.sql`. It creates a customer profile table linked to `auth.users`, turns on RLS, and allows authenticated users to read or update only their own profile. Customer registration uses Supabase Auth email/password; full name and phone are stored in the profile table. Email remains managed by Supabase Auth. This migration does not change admin tables or policies.
+Run `supabase/customer-auth.sql` in the same Supabase project after `schema.sql`, then run `supabase/account-roles.sql`. These migrations create the customer profile and secure account-role records linked to `auth.users`, and allow authenticated customers to read or update only their own profile. Customer registration uses Supabase Auth email/password; full name and phone are stored in the profile table. Email remains managed by Supabase Auth. These migrations do not change admin tables or policies.
 
 Customer pages:
 
@@ -78,6 +78,8 @@ Customer pages:
 - `/account/register` and `/account/login` — legacy aliases that redirect to the canonical auth pages while preserving query parameters.
 - `/account/forgot-password` and `/account/reset-password` — request and complete password resets.
 - `/account` — protected customer dashboard with account overview, profile, order history, delivery addresses, wishlist, password settings and sign out.
+- `/shop` — customer-only shopping page. Start Shopping sends visitors to login/registration and returns them to the shop after authentication.
+- `/checkout` — customer-only checkout; the customer profile and order history are protected by Supabase RLS.
 
 In Supabase **Authentication → URL Configuration**, add your deployed site URL and the callback URL `https://your-site-domain/auth/callback` to the allowed redirect URLs. Also add `http://localhost:3000/auth/callback` for local testing. Email confirmation and password recovery email delivery must be enabled/configured in Supabase for those flows.
 
@@ -93,13 +95,13 @@ The customer interface is currently English-only; Hausa localization is not impl
 
 ### Customer orders
 
-After setting up `admin.sql`, run `supabase/orders.sql` in the SQL Editor. It adds a product description field, private order tables, and atomic order/receipt functions. New orders inherit the signed-in customer's ID when the customer is authenticated; guest checkout remains available and guest orders are not added to a customer account. The customer application calls these functions with the existing public Supabase key; it does not expose a service-role key. Direct writes remain denied and receipt lookup requires a generated unguessable token.
+After setting up `admin.sql`, `customer-auth.sql` and `account-roles.sql`, run `supabase/orders.sql` in the SQL Editor. It adds a product description field, private order tables, and atomic order/receipt functions. Orders require an authenticated customer profile, are explicitly associated with that customer's Auth ID, and receipt lookup is restricted to that owner. The customer application calls these functions with the existing public Supabase key; it does not expose a service-role key. Direct writes remain denied.
 
 Only the connected Supabase catalogue is eligible for online order requests. Bundled fallback/demo data cannot be ordered. The database rechecks each seller's current price and returns updated quotes for customer review if a price changed. New orders are `pending`; no payment or delivery charge is collected or calculated. Orders are not shown in the Admin Dashboard and must be reviewed in Supabase.
 
 ### Customer dashboard data
 
-After running `schema.sql`, `customer-auth.sql` and `orders.sql`, run `supabase/customer-dashboard.sql`. It adds customer-owned delivery addresses and wishlist records, default-address handling, and owner-scoped reads for order history. Row Level Security restricts profiles, addresses, wishlist items and customer order history to their owning customer. Existing guest orders stay unowned. The migration does not modify the Admin Dashboard or its authentication.
+After running `schema.sql`, `customer-auth.sql`, `account-roles.sql` and `orders.sql`, run `supabase/customer-dashboard.sql`. It adds customer-owned delivery addresses and wishlist records, default-address handling, and owner-scoped reads for order history. Row Level Security restricts profiles, addresses, wishlist items and customer order history to their owning customer. The migration does not modify the Admin Dashboard or its authentication.
 
 If the dashboard reports that its data tables are unavailable, apply this migration in the Supabase SQL Editor and reload `/account`. Wishlist saves from the product catalogue sync to Supabase for signed-in customers; guest saved items continue to use browser storage.
 
