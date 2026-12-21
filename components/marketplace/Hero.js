@@ -79,7 +79,7 @@ export default function Hero({
 
           <div className="hb-hero-actions">
             <Link className="hb-btn hb-btn-accent hb-btn-lg" href="/shop">
-              Start Shopping <Icon name="arrow-right" />
+              Shop Now <Icon name="arrow-right" />
             </Link>
             <Link className="hb-btn hb-btn-ghost-light hb-btn-lg" href="/categories">
               Explore Categories <Icon name="grid" />

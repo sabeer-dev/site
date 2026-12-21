@@ -25,7 +25,6 @@ export default async function CategoriesPage() {
             <h1>Shop by food category.</h1>
             <p>Find everyday staples, fresh produce, cooking essentials and more. Pick a category to start shopping.</p>
             <div className="hb-page-hero-actions">
-              <Link className="hb-btn hb-btn-primary hb-btn-lg" href="/shop">Start Shopping <Icon name="arrow-right" /></Link>
               <Link className="hb-btn hb-btn-outline hb-btn-lg" href="/prices">Compare Prices</Link>
             </div>
           </div>

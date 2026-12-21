@@ -6,13 +6,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../Icons';
 import { readCart, subscribeToCart } from '../../lib/cart-store';
 import { cartCount } from '../../lib/marketplace';
+import { getAccountRoleContext } from '../../lib/account-role';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 
 const links = [
   { href: '/', label: 'Home' },
   { href: '/shop', label: 'Shop' },
   { href: '/categories', label: 'Categories' },
-  { href: '/account/orders', label: 'My Orders' },
   { href: '/prices', label: 'Compare Prices' },
   { href: '/register?role=seller', label: 'Become a Seller' },
   { href: '/about', label: 'About Us' },
@@ -30,7 +30,9 @@ export default function SiteHeader({
   setQuery,
   itemCount,
   onCartOpen,
-  onSearch
+  onSearch,
+  variant = 'default',
+  sampleCatalog = false
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -39,6 +41,8 @@ export default function SiteHeader({
   const [localQuery, setLocalQuery] = useState('');
   const [liveCartCount, setLiveCartCount] = useState(Number(itemCount) || 0);
   const [user, setUser] = useState(null);
+  const [accountRole, setAccountRole] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
   const controlledSearch = typeof setQuery === 'function';
   const searchValue = controlledSearch ? (query || '') : localQuery;
@@ -49,19 +53,47 @@ export default function SiteHeader({
   }, [pathname]);
 
   useEffect(() => {
-    if (!supabase) return undefined;
+    if (!supabase) {
+      setAuthReady(true);
+      return undefined;
+    }
     let active = true;
+    const updateAccount = (nextUser) => {
+      if (!active) return;
+      setUser(nextUser || null);
+      if (!nextUser) {
+        setAccountRole(null);
+        setAuthReady(true);
+        setAuthMessage('');
+        return;
+      }
+
+      setAuthReady(false);
+      getAccountRoleContext(supabase, nextUser.id, {
+        requestedRole: nextUser.user_metadata?.requested_role
+      }).then((context) => {
+        if (!active) return;
+        setAccountRole(context.role);
+        setAuthReady(true);
+        setAuthMessage(context.roleError ? 'Your account details could not be checked.' : '');
+      }).catch(() => {
+        if (!active) return;
+        setAccountRole(null);
+        setAuthReady(true);
+        setAuthMessage('Your account details could not be checked.');
+      });
+    };
+
     supabase.auth.getUser().then(({ data, error }) => {
       if (!active) return;
       if (error) {
         setAuthMessage('Your account status could not be checked.');
         return;
       }
-      setUser(data.user || null);
+      updateAccount(data.user || null);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user || null);
-      setAuthMessage('');
+      updateAccount(session?.user || null);
     });
     return () => {
       active = false;
@@ -105,6 +137,8 @@ export default function SiteHeader({
       return;
     }
     setUser(null);
+    setAccountRole(null);
+    setAuthReady(true);
     setAuthMessage('');
     closeMenu();
     router.replace('/');
@@ -144,9 +178,18 @@ export default function SiteHeader({
       />
     </form>
   );
+  const accountName = user?.user_metadata?.full_name?.trim()
+    || user?.user_metadata?.name?.trim()
+    || user?.email
+    || user?.phone
+    || 'My Account';
+  const shortAccountName = user?.user_metadata?.full_name?.trim()?.split(/\s+/)[0]
+    || user?.user_metadata?.name?.trim()?.split(/\s+/)[0]
+    || 'My Account';
+  const isSeller = accountRole === 'seller';
 
   return (
-    <header className="hb-header">
+    <header className={`hb-header${variant === 'store' ? ' hb-store-header' : ''}`}>
       <div className="hb-container hb-header-inner">
         <Link
           className="hb-brand"
@@ -181,10 +224,35 @@ export default function SiteHeader({
         </nav>
 
         <div className="hb-header-actions">
+          {sampleCatalog ? <span className="hb-store-sample-badge">Sample data</span> : null}
           {searchForm('hb-desktop-search')}
 
-          <Link className="hb-login" href="/login" onClick={closeMenu}>Login</Link>
-          <Link className="hb-header-cta" href="/register" onClick={closeMenu}>Register</Link>
+          {authReady && !user ? (
+            <>
+              <Link className="hb-login" href="/account/login" onClick={closeMenu}>Login</Link>
+              <Link className="hb-header-cta" href="/account/register" onClick={closeMenu}>Create Account</Link>
+            </>
+          ) : null}
+          {authReady && user ? (
+            <details className="hb-account-menu">
+              <summary aria-label={`Account menu for ${accountName}`}>
+                <span>{shortAccountName}</span>
+                <Icon name="chevron-down" />
+              </summary>
+              <div className="hb-account-menu-panel">
+                <strong>{accountName}</strong>
+                {isSeller ? (
+                  <Link href="/seller/dashboard" onClick={closeMenu}>Seller Dashboard</Link>
+                ) : (
+                  <>
+                    <Link href="/account" onClick={closeMenu}>My Account</Link>
+                    <Link href="/account/orders" onClick={closeMenu}>My Orders</Link>
+                  </>
+                )}
+                <button type="button" onClick={signOut}>Log out</button>
+              </div>
+            </details>
+          ) : null}
 
           {typeof onCartOpen === 'function' ? (
             <button
@@ -227,6 +295,29 @@ export default function SiteHeader({
 
       <div id="hb-mobile-menu" className={`hb-mobile-menu${navOpen ? ' is-open' : ''}`}>
         <div className="hb-container hb-mobile-menu-inner">
+          {authReady ? (
+            <div className="hb-mobile-menu-actions">
+              {!user ? (
+                <>
+                  <Link className="hb-mobile-login" href="/account/login" onClick={closeMenu}>Login</Link>
+                  <Link className="hb-mobile-cta" href="/account/register" onClick={closeMenu}>Create Account</Link>
+                </>
+              ) : (
+                <div className="hb-mobile-account-actions">
+                  <strong>{accountName}</strong>
+                  {isSeller ? (
+                    <Link className="hb-mobile-cta" href="/seller/dashboard" onClick={closeMenu}>Seller Dashboard</Link>
+                  ) : (
+                    <>
+                      <Link className="hb-mobile-login" href="/account" onClick={closeMenu}>My Account</Link>
+                      <Link className="hb-mobile-login" href="/account/orders" onClick={closeMenu}>My Orders</Link>
+                    </>
+                  )}
+                  <button className="hb-mobile-cta hb-mobile-logout" type="button" onClick={signOut}>Log out</button>
+                </div>
+              )}
+            </div>
+          ) : null}
           <nav className="hb-mobile-nav" aria-label="Mobile navigation">
             {links.map((link) => {
               const active = matchesPath(pathname, link.href);
@@ -243,16 +334,6 @@ export default function SiteHeader({
               );
             })}
           </nav>
-          <div className="hb-mobile-menu-actions">
-            <Link className="hb-mobile-login" href="/login" onClick={closeMenu}>Login</Link>
-            <Link className="hb-mobile-cta" href="/register" onClick={closeMenu}>Register</Link>
-            {user ? (
-              <>
-                <Link className="hb-mobile-login" href="/account" onClick={closeMenu}>My Account</Link>
-                <button className="hb-mobile-cta hb-mobile-logout" type="button" onClick={signOut}>Logout</button>
-              </>
-            ) : null}
-          </div>
         </div>
       </div>
     </header>

@@ -1,5 +1,4 @@
-﻿import Link from 'next/link';
-import { Icon } from '../Icons';
+﻿import { Icon } from '../Icons';
 
 export default function Cta() {
   return (
@@ -10,9 +9,6 @@ export default function Cta() {
           <h2>Shop Smart. Eat Better.</h2>
           <p>Find quality foodstuffs at fair prices — all in one marketplace.</p>
         </div>
-        <Link className="hb-btn hb-btn-accent hb-btn-lg" href="/shop">
-          Start Shopping <Icon name="arrow-right" />
-        </Link>
       </div>
     </section>
   );

@@ -291,6 +291,74 @@ body.hb-nav-open { overflow: hidden; }
   transform: translateY(-1px);
   box-shadow: 0 10px 22px rgba(8, 116, 67, 0.24);
 }
+.hb-account-menu { position: relative; }
+.hb-account-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 190px;
+  padding: 0 12px;
+  border: 1px solid rgba(21, 37, 28, 0.1);
+  border-radius: 999px;
+  color: #1f352a;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.hb-account-menu > summary::-webkit-details-marker { display: none; }
+.hb-account-menu > summary .icon { width: 15px; height: 15px; }
+.hb-account-menu-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 140;
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  padding: 12px;
+  border: 1px solid #e2ebe5;
+  border-radius: 14px;
+  background: #fff;
+  color: #1f352a;
+  box-shadow: 0 16px 36px rgba(16, 58, 35, .16);
+}
+.hb-account-menu-panel strong {
+  overflow: hidden;
+  padding: 5px 8px 9px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-account-menu-panel a,
+.hb-account-menu-panel button {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.hb-account-menu-panel a:hover,
+.hb-account-menu-panel button:hover { background: #f3f7f4; color: #087443; }
+.hb-store-sample-badge {
+  padding: 6px 9px;
+  border: 1px solid rgba(245, 184, 46, .38);
+  border-radius: 999px;
+  color: #f2b84b;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
 
 .hb-cart-button {
   position: relative;
@@ -396,16 +464,43 @@ body.hb-nav-open { overflow: hidden; }
   cursor: pointer;
   font: inherit;
 }
+.hb-mobile-account-actions {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.hb-mobile-account-actions > strong {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  padding: 0 2px 2px;
+  color: #1f352a;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-store-header .hb-mobile-account-actions > strong { color: #f4f8ff; }
+.hb-store-header .hb-store-sample-badge { border-color: rgba(245, 184, 46, .4); }
 
 @media (max-width: 1180px) {
   .hb-desktop-search { width: min(260px, 22vw); }
   .hb-nav { gap: 20px; }
 }
+@media (min-width: 1081px) and (max-width: 1399px) {
+  .hb-header-inner { gap: 16px; }
+  .hb-nav { gap: 14px; }
+  .hb-nav-link { font-size: 13px; }
+  .hb-desktop-search { width: 160px; }
+  .hb-header-actions { gap: 8px; }
+  .hb-header-cta { padding-right: 14px; padding-left: 14px; }
+}
 @media (max-width: 1080px) {
   .hb-nav,
   .hb-login,
   .hb-header-cta,
+  .hb-account-menu,
   .hb-desktop-search { display: none; }
+  .hb-store-sample-badge { display: none; }
   .hb-menu-toggle { display: inline-flex; }
   .hb-header-actions { gap: 10px; }
   .hb-mobile-search-row {
@@ -750,7 +845,8 @@ body.hb-nav-open { overflow: hidden; }
 
 /* ---------- CTA ---------- */
 .hb-cta { padding: 78px 0; background: linear-gradient(120deg, var(--hb-green-deep), var(--hb-green-dark)); scroll-margin-top: var(--hb-header-h); }
-.hb-cta-inner { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+.hb-cta-inner { display: flex; align-items: center; justify-content: center; gap: 40px; text-align: center; }
+.hb-cta-inner > div { max-width: 720px; }
 .hb-cta h2 { margin: 16px 0 8px; color: #fff; font-size: clamp(30px, 3.5vw, 46px); line-height: 1.12; letter-spacing: -.045em; }
 .hb-cta p { margin: 0; color: rgba(255, 255, 255, .78); }
 
@@ -901,7 +997,7 @@ body.hb-nav-open { overflow: hidden; }
   .hb-reviews-shell { grid-template-columns: 1fr; gap: 30px; padding: 40px; }
   .hb-footer-top { grid-template-columns: repeat(2, 1fr); gap: 36px; }
   .hb-footer-top .hb-footer-col:last-child { grid-column: auto; }
-  .hb-cta-inner { flex-direction: column; align-items: flex-start; }
+  .hb-cta-inner { flex-direction: column; align-items: center; }
 }
 
 @media (max-width: 700px) {
@@ -954,15 +1050,15 @@ body.hb-nav-open { overflow: hidden; }
   .hb-site * { scroll-behavior: auto !important; }
 }
 
-/* Dark-blue landing theme */
+/* Dark navy landing theme with green accents */
 .hb-site {
-  --hb-green: #5ba8ff;
-  --hb-green-dark: #8bc2ff;
+  --hb-green: #0b7a45;
+  --hb-green-dark: #8fe1a7;
   --hb-green-deep: #07172e;
-  --hb-green-soft: #153b67;
-  --hb-lime: #83bfff;
-  --hb-accent: #53a4ff;
-  --hb-accent-dark: #8bc2ff;
+  --hb-green-soft: #123a2a;
+  --hb-lime: #95e8a9;
+  --hb-accent: #0b7a45;
+  --hb-accent-dark: #065c34;
   --hb-cream: #07172e;
   --hb-white: #0d2444;
   --hb-ink: #f4f8ff;
@@ -992,21 +1088,22 @@ body.hb-nav-open { overflow: hidden; }
 .hb-login { color: #b8c9df; }
 .hb-nav-link:hover,
 .hb-nav-link.is-active,
-.hb-login { color: #8bc2ff; }
-.hb-brand-text strong span { color: #83bfff; }
+.hb-login { color: #8fe1a7; }
+.hb-brand-text strong span { color: #95e8a9; }
 .hb-cart-count { border-color: #07172e; }
+.hb-site .hb-btn-accent { color: #fff; }
 
 .hb-hero {
   background:
-    radial-gradient(circle at 12% 8%, rgba(83, 164, 255, .18) 0, transparent 38%),
+    radial-gradient(circle at 12% 8%, rgba(11, 122, 69, .18) 0, transparent 38%),
     linear-gradient(180deg, #07172e, #0a1e3b 78%);
 }
-.hb-hero-glow-one { background: #246db4; }
-.hb-hero-glow-two { background: #315f93; }
+.hb-hero-glow-one { background: #145c37; }
+.hb-hero-glow-two { background: #1f5535; }
 .hb-hero h1 span,
 .hb-hero-stats strong,
 .hb-hero-note,
-.hb-hero-float strong { color: #83bfff; }
+.hb-hero-float strong { color: #95e8a9; }
 .hb-hero-lead,
 .hb-hero-stats span,
 .hb-hero-note { color: #b8c9df; }
@@ -1014,7 +1111,7 @@ body.hb-nav-open { overflow: hidden; }
 .hb-hero-photo,
 .hb-hero-float { border-color: #274769; }
 .hb-hero-float { background: #0d2444; }
-.hb-float-icon { background: #153b67; color: #83bfff; }
+.hb-float-icon { background: #123a2a; color: #95e8a9; }
 
 .hb-categories,
 .hb-features,
@@ -1045,7 +1142,7 @@ body.hb-nav-open { overflow: hidden; }
 .hb-category-card:hover,
 .hb-product-card:hover,
 .hb-feature-card:hover {
-  border-color: #53a4ff;
+  border-color: #0b7a45;
   box-shadow: 0 18px 45px rgba(2, 10, 26, .48);
 }
 .hb-category-body small,
@@ -1072,7 +1169,7 @@ body.hb-nav-open { overflow: hidden; }
 .hb-about-points .icon,
 .hb-back-btn,
 .hb-subtotal strong,
-.hb-cart-info strong { color: #83bfff; }
+.hb-cart-info strong { color: #95e8a9; }
 
 .hb-products,
 .hb-steps,
@@ -1098,8 +1195,8 @@ body.hb-nav-open { overflow: hidden; }
 .hb-empty-icon,
 .hb-qty button,
 .hb-cart-empty > span {
-  background: #153b67;
-  color: #83bfff;
+  background: #123a2a;
+  color: #95e8a9;
   border-color: #274769;
 }
 .hb-chip,
@@ -1114,7 +1211,7 @@ body.hb-nav-open { overflow: hidden; }
   border-color: #274769;
 }
 .hb-chip { color: #b8c9df; }
-.hb-chip.is-active { background: #53a4ff; color: #07172e; border-color: #53a4ff; }
+.hb-chip.is-active { background: #0b7a45; color: #fff; border-color: #0b7a45; }
 .hb-filter-chips,
 .hb-active-filter,
 .hb-drawer-head,
@@ -1124,7 +1221,7 @@ body.hb-nav-open { overflow: hidden; }
 .hb-product-media,
 .hb-category-image,
 .hb-offer-image,
-.hb-cart-image { background: #153b67; }
+.hb-cart-image { background: #123a2a; }
 
 .hb-offers,
 .hb-cta {
@@ -1136,8 +1233,8 @@ body.hb-nav-open { overflow: hidden; }
 .hb-offer-empty h3 { color: #f4f8ff; }
 .hb-offer-unit,
 .hb-offer-empty p { color: #b8c9df; }
-.hb-offer-price strong { color: #83bfff; }
-.hb-offer-link { background: #153b67; color: #83bfff; }
+.hb-offer-price strong { color: #95e8a9; }
+.hb-offer-link { background: #123a2a; color: #95e8a9; }
 
 .hb-footer {
   background: #061225;
@@ -1152,7 +1249,7 @@ body.hb-nav-open { overflow: hidden; }
 .hb-footer-col h3,
 .hb-footer .hb-brand-text strong { color: #f4f8ff; }
 .hb-footer-col a:hover,
-.hb-footer-col button:hover { color: #83bfff; }
+.hb-footer-col button:hover { color: #95e8a9; }
 
 .hb-drawer::backdrop { background: rgba(2, 10, 26, .72); }
 .hb-qty,
@@ -1171,10 +1268,10 @@ body.hb-nav-open { overflow: hidden; }
 }
 .store-header .brand-name span,
 .store-header .nav-link:hover {
-  color: #83bfff;
+  color: #95e8a9;
 }
 .store-header .nav-link.active {
-  color: #83bfff;
+  color: #95e8a9;
 }
 .store-header .nav-demo {
   color: #b8c9df;
@@ -1187,7 +1284,7 @@ body.hb-nav-open { overflow: hidden; }
 
 .detail-page {
   background:
-    radial-gradient(circle at 90% 4%, rgba(83, 164, 255, .12), transparent 28%),
+    radial-gradient(circle at 90% 4%, rgba(11, 122, 69, .12), transparent 28%),
     linear-gradient(180deg, #07172e, #0a1e3b);
   color: #f4f8ff;
 }
@@ -1199,7 +1296,7 @@ body.hb-nav-open { overflow: hidden; }
 .detail-price strong,
 .related-price,
 .related-location .icon {
-  color: #83bfff;
+  color: #95e8a9;
 }
 .breadcrumb-sep { color: #6f89a6; }
 .detail-media,
@@ -1230,21 +1327,21 @@ body.hb-nav-open { overflow: hidden; }
   border-color: #274769;
 }
 .detail-saving {
-  background: #153b67;
-  color: #a7d0ff;
+  background: #123a2a;
+  color: #b0e8be;
 }
 .detail-page .section-tag {
-  background: #153b67;
+  background: #123a2a;
   border-color: #274769;
-  color: #83bfff;
+  color: #95e8a9;
 }
 .detail-page .btn-primary {
-  background: #53a4ff;
-  color: #07172e;
-  box-shadow: 0 12px 24px rgba(83, 164, 255, .24);
+  background: #0b7a45;
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(11, 122, 69, .24);
 }
 .detail-page .btn-primary:hover {
-  background: #83bfff;
+  background: #065c34;
 }
 .detail-page .btn-secondary {
   background: #0d2444;
@@ -1252,11 +1349,11 @@ body.hb-nav-open { overflow: hidden; }
   border-color: #274769;
 }
 .detail-page .btn-secondary:hover {
-  background: #153b67;
+  background: #123a2a;
   color: #f4f8ff;
 }
 .compare-table th {
-  background: #153b67;
+  background: #123a2a;
   border-color: #274769;
   color: #b8c9df;
 }
@@ -1269,17 +1366,17 @@ body.hb-nav-open { overflow: hidden; }
 }
 .compare-table td:last-child strong,
 .best-price-tag {
-  color: #83bfff;
+  color: #95e8a9;
 }
 .compare-table .best-row {
-  background: rgba(83, 164, 255, .1);
+  background: rgba(11, 122, 69, .12);
 }
 .related-card:hover {
-  border-color: #53a4ff;
+  border-color: #0b7a45;
   box-shadow: 0 22px 50px rgba(2, 10, 26, .45);
 }
 .related-media {
-  background: #153b67;
+  background: #123a2a;
 }
 
 /* Professional green-and-white theme shared across every route */
@@ -4459,6 +4556,40 @@ body.hb-nav-open { overflow: hidden; }
 .hb-cta { background: linear-gradient(120deg, #0a2a15, #14532d 60%, #166534); }
 .hb-footer { background: #0d371c; }
 .hb-footer-col a:hover, .hb-footer-col button:hover { color: var(--hb-lime); }
+
+/* Product and receipt pages use the same responsive account-aware header. */
+.hb-store-header {
+  background: rgba(7, 23, 46, .96);
+  border-bottom-color: #274769;
+}
+.hb-store-header .hb-brand-text strong { color: #f4f8ff; }
+.hb-store-header .hb-brand-text strong span,
+.hb-store-header .hb-nav-link:hover,
+.hb-store-header .hb-nav-link.is-active,
+.hb-store-header .hb-login:hover { color: #95e8a9; }
+.hb-store-header .hb-brand-text small,
+.hb-store-header .hb-nav-link,
+.hb-store-header .hb-login,
+.hb-store-header .hb-account-menu > summary { color: #b8c9df; }
+.hb-store-header .hb-nav-link::after { background: #95e8a9; }
+.hb-store-header .hb-account-menu > summary { border-color: #274769; }
+.hb-store-header .hb-account-menu-panel {
+  border-color: #274769;
+  background: #0d2444;
+  color: #f4f8ff;
+}
+.hb-store-header .hb-account-menu-panel a:hover,
+.hb-store-header .hb-account-menu-panel button:hover { background: #123a2a; color: #95e8a9; }
+.hb-store-header .hb-header-cta { background: #0b7a45; box-shadow: 0 8px 18px rgba(11, 122, 69, .25); }
+.hb-store-header .hb-header-cta:hover { background: #065c34; }
+.hb-store-header .hb-cart-button,
+.hb-store-header .hb-menu-toggle { background: #0d2444; border-color: #274769; color: #f4f8ff; }
+.hb-store-header .hb-mobile-menu { background: #07172e; border-color: #274769; }
+.hb-store-header .hb-mobile-nav-link { border-color: #274769; color: #f4f8ff; }
+.hb-store-header .hb-mobile-nav-link.is-active,
+.hb-store-header .hb-mobile-nav-link:hover { color: #95e8a9; }
+.hb-store-header .hb-mobile-login { background: #0d2444; border-color: #274769; color: #f4f8ff; }
+.hb-store-header .hb-mobile-cta { background: #0b7a45; }
 
 @media (max-width: 1080px) {
   .hb-hero-inner { grid-template-columns: 1fr; gap: 46px; }
