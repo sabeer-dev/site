@@ -2,9 +2,7 @@
 
 import Link from 'next/link';
 import { Icon } from '../Icons';
-
-const envContactEmail = (process.env.NEXT_PUBLIC_CONTACT_EMAIL || '').trim();
-const envWhatsApp = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+import { getPublicContactChannels } from '../../lib/public-contact';
 
 const quickLinks = [
   { href: '/', label: 'Home' },
@@ -16,10 +14,8 @@ const quickLinks = [
   { href: '/register?role=seller', label: 'Become a Seller' }
 ];
 
-export default function SiteFooter({ source, settings }) {
-  const contactEmail = (settings?.contact_email || envContactEmail || '').trim();
-  const contactPhone = (settings?.contact_phone || '').trim();
-  const whatsapp = (settings?.whatsapp_number || envWhatsApp || '').replace(/\D/g, '');
+export default function SiteFooter({ settings }) {
+  const contactChannels = getPublicContactChannels(settings);
   const supportHours = (settings?.support_hours || '').trim();
   const businessAddress = (settings?.business_address || '').trim();
   const socialLinks = [
@@ -41,8 +37,8 @@ export default function SiteFooter({ source, settings }) {
               </span>
             </Link>
             <p>
-              A simpler way to discover fresh, affordable foodstuffs from sellers across Nigeria.
-              Browse, compare and build your basket with confidence.
+              A simpler way to discover foodstuffs from listed sellers.
+              Browse, compare and build your basket in one place.
             </p>
             {socialLinks.length ? (
               <div className="hb-socials" role="group" aria-label="Social media links">
@@ -92,24 +88,21 @@ export default function SiteFooter({ source, settings }) {
             <h3>Contact Information</h3>
             <ul className="hb-contact-list">
               {businessAddress ? <li><Icon name="map-pin" /> <span>{businessAddress}</span></li> : null}
-              {contactPhone ? (
-                <li><Icon name="phone" /> <a href={`tel:${contactPhone.replace(/\s+/g, '')}`}>{contactPhone}</a></li>
-              ) : null}
-              {contactEmail ? (
-                <li><Icon name="mail" /> <a href={`mailto:${contactEmail}`}>{contactEmail}</a></li>
-              ) : null}
-              {whatsapp ? (
-                <li><Icon name="headset" /> <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></li>
-              ) : null}
-              {supportHours ? <li><Icon name="clock" /> <span>{supportHours}</span></li> : null}
-              {!businessAddress && !contactPhone && !contactEmail && !whatsapp ? (
-                <li><Icon name="headset" /> <span>Send us a message through the <Link href="/contact">support page</Link>.</span></li>
-              ) : null}
-              {source ? (
-                <li>
-                  <Icon name="info" />
-                  <span>{source === 'supabase' ? 'Live catalogue · seller-set prices' : 'Demo catalogue · illustrative prices'}</span>
+              {contactChannels.map((channel) => (
+                <li key={channel.label}>
+                  <Icon name={channel.icon} />
+                  <a
+                    href={channel.href}
+                    target={channel.href.startsWith('http') ? '_blank' : undefined}
+                    rel={channel.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  >
+                    {channel.value}
+                  </a>
                 </li>
+              ))}
+              {supportHours ? <li><Icon name="clock" /> <span>{supportHours}</span></li> : null}
+              {!businessAddress && !contactChannels.length ? (
+                <li><Icon name="headset" /> <span>Send us a message through the <Link href="/contact">support page</Link>.</span></li>
               ) : null}
             </ul>
           </div>

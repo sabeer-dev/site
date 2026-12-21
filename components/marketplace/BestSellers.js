@@ -9,9 +9,8 @@ import { bestSeller, getUnit } from '../../lib/marketplace';
 
 const whyItems = [
   { icon: 'tag', title: 'Transparent Pricing', text: 'See the seller, location and listed price before you buy.' },
-  { icon: 'shield', title: 'Trusted Sellers', text: 'Browse sellers listed across Nigeria with clear store details.' },
-  { icon: 'leaf', title: 'Quality Products', text: 'Everyday staples and fresh produce from real catalogue listings.' },
-  { icon: 'headset', title: 'Reliable Customer Support', text: 'Send a message to our support team whenever you need help.' },
+  { icon: 'building', title: 'Seller details', text: 'Compare listed shop names, locations and available offers.' },
+  { icon: 'leaf', title: 'Everyday products', text: 'Browse food listings across staples, produce and packaged goods.' },
   { icon: 'cart', title: 'Convenient Shopping', text: 'Search, compare and fill your basket from one marketplace.' }
 ];
 
@@ -73,8 +72,6 @@ export default function BestSellers({ products = [], onAddToCart, onViewAll }) {
   const picks = useMemo(() => {
     return products
       .filter((product) => bestSeller(product))
-      .slice()
-      .sort((a, b) => (b.sellers?.length || 0) - (a.sellers?.length || 0))
       .slice(0, 4);
   }, [products]);
 
@@ -85,9 +82,9 @@ export default function BestSellers({ products = [], onAddToCart, onViewAll }) {
       <div className="hb-container">
         <div className="hb-section-head" data-reveal>
           <div>
-            <span className="hb-kicker"><Icon name="sparkles" /> Popular right now</span>
-            <h2>Best Selling Products</h2>
-            <p>Real foodstuff listings from sellers across Nigeria.</p>
+            <span className="hb-kicker"><Icon name="sparkles" /> From the catalogue</span>
+            <h2>Featured Products</h2>
+            <p>A small selection from currently listed products — not a sales ranking.</p>
           </div>
           <button className="hb-link-btn" type="button" onClick={onViewAll}>
             View All <Icon name="arrow-right" />
@@ -95,7 +92,7 @@ export default function BestSellers({ products = [], onAddToCart, onViewAll }) {
         </div>
 
         <div className="hb-best-layout">
-          <div className="hb-best-grid">
+          <div className="hb-best-grid" role="region" aria-label="Featured products" tabIndex={0}>
             {picks.map((product) => (
               <BestSellerCard key={product.id} product={product} onAddToCart={onAddToCart} />
             ))}
@@ -120,7 +117,7 @@ export default function BestSellers({ products = [], onAddToCart, onViewAll }) {
             <div className="hb-seller-mini" id="become-a-seller" data-reveal>
               <span className="hb-kicker hb-kicker-light"><Icon name="sprout" /> For sellers</span>
               <h3>Are You a Foodstuff Seller?</h3>
-              <p>Grow your business with us and reach customers across Nigeria.</p>
+              <p>Share your store and listings with Harvest Basket customers.</p>
               <Link className="hb-btn hb-btn-accent" href="/register?role=seller">
                 Become a Seller <Icon name="arrow-right" />
               </Link>

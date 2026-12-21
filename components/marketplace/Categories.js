@@ -5,6 +5,12 @@ import { Icon } from '../Icons';
 import { categoryCount, shopCategories } from '../../lib/marketplace';
 
 export default function Categories({ products, activeCategoryId, onCategory }) {
+  const availableCategories = shopCategories
+    .map((category) => ({ ...category, count: categoryCount(category, products) }))
+    .filter((category) => category.count > 0);
+
+  if (!availableCategories.length) return null;
+
   return (
     <section className="hb-section hb-categories" id="categories">
       <div className="hb-container">
@@ -20,8 +26,8 @@ export default function Categories({ products, activeCategoryId, onCategory }) {
         </div>
 
         <div className="hb-category-grid">
-          {shopCategories.map((category) => {
-            const count = categoryCount(category, products);
+          {availableCategories.map((category) => {
+            const { count } = category;
             const isActive = activeCategoryId === category.id;
             return (
               <button
@@ -40,7 +46,7 @@ export default function Categories({ products, activeCategoryId, onCategory }) {
                   <strong>{category.label}</strong>
                   <small>{category.blurb}</small>
                   <span className="hb-category-foot">
-                    <span>{count ? `${count} item${count === 1 ? '' : 's'}` : 'Coming soon'}</span>
+                    <span>{count} item{count === 1 ? '' : 's'}</span>
                     <Icon name="arrow-right" />
                   </span>
                 </span>

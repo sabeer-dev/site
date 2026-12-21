@@ -36,7 +36,7 @@ const formCopy = {
   }
 };
 
-const strengthLabels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function safeNextPath() {
   if (typeof window === 'undefined') return '';
@@ -46,14 +46,8 @@ function safeNextPath() {
     : '';
 }
 
-function passwordScore(password) {
-  let score = 0;
-  if (password.length >= 8) score += 1;
-  if (password.length >= 12) score += 1;
-  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
-  if (/\d/.test(password)) score += 1;
-  if (/[^A-Za-z0-9]/.test(password)) score += 1;
-  return Math.min(score, 4);
+function validEmail(value) {
+  return value.length <= 254 && EMAIL_PATTERN.test(value);
 }
 
 function friendlyAuthError(message) {
@@ -62,13 +56,16 @@ function friendlyAuthError(message) {
     return 'Customer account setup is not installed yet. Ask the site owner to run supabase/account-roles.sql.';
   }
   if (/invalid login credentials|invalid credentials|incorrect.*password/i.test(text)) {
-    return 'Incorrect email or password. Please check your details and try again.';
+    return 'The phone number or email and password did not match. Check your details and try again.';
   }
   if (/email not confirmed|email not verified|confirm your email/i.test(text)) {
     return 'Please confirm your email address before signing in. Check your inbox for the confirmation link.';
   }
-  if (/already registered|already exists|user already/i.test(text)) {
-    return 'An account with this email already exists. Please sign in instead.';
+  if (/phone not confirmed|phone not verified|confirm your phone/i.test(text)) {
+    return 'Please confirm your phone number before signing in. Check your messages for a verification code.';
+  }
+  if (/already registered|already exists|user already|phone.*taken/i.test(text)) {
+    return 'We could not create an account with those details. If you already have an account, sign in or use password recovery.';
   }
   if (/password should be at least|password.*too short/i.test(text)) {
     return 'Choose a password with at least 8 characters.';
@@ -139,21 +136,12 @@ function PasswordField({ label, name, value, onChange, autoComplete, show, onTog
   );
 }
 
-function StrengthMeter({ password }) {
-  const score = passwordScore(password);
-  return (
-    <div className={`hb-strength is-${score}`} aria-live="polite">
-      <div className="hb-strength-bars" aria-hidden="true">
-        {[1, 2, 3, 4].map((bar) => (
-          <span key={bar} className={bar <= score ? 'is-on' : ''} />
-        ))}
-      </div>
-      <small>{password ? `Password strength: ${strengthLabels[score] || 'Weak'}` : 'Use 8+ characters with a mix of letters, numbers and symbols.'}</small>
-    </div>
-  );
-}
-
-export default function AuthForm({ mode, nextPath: requestedNextPath = '', customerFlow = false }) {
+export default function AuthForm({
+  mode,
+  nextPath: requestedNextPath = '',
+  customerFlow = false,
+  initialAccountType = 'customer'
+}) {
   const router = useRouter();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const copy = formCopy[mode];
@@ -161,9 +149,10 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
     fullName: '',
     email: '',
     phone: '',
+    loginIdentifier: '',
     password: '',
     confirmPassword: '',
-    accountType: 'customer',
+    accountType: initialAccountType === 'seller' ? 'seller' : 'customer',
     acceptTerms: false
   });
   const [status, setStatus] = useState({ type: '', message: '' });
@@ -177,12 +166,6 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
     const params = new URLSearchParams(window.location.search);
     const authError = params.get('auth');
     const oauthError = params.get('error_description') || params.get('error');
-    const requestedRole = params.get('role');
-
-    if (mode === 'register' && requestedRole === 'seller' && !customerFlow) {
-      setValues((current) => ({ ...current, accountType: 'seller' }));
-    }
-
     if (authError === 'error' || oauthError) {
       setStatus({
         type: 'error',
@@ -201,6 +184,10 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
   const signInWithGoogle = async () => {
     if (loading || googleLoading) return;
     setStatus({ type: '', message: '' });
+    if (mode === 'register' && !values.acceptTerms) {
+      setStatus({ type: 'error', message: 'Please accept the Terms and Conditions and Privacy Policy to create an account.' });
+      return;
+    }
     if (!isSupabaseConfigured || !supabase) {
       setStatus({ type: 'error', message: 'Accounts are unavailable because Supabase is not configured.' });
       return;
@@ -218,10 +205,13 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
           ? `/account/setup/customer?next=${encodeURIComponent(customerSetupNext)}`
           : `/account/setup/${values.accountType}`
         : '';
+      const callbackUrl = new URL('/auth/callback', origin);
+      if (next) callbackUrl.searchParams.set('next', next);
+      if (mode === 'register') callbackUrl.searchParams.set('signup_consent', 'accepted');
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`,
+          redirectTo: callbackUrl.toString(),
           queryParams: { prompt: 'select_account' }
         }
       });
@@ -243,35 +233,53 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
       return;
     }
 
-    if (
-      mode !== 'reset'
-      && (values.email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
-    ) {
-      setStatus({ type: 'error', message: 'Enter a valid email address.' });
-      return;
-    }
-
     if (mode === 'register') {
       if (values.fullName.trim().length < 2) {
         setStatus({ type: 'error', message: 'Enter your full name.' });
         return;
       }
       if (!isValidNigerianPhone(values.phone)) {
-        setStatus({ type: 'error', message: 'Enter a valid Nigerian mobile number, for example 0803 123 4567 or +234 803 123 4567.' });
+        setStatus({ type: 'error', message: 'Phone number looks incomplete. Enter a Nigerian mobile number, such as 0803 123 4567.' });
+        return;
+      }
+      if (values.email.trim() && !validEmail(values.email.trim())) {
+        setStatus({ type: 'error', message: 'Enter a valid email address or leave it blank.' });
         return;
       }
       if (values.password.length < 8) {
         setStatus({ type: 'error', message: 'Choose a password with at least 8 characters.' });
         return;
       }
-      if (values.password !== values.confirmPassword) {
-        setStatus({ type: 'error', message: 'The passwords do not match. Please re-enter them.' });
-        return;
-      }
       if (!values.acceptTerms) {
         setStatus({ type: 'error', message: 'Please accept the Terms and Conditions and Privacy Policy to create an account.' });
         return;
       }
+    }
+
+    if (mode === 'login') {
+      const identifier = values.loginIdentifier.trim();
+      if (!identifier) {
+        setStatus({ type: 'error', message: 'Enter your phone number or account email.' });
+        return;
+      }
+      if (identifier.includes('@') ? !validEmail(identifier) : !isValidNigerianPhone(identifier)) {
+        setStatus({
+          type: 'error',
+          message: identifier.includes('@')
+            ? 'Enter a valid email address.'
+            : 'Phone number looks incomplete. Enter a Nigerian mobile number, such as 0803 123 4567.'
+        });
+        return;
+      }
+      if (!values.password) {
+        setStatus({ type: 'error', message: 'Enter your password.' });
+        return;
+      }
+    }
+
+    if (mode === 'forgot' && !validEmail(values.email.trim())) {
+      setStatus({ type: 'error', message: 'Enter a valid email address.' });
+      return;
     }
 
     if (mode === 'reset') {
@@ -297,16 +305,17 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
               ? requestedNextPath
               : '/shop';
         const { data, error } = await supabase.auth.signUp({
-          email: values.email.trim(),
+          phone: normalizeNigerianPhone(values.phone),
           password: values.password,
           options: {
             data: {
               full_name: values.fullName.trim(),
               phone: normalizeNigerianPhone(values.phone),
+              contact_email: values.email.trim(),
+              terms_accepted: true,
               account_type: values.accountType,
               requested_role: values.accountType
-            },
-            emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`
+            }
           }
         });
         if (error) throw error;
@@ -315,7 +324,7 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
         if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           setStatus({
             type: 'error',
-            message: 'An account with this email already exists. Please sign in instead.'
+            message: 'We could not create an account with those details. If you already have an account, sign in or use password recovery.'
           });
           return;
         }
@@ -348,14 +357,15 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
         setStatus({
           type: 'success',
           message: values.accountType === 'customer'
-            ? 'Account created. Confirm your email address to enter the shop.'
-            : 'Account created successfully. Check your email to confirm your address, then sign in to finish setting up your account.'
+            ? 'Account created. Check your phone for a verification code if confirmation is enabled, then sign in with your phone number.'
+            : 'Account created. Check your phone for a verification code if confirmation is enabled, then sign in with your phone number to set up your store.'
         });
       } else if (mode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: values.email.trim(),
-          password: values.password
-        });
+        const identifier = values.loginIdentifier.trim();
+        const credentials = identifier.includes('@')
+          ? { email: identifier, password: values.password }
+          : { phone: normalizeNigerianPhone(identifier), password: values.password };
+        const { error } = await supabase.auth.signInWithPassword(credentials);
         if (error) throw error;
         const nextPath = safeNextPath();
         const destination = nextPath || await resolvePostAuthDestination(supabase, requestedNextPath);
@@ -397,9 +407,11 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
         <h1 id="hb-auth-title">{registrationComplete ? 'Account created' : copy.title}</h1>
         <p className="hb-auth-description">
           {registrationComplete
-            ? 'Your Harvest Basket account is ready. Check your email if confirmation is required, then sign in to continue.'
+            ? 'Your Harvest Basket account has been created. Check your phone for a verification code if confirmation is enabled.'
             : mode === 'register' && customerFlow
-              ? 'Create your customer account to enter the Harvest Basket shop.'
+              ? 'Create an account with your phone number to continue. You can choose whether to buy or sell.'
+              : mode === 'register'
+                ? 'Create an account with your phone number, then choose whether to buy or sell.'
               : copy.description}
         </p>
 
@@ -471,7 +483,7 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
                     />
                     <small>Nigerian mobile number. You can use 080… or +234 80….</small>
                   </label>
-                  {!customerFlow ? <fieldset className="hb-account-type">
+                  <fieldset className="hb-account-type">
                     <legend>How do you want to use Harvest Basket?</legend>
                     <div className="hb-account-type-grid">
                       <label className={`hb-account-type-card${values.accountType === 'customer' ? ' is-selected' : ''}`}>
@@ -484,7 +496,7 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
                         />
                         <span className="hb-account-type-icon"><Icon name="basket" /></span>
                         <span>
-                          <strong>Buy food</strong>
+                          <strong>I want to buy</strong>
                           <small>Shop foodstuffs and track your orders.</small>
                         </span>
                       </label>
@@ -498,27 +510,44 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
                         />
                         <span className="hb-account-type-icon"><Icon name="building" /></span>
                         <span>
-                          <strong>Sell food</strong>
+                          <strong>I want to sell</strong>
                           <small>List products and manage a store.</small>
                         </span>
                       </label>
                     </div>
-                  </fieldset> : null}
+                  </fieldset>
                 </>
               ) : null}
 
-              {mode !== 'reset' ? (
+              {mode === 'login' ? (
                 <label>
-                  Email address
+                  Phone number or email
+                  <input
+                    autoComplete="username"
+                    name="loginIdentifier"
+                    type="text"
+                    required
+                    value={values.loginIdentifier}
+                    onChange={update}
+                    placeholder="0803 123 4567 or existing account email"
+                  />
+                  <small>Use your phone for new accounts. Existing accounts can continue using email.</small>
+                </label>
+              ) : null}
+
+              {mode === 'register' || mode === 'forgot' ? (
+                <label>
+                  Email address{mode === 'register' ? ' (optional)' : ''}
                   <input
                     autoComplete="email"
                     name="email"
                     type="email"
                     maxLength={254}
-                    required
+                    required={mode === 'forgot'}
                     value={values.email}
                     onChange={update}
                   />
+                  {mode === 'register' ? <small>Your phone number is your sign-in ID. Email is for contact only.</small> : null}
                 </label>
               ) : null}
 
@@ -535,7 +564,7 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
                 />
               ) : null}
 
-              {mode === 'register' || mode === 'reset' ? (
+              {mode === 'reset' ? (
                 <>
                   <PasswordField
                     label="Confirm password"
@@ -546,7 +575,6 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
                     show={showConfirm}
                     onToggle={() => setShowConfirm((current) => !current)}
                   />
-                  <StrengthMeter password={values.password} />
                 </>
               ) : null}
 
@@ -568,14 +596,14 @@ export default function AuthForm({ mode, nextPath: requestedNextPath = '', custo
 
               {mode === 'forgot' ? (
                 <p className="hb-auth-hint">
-                  <Icon name="info" /> Password reset emails require the email provider to be configured in Supabase.
-                  If no email arrives, contact support for help.
+                  <Icon name="info" /> Email reset links are available for email-based accounts. Phone-account recovery is not available yet.
+                  Email delivery must also be configured in Supabase.
                 </p>
               ) : null}
 
               {mode === 'login' ? (
                 <p className="hb-auth-hint">
-                  <Icon name="info" /> New accounts must confirm their email address before signing in.
+                  <Icon name="info" /> Phone or email confirmation may be required based on your account and the Supabase settings.
                 </p>
               ) : null}
 

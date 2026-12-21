@@ -5,7 +5,13 @@ import { Icon } from '../Icons';
 import Products from './Products';
 import CartDrawer from './CartDrawer';
 import { readCart, saveCart, subscribeToCart } from '../../lib/cart-store';
-import { cartCount, productMatches, sellersForLocation } from '../../lib/marketplace';
+import {
+  cartCount,
+  categoriesWithListings,
+  getListingLocationOptions,
+  productMatches,
+  sellersForLocation
+} from '../../lib/marketplace';
 import { locationToState } from '../../data/catalog';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 
@@ -40,7 +46,11 @@ function normalizeCartItems(items, products) {
 export default function ShopClient({ catalog, initialQuery = '', initialCategory = '' }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const products = catalog?.products || [];
-  const categories = catalog?.categories || [];
+  const categories = useMemo(
+    () => categoriesWithListings(catalog?.categories || [], products),
+    [catalog?.categories, products]
+  );
+  const locationOptions = useMemo(() => getListingLocationOptions(products), [products]);
   const [query, setQuery] = useState(initialQuery);
   const [activeFilter, setActiveFilter] = useState(null);
   const [stateValue, setStateValue] = useState('all');
@@ -173,6 +183,7 @@ export default function ShopClient({ catalog, initialQuery = '', initialCategory
         query={query}
         setQuery={setQuery}
         categories={categories}
+        locationOptions={locationOptions}
         categoryId={activeFilter?.id || null}
         activeFilter={activeFilter}
         onCategory={handleCategory}

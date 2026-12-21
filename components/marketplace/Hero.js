@@ -2,9 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useMemo } from 'react';
 import { Icon } from '../Icons';
-import { stateCityOptions } from '../../data/catalog';
+import { citiesForListingState } from '../../lib/marketplace';
 
 export default function Hero({
   query,
@@ -18,12 +17,11 @@ export default function Hero({
   productCount,
   categoryCount,
   sellerCount,
+  marketCount,
+  locationOptions,
   source
 }) {
-  const cities = useMemo(() => {
-    const group = stateCityOptions.find((entry) => entry.state === stateValue);
-    return group ? group.cities : [];
-  }, [stateValue]);
+  const cities = citiesForListingState(locationOptions, stateValue);
 
   const submit = (event) => {
     event.preventDefault();
@@ -39,7 +37,7 @@ export default function Hero({
           <span className="hb-eyebrow"><Icon name="leaf" /> Fresh Food. Better Prices. A Healthier You.</span>
           <h1>Your Everyday Food Shopping, <span>Made Easier.</span></h1>
           <p className="hb-hero-lead">
-            Discover quality foodstuffs, compare prices from sellers around Nigeria,
+            Browse food listings, compare prices from local sellers,
             and shop conveniently from one marketplace.
           </p>
 
@@ -59,7 +57,7 @@ export default function Hero({
               <label className="sr-only" htmlFor="hero-state">State</label>
               <select id="hero-state" value={stateValue} onChange={(event) => onState(event.target.value)}>
                 <option value="all">All states</option>
-                {stateCityOptions.map((group) => (
+                {locationOptions.states.map((group) => (
                   <option key={group.state} value={group.state}>{group.state}</option>
                 ))}
               </select>
@@ -97,8 +95,8 @@ export default function Hero({
           <p className="hb-hero-note">
             <Icon name="info" />
             {source === 'supabase'
-              ? 'Catalogue loaded from Supabase. Prices are set by sellers — confirm details before ordering.'
-              : 'Demo catalogue: these prices are illustrative, not live market quotes.'}
+              ? 'Prices are set by sellers and can change. Confirm price and availability before ordering.'
+              : 'Example prices are illustrative only and are not live market quotes.'}
           </p>
         </div>
 
@@ -112,7 +110,7 @@ export default function Hero({
               sizes="(max-width: 900px) 100vw, 560px"
             />
             <span className="hb-hero-media-shade" aria-hidden="true" />
-            <span className="hb-hero-media-badge"><Icon name="leaf" /> Sourced across Nigeria</span>
+            <span className="hb-hero-media-badge"><Icon name="leaf" /> Food listings from local sellers</span>
             <div className="hb-hero-media-copy">
               <span>Fresh Food.</span>
               <span>Better Prices.</span>
@@ -126,7 +124,7 @@ export default function Hero({
           </div>
           <div className="hb-hero-float hb-hero-float-two">
             <span className="hb-float-icon"><Icon name="truck" /></span>
-            <span><small>Market coverage</small><strong>Across Nigeria</strong></span>
+            <span><small>Listed markets</small><strong>{marketCount} location{marketCount === 1 ? '' : 's'}</strong></span>
           </div>
         </div>
       </div>

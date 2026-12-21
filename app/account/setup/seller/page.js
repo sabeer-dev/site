@@ -23,7 +23,7 @@ export default async function SellerSetupPage() {
     <SellerSetupForm
       initialFullName={metadata.full_name || ''}
       initialPhone={metadata.phone || ''}
-      initialEmail={user.email || ''}
+      initialEmail={metadata.contact_email || user.email || ''}
     />
   );
 }

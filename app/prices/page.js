@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Food Prices',
-  description: 'Compare foodstuff prices from listed sellers across Nigeria — rice, beans, garri, oils, produce and more.'
+  description: 'Compare listed seller prices for rice, beans, garri, oils, produce and more.'
 };
 
 export default async function PricesPage({ searchParams }) {

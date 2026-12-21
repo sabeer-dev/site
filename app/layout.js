@@ -15,11 +15,11 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: {
-    default: 'Harvest Basket — Buy Quality Foodstuffs at the Best Prices',
+    default: 'Harvest Basket — Compare Food Prices and Shop',
     template: '%s | Harvest Basket'
   },
   description:
-    'Discover fresh, affordable and quality foodstuffs from trusted sellers across Nigeria. Shop rice, beans, garri, yam, palm oil and more.',
+    'Browse food listings, compare seller prices and submit order requests. Confirm price, availability and delivery with the seller before paying.',
   keywords: [
     'Nigerian foodstuffs',
     'food marketplace Nigeria',
@@ -32,14 +32,14 @@ export const metadata = {
   openGraph: {
     type: 'website',
     siteName: 'Harvest Basket',
-    title: 'Harvest Basket — Buy Quality Foodstuffs at the Best Prices',
-    description: 'Fresh, affordable foodstuffs from sellers across Nigeria.',
+    title: 'Harvest Basket — Compare Food Prices and Shop',
+    description: 'Browse food listings, compare seller prices and submit order requests.',
     locale: 'en_NG'
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Harvest Basket — Buy Quality Foodstuffs at the Best Prices',
-    description: 'Fresh, affordable foodstuffs from sellers across Nigeria.'
+    title: 'Harvest Basket — Compare Food Prices and Shop',
+    description: 'Browse food listings, compare seller prices and submit order requests.'
   },
   robots: { index: true, follow: true }
 };

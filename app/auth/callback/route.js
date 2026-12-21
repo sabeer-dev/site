@@ -12,6 +12,7 @@ export async function GET(request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const requestedNext = safeNextPath(requestUrl.searchParams.get('next'));
+  const signupConsent = requestUrl.searchParams.get('signup_consent') === 'accepted';
   const oauthError = requestUrl.searchParams.get('error_description') || requestUrl.searchParams.get('error');
 
   if (oauthError) {
@@ -26,6 +27,17 @@ export async function GET(request) {
     if (supabase) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
+        if (signupConsent) {
+          const { error: consentError } = await supabase.rpc('record_account_terms_consent');
+          if (consentError) {
+            console.error('[Harvest Basket] Account terms consent could not be recorded.', consentError.code);
+            return NextResponse.json(
+              { error: 'Your account was not completed because the consent record could not be saved. Please contact support.' },
+              { status: 503 }
+            );
+          }
+        }
+
         if (requestedNext === '/account/reset-password') {
           return NextResponse.redirect(new URL('/account/reset-password', request.url));
         }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Icon } from '../Icons';
+import { getPublicContactChannels } from '../../lib/public-contact';
 
 const faqs = [
   {
@@ -30,11 +31,13 @@ const faqs = [
   {
     question: 'How do I get help with an order or my account?',
     answer:
-      'Use the contact support page to send a message to the Harvest Basket team. Include your order number if your question is about an order. Support contact details appear there once they have been configured by an administrator.'
+      'Use the contact support page to send a message to the Harvest Basket team. Include your order number if your question is about an order.'
   }
 ];
 
-export default function Faq() {
+export default function Faq({ settings }) {
+  const contactChannels = getPublicContactChannels(settings);
+
   return (
     <section className="hb-section hb-faq" id="faq">
       <div className="hb-container hb-faq-grid">
@@ -43,11 +46,31 @@ export default function Faq() {
           <h2>Frequently asked questions</h2>
           <p>
             Everything you need to know about shopping, delivery and selling on Harvest Basket.
-            Still need help? Our support team is one message away.
+            Still need help? Send a support message or use the contact details below.
           </p>
           <Link className="hb-link-btn" href="/contact">
             Contact support <Icon name="arrow-right" />
           </Link>
+          {contactChannels.length ? (
+            <ul className="hb-faq-contact-list" aria-label="Harvest Basket contact details">
+              {contactChannels.map((channel) => (
+                <li key={channel.label}>
+                  <Icon name={channel.icon} />
+                  <a
+                    href={channel.href}
+                    target={channel.href.startsWith('http') ? '_blank' : undefined}
+                    rel={channel.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  >
+                    {channel.label}: {channel.value}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hb-faq-contact-empty">
+              Direct phone, WhatsApp and email details are not published yet. Please use the support form.
+            </p>
+          )}
         </div>
         <div className="hb-faq-list" data-reveal>
           {faqs.map((item, index) => (

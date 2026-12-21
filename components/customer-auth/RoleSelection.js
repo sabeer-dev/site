@@ -8,7 +8,7 @@ const options = [
     icon: 'basket',
     eyebrow: 'Customer',
     title: 'I want to buy food products',
-    description: 'Shop fresh foodstuffs from trusted sellers and keep your orders in one place.',
+    description: 'Browse foodstuffs from listed sellers and keep your order requests in one place.',
     points: [
       'Browse food products.',
       'Compare prices.',

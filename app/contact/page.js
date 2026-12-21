@@ -2,6 +2,7 @@ import Link from 'next/link';
 import SupportForm from '../../components/SupportForm';
 import { Icon } from '../../components/Icons';
 import SiteChrome from '../../components/marketplace/SiteChrome';
+import { getPublicContactChannels } from '../../lib/public-contact';
 import { fetchSiteSettings } from '../../lib/site-settings';
 
 export const dynamic = 'force-dynamic';
@@ -13,9 +14,7 @@ export const metadata = {
 export default async function ContactPage() {
   const settings = await fetchSiteSettings();
   const details = [
-    { icon: 'mail', label: 'Email', value: settings.contact_email, href: settings.contact_email ? `mailto:${settings.contact_email}` : '' },
-    { icon: 'phone', label: 'Phone', value: settings.contact_phone, href: settings.contact_phone ? `tel:${settings.contact_phone.replace(/\s+/g, '')}` : '' },
-    { icon: 'headset', label: 'WhatsApp', value: settings.whatsapp_number ? 'Chat on WhatsApp' : '', href: settings.whatsapp_number ? `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}` : '' },
+    ...getPublicContactChannels(settings),
     { icon: 'map-pin', label: 'Address', value: settings.business_address, href: '' },
     { icon: 'clock', label: 'Support hours', value: settings.support_hours, href: '' }
   ].filter((item) => item.value);

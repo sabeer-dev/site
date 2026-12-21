@@ -36,5 +36,12 @@ export default async function RegisterPage({ searchParams }) {
   const customerFlow = nextPath === '/shop'
     || nextPath.startsWith('/shop?')
     || nextPath === '/checkout';
-  return <AuthForm mode="register" nextPath={nextPath} customerFlow={customerFlow} />;
+  return (
+    <AuthForm
+      mode="register"
+      nextPath={nextPath}
+      customerFlow={customerFlow}
+      initialAccountType={params.role === 'seller' ? 'seller' : 'customer'}
+    />
+  );
 }

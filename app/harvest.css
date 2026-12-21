@@ -4395,7 +4395,17 @@ body.hb-nav-open { overflow: hidden; }
   grid-template-columns: minmax(0, 1.55fr) minmax(0, .85fr);
   gap: 24px; align-items: start;
 }
-.hb-best-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.hb-best-grid {
+  display: flex;
+  gap: 18px; overflow-x: auto; overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory; scrollbar-width: thin;
+  padding: 2px 2px 12px;
+}
+.hb-best-grid:focus-visible { outline: 3px solid var(--hb-green); outline-offset: 3px; }
+.hb-best-grid > .hb-best-card {
+  flex: 0 0 calc((100% - 18px) / 2);
+  min-width: 0; scroll-snap-align: start;
+}
 .hb-best-card {
   display: flex; flex-direction: column; overflow: hidden;
   background: #fff; border: 1px solid var(--hb-line); border-radius: 20px;
@@ -4462,7 +4472,7 @@ body.hb-nav-open { overflow: hidden; }
   .hb-hero-location { border-left: 0; border-top: 1px solid #e7efe9; padding-top: 8px; }
   .hb-hero-location select { flex: 1; max-width: none; }
   .hb-hero-media { height: 340px; border-radius: 22px; }
-  .hb-best-grid { grid-template-columns: 1fr; }
+  .hb-best-grid > .hb-best-card { flex-basis: 86%; }
   .hb-best-side { grid-template-columns: 1fr; }
   .hb-why-panel, .hb-seller-mini { padding: 20px; }
 }

@@ -5,8 +5,13 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../Icons';
 import { formatDateTime, formatPrice } from '../../lib/format';
-import { bestSeller, getUnit, sellersForLocation } from '../../lib/marketplace';
-import { stateCityOptions } from '../../data/catalog';
+import {
+  bestSeller,
+  categoriesWithListings,
+  getListingLocationOptions,
+  getUnit,
+  sellersForLocation
+} from '../../lib/marketplace';
 
 const sortOptions = [
   { value: 'featured', label: 'Featured' },
@@ -21,6 +26,8 @@ function priceOf(product) {
 }
 
 export default function PricesExplorer({ products, categories, initialQuery = '', source }) {
+  const availableCategories = useMemo(() => categoriesWithListings(categories, products), [categories, products]);
+  const locationOptions = useMemo(() => getListingLocationOptions(products), [products]);
   const [query, setQuery] = useState(initialQuery || '');
   const [categoryId, setCategoryId] = useState('all');
   const [stateValue, setStateValue] = useState('all');
@@ -31,10 +38,7 @@ export default function PricesExplorer({ products, categories, initialQuery = ''
     setQuery(initialQuery || '');
   }, [initialQuery]);
 
-  const selectedState = stateCityOptions.find((group) => group.state === stateValue);
-  const cityOptions = selectedState
-    ? selectedState.cities
-    : stateCityOptions.flatMap((group) => group.cities);
+  const cityOptions = locationOptions.states.find((group) => group.state === stateValue)?.cities || locationOptions.cities;
 
   const sellerCount = useMemo(() => {
     const listed = new Set();
@@ -151,7 +155,7 @@ export default function PricesExplorer({ products, categories, initialQuery = ''
               >
                 All items
               </button>
-              {categories.map((category) => (
+              {availableCategories.map((category) => (
                 <button
                   className={`hb-chip${categoryId === category.id ? ' is-active' : ''}`}
                   type="button"
@@ -168,7 +172,7 @@ export default function PricesExplorer({ products, categories, initialQuery = ''
                 <span className="hb-sr-only">Filter by state</span>
                 <select value={stateValue} onChange={(event) => handleState(event.target.value)}>
                   <option value="all">All states</option>
-                  {stateCityOptions.map((group) => (
+                  {locationOptions.states.map((group) => (
                     <option key={group.state} value={group.state}>{group.state}</option>
                   ))}
                 </select>

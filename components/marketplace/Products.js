@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../Icons';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { bestSeller, getUnit } from '../../lib/marketplace';
-import { stateCityOptions } from '../../data/catalog';
+import { citiesForListingState } from '../../lib/marketplace';
 
 function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite, isPriceAlert, onTogglePriceAlert, isSampleCatalog }) {
   const [added, setAdded] = useState(false);
@@ -104,6 +104,7 @@ export default function Products({
   query,
   setQuery,
   categories,
+  locationOptions,
   categoryId,
   activeFilter,
   onCategory,
@@ -124,8 +125,7 @@ export default function Products({
   onSavedOnly,
   isSampleCatalog
 }) {
-  const selectedState = stateCityOptions.find((group) => group.state === stateValue);
-  const cityOptions = selectedState ? selectedState.cities : stateCityOptions.flatMap((group) => group.cities);
+  const cityOptions = citiesForListingState(locationOptions, stateValue);
   const hasFilters = Boolean(query.trim()) || Boolean(activeFilter) || stateValue !== 'all' || location !== 'all' || sort !== 'popular' || savedOnly;
 
   return (
@@ -134,9 +134,9 @@ export default function Products({
       <div className="hb-container">
         <div className="hb-section-head" data-reveal>
           <div>
-            <span className="hb-kicker"><Icon name="basket" /> Best selling products</span>
-            <h2>Popular food picks for your basket</h2>
-            <p>Featured catalogue listings — not a sales ranking. Compare real seller prices, sizes and locations before you order.</p>
+            <span className="hb-kicker"><Icon name="basket" /> Food marketplace</span>
+            <h2>Browse available products</h2>
+            <p>Compare seller prices, sizes and locations before you order.</p>
           </div>
           <span className="hb-result-pill" aria-live="polite">
             {matches.length} of {allCount} items
@@ -174,7 +174,7 @@ export default function Products({
               <span className="hb-sr-only">Filter by state</span>
               <select value={stateValue} onChange={(event) => onState(event.target.value)}>
                 <option value="all">All states</option>
-                {stateCityOptions.map((group) => <option key={group.state} value={group.state}>{group.state}</option>)}
+                {locationOptions.states.map((group) => <option key={group.state} value={group.state}>{group.state}</option>)}
               </select>
               <Icon name="chevron-down" />
             </label>
@@ -189,7 +189,7 @@ export default function Products({
             <label className="hb-select-field">
               <span className="hb-sr-only">Sort products</span>
               <select value={sort} onChange={(event) => onSort(event.target.value)}>
-                <option value="popular">Most popular</option>
+                <option value="popular">Catalogue order</option>
                 <option value="price-low">Price: low to high</option>
                 <option value="price-high">Price: high to low</option>
               </select>

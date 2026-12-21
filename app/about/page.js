@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'About Harvest Basket',
-  description: 'Learn how Harvest Basket helps customers discover foodstuffs from listed sellers across Nigeria.'
+  description: 'Learn how Harvest Basket helps customers discover foodstuffs from sellers in listed locations.'
 };
 
 const values = [

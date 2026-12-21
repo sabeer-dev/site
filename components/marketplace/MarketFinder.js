@@ -2,18 +2,16 @@
 
 import { useMemo } from 'react';
 import { Icon } from '../Icons';
-import { locationToState, stateCityOptions } from '../../data/catalog';
+import { citiesForListingState } from '../../lib/marketplace';
 
-export default function MarketFinder({ products, stateValue, location, onState, onLocation, onExplore }) {
-  const selectedState = stateCityOptions.find((group) => group.state === stateValue);
-  const cities = selectedState
-    ? selectedState.cities
-    : stateCityOptions.flatMap((group) => group.cities);
+export default function MarketFinder({ products, locationOptions, stateValue, location, onState, onLocation, onExplore }) {
+  const cities = citiesForListingState(locationOptions, stateValue);
   const markets = useMemo(() => {
     const found = new Map();
     products.forEach((product) => {
       (product.sellers || []).forEach((seller) => {
-        const sellerState = locationToState[seller.location];
+        if (Number(seller.price) <= 0) return;
+        const sellerState = locationOptions.states.find((group) => group.cities.includes(seller.location))?.state;
         if (stateValue !== 'all' && sellerState !== stateValue) return;
         if (location !== 'all' && seller.location !== location) return;
         const key = `${seller.shop}::${seller.location}`;
@@ -30,7 +28,7 @@ export default function MarketFinder({ products, stateValue, location, onState, 
       .map((market) => ({ ...market, productCount: market.productIds.size }))
       .sort((a, b) => b.productCount - a.productCount || a.shop.localeCompare(b.shop))
       .slice(0, 6);
-  }, [products, stateValue, location]);
+  }, [products, locationOptions, stateValue, location]);
 
   return (
     <section className="hb-section hb-market-finder" id="market-finder">
@@ -48,7 +46,7 @@ export default function MarketFinder({ products, stateValue, location, onState, 
               <span className="hb-sr-only">Choose a state</span>
               <select value={stateValue} onChange={(event) => onState(event.target.value)}>
                 <option value="all">All states</option>
-                {stateCityOptions.map((group) => <option key={group.state} value={group.state}>{group.state}</option>)}
+                {locationOptions.states.map((group) => <option key={group.state} value={group.state}>{group.state}</option>)}
               </select>
               <Icon name="chevron-down" />
             </label>
@@ -75,7 +73,8 @@ export default function MarketFinder({ products, stateValue, location, onState, 
                     className="hb-market-link"
                     type="button"
                     onClick={() => {
-                      if (stateValue === 'all') onState(locationToState[market.location] || 'all');
+                      const sellerState = locationOptions.states.find((group) => group.cities.includes(market.location))?.state;
+                      if (stateValue === 'all') onState(sellerState || 'all');
                       onLocation(market.location);
                       onExplore();
                     }}

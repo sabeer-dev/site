@@ -38,20 +38,24 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-5. Restart `npm run dev`. The footer will say “Catalogue loaded from Supabase”.
+5. Restart `npm run dev`. The storefront will display current seller listings; customers should confirm price and availability before ordering.
 
 The public tables have Row Level Security enabled with public `select` policies. Write access is only granted to allowlisted admin users (see below).
 
 If the environment variables are missing, invalid, or the fetch fails, the site automatically uses the bundled catalogue in `data/catalog.js`, so it never renders blank.
 
-### Optional storefront variables
+### Optional public contact details
 
 ```bash
-NEXT_PUBLIC_CONTACT_EMAIL=hello@harvestbasket.example
-NEXT_PUBLIC_WHATSAPP_NUMBER=2348012345678
+# Set only details you want shown publicly. Admin-configured site settings take precedence.
+NEXT_PUBLIC_CONTACT_EMAIL=
+NEXT_PUBLIC_CONTACT_PHONE=
+NEXT_PUBLIC_WHATSAPP_NUMBER=
+NEXT_PUBLIC_SUPPORT_HOURS=
+NEXT_PUBLIC_BUSINESS_ADDRESS=
 ```
 
-`NEXT_PUBLIC_CONTACT_EMAIL` changes the footer contact address. `NEXT_PUBLIC_WHATSAPP_NUMBER` enables the **Send on WhatsApp** button in the cart review; use digits only, starting with the country code.
+These details appear in the footer, contact page and homepage FAQ. Use an international number with country code for `NEXT_PUBLIC_WHATSAPP_NUMBER`. Do not add example or placeholder contact details.
 
 ## Admin login
 
@@ -69,19 +73,21 @@ Public visitors cannot write data: `admin.sql` adds RLS insert/update/delete pol
 
 ## Customer accounts
 
-Run `supabase/customer-auth.sql` in the same Supabase project after `schema.sql`, then run `supabase/account-roles.sql`. These migrations create the customer profile and secure account-role records linked to `auth.users`, and allow authenticated customers to read or update only their own profile. Customer registration uses Supabase Auth email/password; full name and phone are stored in the profile table. Email remains managed by Supabase Auth. These migrations do not change admin tables or policies.
+Run `supabase/customer-auth.sql` in the same Supabase project after `schema.sql`, then run `supabase/account-roles.sql`. These migrations create the customer profile and secure account-role records linked to `auth.users`, and allow authenticated customers to read or update only their own profile. The phone-first migration below adds the optional customer contact email and consent timestamp without replacing the existing role/profile tables or admin policies.
+
+Before enabling phone-first registration, back up the Supabase project and run `supabase/phone-first-registration.sql` after `customer-auth.sql` and `account-roles.sql`. New password accounts use a normalized Nigerian phone number as their Supabase Auth identifier; an optional email is saved as contact information, not as the sign-in ID. Existing email/password accounts remain supported. The migration stores consent timestamps and makes seller contact email optional without replacing existing profile or approval data.
 
 Customer pages:
 
-- `/register` — create an account with name, email, phone and password.
-- `/login` — sign in.
+- `/register` — create an account with name, phone and password; contact email is optional.
+- `/login` — sign in with phone for new accounts or email for existing accounts.
 - `/account/register` and `/account/login` — legacy aliases that redirect to the canonical auth pages while preserving query parameters.
 - `/account/forgot-password` and `/account/reset-password` — request and complete password resets.
 - `/account` — protected customer dashboard with account overview, profile, order history, delivery addresses, wishlist, password settings and sign out.
 - `/shop` — customer-only shopping page. Start Shopping sends visitors to login/registration and returns them to the shop after authentication.
 - `/checkout` — customer-only checkout; the customer profile and order history are protected by Supabase RLS.
 
-In Supabase **Authentication → URL Configuration**, add your deployed site URL and the callback URL `https://your-site-domain/auth/callback` to the allowed redirect URLs. Also add `http://localhost:3000/auth/callback` for local testing. Email confirmation and password recovery email delivery must be enabled/configured in Supabase for those flows.
+In Supabase **Authentication → URL Configuration**, add your deployed site URL and the callback URL `https://your-site-domain/auth/callback` to the allowed redirect URLs. Also add `http://localhost:3000/auth/callback` for local testing. Password recovery email delivery must be enabled/configured in Supabase for existing email accounts. Phone confirmation depends on the phone-auth settings and SMS provider configured in Supabase.
 
 ### Customer feedback and verified price history
 

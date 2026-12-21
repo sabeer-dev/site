@@ -3,7 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { fetchCatalog } from '../../lib/data-source';
-import { bestSeller, cartCount, productMatches, sellersForLocation } from '../../lib/marketplace';
+import {
+  bestSeller,
+  cartCount,
+  categoriesWithListings,
+  getListingLocationOptions,
+  productMatches,
+  sellersForLocation
+} from '../../lib/marketplace';
 import { locationToState } from '../../data/catalog';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { CART_STORAGE_KEY, saveCart } from '../../lib/cart-store';
@@ -55,7 +62,11 @@ export default function Landing({ initialCatalog, siteSettings }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [infoType, setInfoType] = useState(null);
   const products = catalog?.products || [];
-  const categories = catalog?.categories || [];
+  const categories = useMemo(
+    () => categoriesWithListings(catalog?.categories || [], products),
+    [catalog?.categories, products]
+  );
+  const locationOptions = useMemo(() => getListingLocationOptions(products), [products]);
 
   useEffect(() => {
     if (initialCatalog) return undefined;
@@ -481,6 +492,8 @@ export default function Landing({ initialCatalog, siteSettings }) {
           productCount={products.length}
           categoryCount={categories.length}
           sellerCount={sellerCount}
+          marketCount={locationOptions.cities.length}
+          locationOptions={locationOptions}
           source={catalog?.source}
         />
         <Categories products={products} activeCategoryId={activeFilter?.id} onCategory={handleCategory} />
@@ -495,6 +508,7 @@ export default function Landing({ initialCatalog, siteSettings }) {
           query={query}
           setQuery={setQuery}
           categories={categories}
+          locationOptions={locationOptions}
           categoryId={activeFilter?.id}
           activeFilter={activeFilter}
           onCategory={handleCategory}
@@ -517,6 +531,7 @@ export default function Landing({ initialCatalog, siteSettings }) {
         />
         <MarketFinder
           products={products}
+          locationOptions={locationOptions}
           stateValue={stateValue}
           location={location}
           onState={handleState}
@@ -526,11 +541,11 @@ export default function Landing({ initialCatalog, siteSettings }) {
         <RecentPrices products={products} />
         <FoodPriceTrends products={products} />
         <HowItWorks />
-        <Faq />
+        <Faq settings={siteSettings} />
         <Reviews />
         <Cta />
       </main>
-      <SiteFooter source={catalog?.source} settings={siteSettings} />
+      <SiteFooter settings={siteSettings} />
       <CartDrawer
         open={cartOpen}
         onClose={() => setCartOpen(false)}

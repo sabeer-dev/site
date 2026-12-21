@@ -56,6 +56,10 @@ export default function SellerSetupForm({ initialFullName = '', initialPhone = '
       setStatus({ type: 'error', message: 'Enter a valid Nigerian phone number, for example 0803 123 4567 or +234 803 123 4567.' });
       return;
     }
+    if (values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+      setStatus({ type: 'error', message: 'Enter a valid email address or leave it blank.' });
+      return;
+    }
     if (!values.state || values.city.trim().length < 2) {
       setStatus({ type: 'error', message: 'Select your state and enter your city.' });
       return;
@@ -127,8 +131,8 @@ export default function SellerSetupForm({ initialFullName = '', initialPhone = '
               <input autoComplete="tel" inputMode="tel" name="phone" type="tel" minLength={11} maxLength={20} required value={values.phone} onChange={update} placeholder="0803 123 4567" />
             </label>
             <label>
-              Email address
-              <input autoComplete="email" name="email" type="email" maxLength={254} required value={values.email} onChange={update} />
+              Email address (optional)
+              <input autoComplete="email" name="email" type="email" maxLength={254} value={values.email} onChange={update} />
             </label>
             <label>
               State

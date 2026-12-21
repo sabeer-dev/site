@@ -9,12 +9,12 @@ const features = [
   {
     icon: 'shield',
     title: 'Quality Foodstuffs',
-    text: 'Everyday staples and fresh produce from sellers listed across Nigeria.'
+    text: 'Browse everyday staples and fresh produce from listed food sellers.'
   },
   {
     icon: 'building',
-    title: 'Trusted Sellers',
-    text: 'See the shop, city and available offers before you add anything to your basket.'
+    title: 'Seller details',
+    text: 'Compare listed shop names, locations and offers before requesting an order.'
   },
   {
     icon: 'truck',
