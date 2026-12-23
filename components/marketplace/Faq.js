@@ -16,12 +16,22 @@ const faqs = [
   {
     question: 'Can I pay for my order online?',
     answer:
-      'Online payment is not enabled yet. Harvest Basket records your order request and the seller or support team will confirm availability, delivery and payment directly with you. No payment is taken by this website.'
+      'Yes. Payments are processed through Paystack (currently in test mode). After you place an order, each seller confirms availability, item price and delivery fee. You then see the item total, customer service fee, delivery fee and final total before paying through Paystack. An order is marked paid only after server-side verification and a signed Paystack webhook.'
+  },
+  {
+    question: 'What fees does Harvest Basket charge?',
+    answer:
+      'Customers pay a flat customer service fee (default ₦200) per order. Sellers pay a commission on their item subtotal (default 5%). Paystack gateway charges are also accounted for. Your seller receives their item total minus commission plus their confirmed delivery fee; customers never provide bank details.'
   },
   {
     question: 'How does delivery work?',
     answer:
-      'Delivery is arranged after your order is confirmed, because costs depend on your location and the seller. The checkout total covers the listed items only; any delivery fee is confirmed separately before fulfilment.'
+      'Each seller confirms availability and the delivery fee for their items before you pay. Delivery fees for orders with multiple sellers are added together and shown in your final Paystack total.'
+  },
+  {
+    question: 'What happens if an order is cancelled or refunded?',
+    answer:
+      'If a seller cannot fulfil an item, the order is cancelled before payment and you are not charged. If a paid order is cancelled by an administrator, a refund is processed through Paystack and the order is marked refunded only after the refund is confirmed.'
   },
   {
     question: 'How do I become a seller?',

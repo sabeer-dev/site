@@ -14,6 +14,7 @@ const TABS = [
   { id: 'orders', label: 'Orders', icon: 'cart' },
   { id: 'notifications', label: 'Notifications', icon: 'bell' },
   { id: 'store', label: 'Store profile', icon: 'building' },
+  { id: 'payments', label: 'Bank & payouts', icon: 'settings' },
   { id: 'settings', label: 'Settings', icon: 'settings' }
 ];
 
@@ -82,7 +83,21 @@ function emptyProduct(categories) {
 }
 
 function orderSellerSubtotal(order) {
+  if (order.quote?.items_subtotal != null) return Number(order.quote.items_subtotal);
   return (order.items || []).reduce((sum, item) => sum + (Number(item.line_total) || 0), 0);
+}
+
+function orderSellerCommission(order) {
+  const fromItems = (order.items || []).reduce((sum, item) => sum + (Number(item.seller_commission) || 0), 0);
+  if (fromItems) return fromItems;
+  return Number(order.quote?.commission || 0);
+}
+
+function orderSellerPayout(order) {
+  const fromItems = (order.items || []).reduce((sum, item) => sum + (Number(item.seller_payout) || 0), 0);
+  if (fromItems) return fromItems;
+  if (order.quote?.payout != null) return Number(order.quote.payout);
+  return Math.max(0, orderSellerSubtotal(order) - orderSellerCommission(order) + Number(order.quote?.delivery_fee || 0));
 }
 
 function NotificationList({ notifications, onMarkRead, onMarkAll }) {
@@ -145,6 +160,12 @@ export default function SellerDashboard({ email, profile }) {
   const [uploading, setUploading] = useState(false);
   const [itemSavingId, setItemSavingId] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
+  const [banks, setBanks] = useState([]);
+  const [bankAccount, setBankAccount] = useState({});
+  const [bankForm, setBankForm] = useState({ bank_code: '', account_number: '' });
+  const [bankSaving, setBankSaving] = useState(false);
+  const [quoteDelivery, setQuoteDelivery] = useState({});
+  const [quoteSavingId, setQuoteSavingId] = useState('');
   const [storeForm, setStoreForm] = useState({
     businessName: profile?.business_name || '',
     sellerFullName: profile?.seller_full_name || '',
@@ -178,6 +199,17 @@ export default function SellerDashboard({ email, profile }) {
     if (userResult.data?.user) setUserId(userResult.data.user.id);
     if (Array.isArray(categoryResult.data)) setCategories(categoryResult.data);
     if (Array.isArray(notificationResult.data)) setNotifications(notificationResult.data);
+
+    Promise.all([
+      fetch('/api/payments/banks', { cache: 'no-store' }).then((res) => res.json()).catch(() => ({})),
+      fetch('/api/seller/bank', { cache: 'no-store' }).then((res) => res.json()).catch(() => ({}))
+    ]).then(([bankList, account]) => {
+      if (Array.isArray(bankList.banks)) setBanks(bankList.banks);
+      if (account.bank && Object.keys(account.bank).length) {
+        setBankAccount(account.bank);
+        setBankForm({ bank_code: account.bank.bank_code || '', account_number: account.bank.account_number || '' });
+      }
+    }).catch(() => {});
 
     const upgradeError = [listingResult.error, orderResult.error].find(isMissingUpgrade);
     if (upgradeError) {
@@ -452,6 +484,68 @@ export default function SellerDashboard({ email, profile }) {
       setNotice({ type: 'error', message: error?.message || 'The order item could not be updated.' });
     } finally {
       setItemSavingId('');
+    }
+  };
+
+  const saveBankAccount = async (event) => {
+    event.preventDefault();
+    if (bankSaving) return;
+    setBankSaving(true);
+    setNotice({ type: '', message: '' });
+    try {
+      const response = await fetch('/api/seller/bank', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bankForm)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not save bank details.');
+      setBankAccount(data.bank || {});
+      setNotice({ type: 'success', message: 'Bank account verified with Paystack and payout subaccount ready.' });
+    } catch (error) {
+      setNotice({ type: 'error', message: error.message || 'Bank verification failed.' });
+    } finally {
+      setBankSaving(false);
+    }
+  };
+
+  const confirmOrderQuote = async (order, accept) => {
+    if (!supabase || quoteSavingId === order.id) return;
+    setQuoteSavingId(order.id);
+    setNotice({ type: '', message: '' });
+    try {
+      if (!accept) {
+        const reason = window.prompt('Why can’t you fulfil this order?', 'Items or delivery unavailable');
+        if (reason === null) return;
+        const { error } = await supabase.rpc('decline_seller_order_quote', {
+          p_order_id: order.id,
+          p_note: reason
+        });
+        if (error) throw error;
+        setNotice({ type: 'success', message: 'Order declined and cancelled.' });
+      } else {
+        const deliveryInput = Number(quoteDelivery[order.id] ?? order.quote?.delivery_fee ?? 0);
+        if (!Number.isFinite(deliveryInput) || deliveryInput < 0) {
+          throw new Error('Enter a valid delivery fee.');
+        }
+        const { data, error } = await supabase.rpc('confirm_seller_order_quote', {
+          p_order_id: order.id,
+          p_delivery_fee: deliveryInput,
+          p_note: ''
+        });
+        if (error) throw error;
+        setNotice({
+          type: 'success',
+          message: data?.ready_to_pay
+            ? 'Quote confirmed. The customer can now pay through Paystack.'
+            : 'Your quote is confirmed. Waiting for other sellers.'
+        });
+      }
+      await loadData();
+    } catch (error) {
+      setNotice({ type: 'error', message: error.message || 'Could not update the order quote.' });
+    } finally {
+      setQuoteSavingId('');
     }
   };
 
@@ -842,9 +936,54 @@ export default function SellerDashboard({ email, profile }) {
                           ))}
                         </div>
 
+                        {(order.payment_status || '').match(/^(unpaid|awaiting_seller|ready_to_pay)$/) && !['cancelled', 'fulfilled'].includes(order.status) ? (
+                          <div className="hb-seller-quote-form">
+                            <span className="hb-dashboard-overline">
+                              Confirm availability, price & delivery before customer pays
+                            </span>
+                            <div className="hb-seller-quote-actions">
+                              <label>
+                                Delivery fee (₦)
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="1000000"
+                                  step="1"
+                                  value={quoteDelivery[order.id] ?? order.quote?.delivery_fee ?? 0}
+                                  onChange={(event) => setQuoteDelivery((current) => ({ ...current, [order.id]: event.target.value }))}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                className="hb-btn hb-btn-primary"
+                                disabled={quoteSavingId === order.id || status === 'suspended'}
+                                onClick={() => confirmOrderQuote(order, true)}
+                              >
+                                {order.quote?.status === 'confirmed' ? 'Update quote' : 'Confirm quote'}
+                              </button>
+                              <button
+                                type="button"
+                                className="hb-btn hb-btn-outline"
+                                disabled={quoteSavingId === order.id || status === 'suspended'}
+                                onClick={() => confirmOrderQuote(order, false)}
+                              >
+                                Decline
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+
                         <div className="hb-dashboard-order-total">
-                          <span>Your items subtotal</span>
+                          <span>Your item total</span>
                           <strong>{formatPrice(orderSellerSubtotal(order))}</strong>
+                          <span>Commission deducted</span>
+                          <strong>- {formatPrice(orderSellerCommission(order))}</strong>
+                          <span>Delivery charge (yours)</span>
+                          <strong>{formatPrice(order.quote?.delivery_fee || 0)}</strong>
+                          <span>Amount to receive</span>
+                          <strong>{formatPrice(orderSellerPayout(order))}</strong>
+                          <span>Payment</span>
+                          <strong>{order.payment_status === 'paid' ? 'Paid via Paystack' : order.payment_status === 'refunded' ? 'Refunded' : 'Awaiting payment'}</strong>
                         </div>
                       </article>
                     ))}
@@ -932,6 +1071,59 @@ export default function SellerDashboard({ email, profile }) {
                       {profileSaving ? 'Saving…' : 'Save store profile'}
                     </button>
                   </div>
+                </form>
+              </section>
+            </div>
+          ) : null}
+
+          {tab === 'payments' ? (
+            <div className="hb-dashboard-section">
+              <section className="hb-dashboard-panel hb-dashboard-form-panel">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline"><Icon name="lock" /> Paystack payouts</span>
+                    <h2>Your settlement bank account</h2>
+                    <p>Customers never see these details. We verify your account name with Paystack and create your split-payment subaccount.</p>
+                  </div>
+                </div>
+
+                {bankAccount.paystack_subaccount_code ? (
+                  <div className="hb-seller-bank-summary">
+                    <span><Icon name="check" /> Verified: <strong>{bankAccount.account_name}</strong> · {bankAccount.bank_name} · {bankAccount.account_number}</span>
+                    <small>Paystack subaccount: {bankAccount.paystack_subaccount_code}</small>
+                  </div>
+                ) : null}
+
+                <form className="hb-dashboard-form" onSubmit={saveBankAccount}>
+                  <label>
+                    Bank
+                    <select
+                      required
+                      value={bankForm.bank_code}
+                      onChange={(event) => setBankForm((current) => ({ ...current, bank_code: event.target.value }))}
+                    >
+                      <option value="">Select your bank</option>
+                      {banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    10-digit account number
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]{10}"
+                      maxLength={10}
+                      required
+                      value={bankForm.account_number}
+                      onChange={(event) => setBankForm((current) => ({ ...current, account_number: event.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                    />
+                  </label>
+                  <button className="hb-btn hb-btn-primary" type="submit" disabled={bankSaving}>
+                    {bankSaving ? 'Verifying with Paystack…' : 'Verify account & save payout details'}
+                  </button>
+                  <p className="hb-dashboard-muted">
+                    Only you can edit your bank details. Changes are recorded in the platform audit log.
+                  </p>
                 </form>
               </section>
             </div>

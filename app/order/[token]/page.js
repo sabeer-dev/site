@@ -1,10 +1,10 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { formatPrice, formatDateTime } from '../../../lib/format';
 import { requireCustomerAccess } from '../../../lib/customer-access';
 import { Icon } from '../../../components/Icons';
 import StoreHeader from '../../../components/StoreHeader';
+import OrderPaymentClient from '../../../components/marketplace/OrderPaymentClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ export const metadata = {
   referrer: 'no-referrer'
 };
 
-export default async function OrderConfirmationPage({ params }) {
+export default async function OrderConfirmationPage({ params, searchParams }) {
   const { token } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) {
     notFound();
@@ -32,12 +32,25 @@ export default async function OrderConfirmationPage({ params }) {
         <section className="hb-order-message">
           <h1>We could not load your order details</h1>
           <p>Please retry this private confirmation link. If the issue continues, contact the site owner with your order number.</p>
-          <Link className="hb-btn hb-btn-primary" href="/">Return to Harvest Basket</Link>
+          <a className="hb-btn hb-btn-primary" href="/">Return to Harvest Basket</a>
         </section>
       </main>
     );
   }
   if (!order) notFound();
+
+  const query = (await searchParams) || {};
+  const justReturned = query.payment === 'return';
+  const paymentStatus = order.payment_status || 'unpaid';
+  const statusText = paymentStatus === 'paid'
+    ? 'Paid'
+    : paymentStatus === 'ready_to_pay'
+      ? 'Ready to pay'
+      : paymentStatus === 'refunded'
+        ? 'Refunded'
+        : paymentStatus === 'failed'
+          ? 'Cancelled'
+          : 'Pending seller confirmation';
 
   return (
     <>
@@ -45,13 +58,19 @@ export default async function OrderConfirmationPage({ params }) {
       <main className="hb-order-page">
         <div className="hb-order-container">
           <section className="hb-order-success">
-            <span className="hb-order-success-icon"><Icon name="check" /></span>
-            <span className="hb-kicker">Order submitted</span>
+            <span className="hb-order-success-icon"><Icon name={paymentStatus === 'paid' ? 'check' : 'cart'} /></span>
+            <span className="hb-kicker">{paymentStatus === 'paid' ? 'Payment confirmed' : 'Order submitted'}</span>
             <h1>Thank you, {order.customer_name}</h1>
-            <p>Your order request is pending seller confirmation. No payment has been collected.</p>
+            <p>
+              {paymentStatus === 'paid'
+                ? 'Your payment has been verified and your sellers have been notified.'
+                : 'Sellers will confirm availability, price and delivery fee before your Paystack payment opens.'}
+            </p>
             <strong className="hb-order-number">Order {order.order_number}</strong>
-            <span className="hb-order-status">Pending</span>
+            <span className="hb-order-status">{statusText}</span>
           </section>
+
+          <OrderPaymentClient order={order} justReturned={justReturned} />
 
           <section className="hb-order-card" aria-labelledby="hb-order-items-title">
             <div className="hb-order-card-heading">
@@ -75,12 +94,6 @@ export default async function OrderConfirmationPage({ params }) {
                 </article>
               ))}
             </div>
-            <div className="hb-order-totals">
-              <span>Items subtotal</span><strong>{formatPrice(order.items_subtotal)}</strong>
-              <span>Delivery fee</span><strong>{order.delivery_fee == null ? 'To be confirmed' : formatPrice(order.delivery_fee)}</strong>
-              <span className="hb-order-total-label">Order total (items only)</span>
-              <strong className="hb-order-total-value">{formatPrice(order.total_amount)}</strong>
-            </div>
           </section>
 
           <section className="hb-order-card hb-order-delivery" aria-labelledby="hb-order-delivery-title">
@@ -90,8 +103,6 @@ export default async function OrderConfirmationPage({ params }) {
             <p>{order.delivery_address}</p>
             <p className="hb-order-delivery-note">A seller will confirm availability and delivery charges before fulfilment.</p>
           </section>
-
-          <Link className="hb-btn hb-btn-primary" href="/">Continue shopping</Link>
         </div>
       </main>
     </>

@@ -643,6 +643,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
               </p>
             </div>
             <div className="admin-topbar-actions">
+              <a className="btn btn-secondary btn-sm" href="/admin/payments">Payments &amp; earnings <Icon name="arrow-right" /></a>
               <a className="btn btn-secondary btn-sm" href="/">View site <Icon name="arrow-right" /></a>
               <button className="btn btn-primary btn-sm" type="button" onClick={handleSignOut}>Sign out <Icon name="arrow-right" /></button>
             </div>

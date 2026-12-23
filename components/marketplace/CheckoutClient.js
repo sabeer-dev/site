@@ -46,7 +46,7 @@ function normalizeCartItem(item, products) {
   };
 }
 
-export default function CheckoutClient({ catalog }) {
+export default function CheckoutClient({ catalog, serviceFee = 200 }) {
   const router = useRouter();
   const products = catalog?.products || [];
   const isSampleCatalog = catalog?.source !== 'supabase';
@@ -277,11 +277,14 @@ export default function CheckoutClient({ catalog }) {
               <div className="hb-checkout-total">
                 <span>Cart quantity</span><strong>{cartCount(items)} item{cartCount(items) === 1 ? '' : 's'}</strong>
                 <span>Items subtotal</span><strong>{formatPrice(subtotal)}</strong>
-                <span>Delivery fee</span><strong>To be confirmed</strong>
-                <span className="hb-checkout-total-label">Order total (items only)</span>
-                <strong className="hb-checkout-total-value">{formatPrice(subtotal)}</strong>
+                <span>Customer service fee</span><strong>{formatPrice(serviceFee)}</strong>
+                <span>Delivery fee</span><strong>Confirmed by sellers</strong>
+                <span className="hb-checkout-total-label">Estimated total (before delivery)</span>
+                <strong className="hb-checkout-total-value">{formatPrice(subtotal + serviceFee)}</strong>
               </div>
-              <p className="hb-checkout-delivery-note">Delivery fees are not configured in the catalogue and will be confirmed separately. No payment is collected on this site.</p>
+              <p className="hb-checkout-delivery-note">
+                Each seller confirms availability, price and delivery fee before you pay. Your final total is shown on the order page, and payment is processed securely through Paystack after server-side verification.
+              </p>
             </section>
 
             {!authReady ? (

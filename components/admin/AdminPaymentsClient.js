@@ -1,0 +1,323 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { formatDateTime, formatPrice } from '../../lib/format';
+import { Icon } from '../Icons';
+
+export default function AdminPaymentsClient() {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [earnings, setEarnings] = useState({ orders: [], totals: {}, audit: [] });
+  const [banks, setBanks] = useState([]);
+  const [settings, setSettings] = useState({
+    customer_service_fee: 200,
+    seller_commission_percent: 5,
+    company_bank_code: '',
+    company_account_number: '',
+    company_account_name: '',
+    paystack_subaccount_code: ''
+  });
+  const [saving, setSaving] = useState(false);
+  const [busyOrderId, setBusyOrderId] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [earningsResponse, banksResponse] = await Promise.all([
+        fetch('/api/admin/earnings', { cache: 'no-store' }),
+        fetch('/api/payments/banks', { cache: 'no-store' })
+      ]);
+      const earningsData = await earningsResponse.json();
+      const banksData = await banksResponse.json();
+      if (!earningsResponse.ok) throw new Error(earningsData.error || 'Could not load payment settings.');
+      setEarnings(earningsData);
+      setBanks(banksData.banks || []);
+    } catch (caught) {
+      setError(caught.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const response = await fetch('/api/admin/payment-settings', { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.settings) setSettings((current) => ({ ...current, ...data.settings }));
+      } catch {
+        // Settings default to 200 / 5% until loaded.
+      }
+    })();
+  }, []);
+
+  const updateSetting = (event) => {
+    const { name, value } = event.target;
+    setSettings((current) => ({ ...current, [name]: value }));
+  };
+
+  const saveSettings = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/payment-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_service_fee: Number(settings.customer_service_fee),
+          seller_commission_percent: Number(settings.seller_commission_percent),
+          company_bank_code: settings.company_bank_code,
+          company_account_number: settings.company_account_number,
+          company_account_name: settings.company_account_name,
+          paystack_subaccount_code: settings.paystack_subaccount_code
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not save payment settings.');
+      setNotice('Payment settings saved. Bank details were verified with Paystack and logged.');
+      await load();
+    } catch (caught) {
+      setError(caught.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const manageOrder = async (order, action) => {
+    setBusyOrderId(order.id);
+    setError('');
+    setNotice('');
+    try {
+      const reason = window.prompt(
+        action === 'refund' ? `Reason for refunding ${order.order_number}?` : `Reason for cancelling ${order.order_number}?`,
+        action === 'refund' ? 'Order refunded by administrator' : 'Order cancelled by administrator'
+      );
+      if (reason === null) return;
+      const response = await fetch('/api/payments/refund', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: order.id, action, reason })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not update this order.');
+      setNotice(action === 'refund' ? 'Refund requested and order marked refunded.' : 'Unpaid order cancelled.');
+      await load();
+    } catch (caught) {
+      setError(caught.message);
+    } finally {
+      setBusyOrderId('');
+    }
+  };
+
+  const totals = earnings.totals || {};
+
+  return (
+    <main className="hb-dashboard-shell">
+      <header className="hb-dashboard-topbar">
+        <div className="hb-dashboard-topbar-inner">
+          <Link className="hb-brand" href="/">
+            <span className="hb-brand-mark"><Icon name="basket" /></span>
+            <span className="hb-brand-text"><strong>Harvest<span>Basket</span></strong><small>Admin payments</small></span>
+          </Link>
+          <div className="hb-dashboard-topbar-links">
+            <Link href="/admin" className="hb-btn hb-btn-outline">Admin dashboard</Link>
+            <Link href="/" className="hb-btn hb-btn-ghost">View site</Link>
+          </div>
+        </div>
+      </header>
+
+      <div className="hb-dashboard-body">
+        <div className="hb-dashboard-main">
+          <div className="hb-dashboard-heading">
+            <div>
+              <span className="hb-dashboard-overline"><Icon name="shield" /> Admin only</span>
+              <h1>Payments & earnings</h1>
+              <p>Manage company settlement details, platform fees and Paystack split-payment earnings.</p>
+            </div>
+          </div>
+
+          {error ? <p className="hb-checkout-status is-error" role="alert">{error}</p> : null}
+          {notice ? <p className="hb-checkout-status is-notice" role="status">{notice}</p> : null}
+          {loading ? <p className="hb-dashboard-muted">Loading payment data…</p> : null}
+
+          {!loading ? (
+            <div className="hb-dashboard-section">
+              <section className="hb-dashboard-panel hb-dashboard-form-panel">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline">Company account</span>
+                    <h2>Payment settings</h2>
+                    <p>Only administrators can edit these values. Every change is recorded in the audit log.</p>
+                  </div>
+                </div>
+
+                <form className="hb-dashboard-form" onSubmit={saveSettings}>
+                  <div className="hb-seller-form-grid">
+                    <label>
+                      Customer service fee (₦)
+                      <input
+                        name="customer_service_fee"
+                        type="number"
+                        min="0"
+                        max="1000000"
+                        step="1"
+                        required
+                        value={settings.customer_service_fee}
+                        onChange={updateSetting}
+                      />
+                    </label>
+                    <label>
+                      Seller commission (%)
+                      <input
+                        name="seller_commission_percent"
+                        type="number"
+                        min="0"
+                        max="50"
+                        step="0.01"
+                        required
+                        value={settings.seller_commission_percent}
+                        onChange={updateSetting}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="hb-seller-form-grid">
+                    <label>
+                      Settlement bank
+                      <select name="company_bank_code" required value={settings.company_bank_code} onChange={updateSetting}>
+                        <option value="">Select bank</option>
+                        {banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}
+                      </select>
+                    </label>
+                    <label>
+                      Account number
+                      <input
+                        name="company_account_number"
+                        inputMode="numeric"
+                        pattern="[0-9]{10}"
+                        maxLength={10}
+                        required
+                        value={settings.company_account_number}
+                        onChange={updateSetting}
+                      />
+                    </label>
+                  </div>
+
+                  <label>
+                    Verified account name
+                    <input name="company_account_name" maxLength={160} required value={settings.company_account_name} onChange={updateSetting} />
+                  </label>
+                  <label>
+                    Paystack subaccount code (optional)
+                    <input name="paystack_subaccount_code" maxLength={80} value={settings.paystack_subaccount_code || ''} onChange={updateSetting} />
+                  </label>
+                  <button className="hb-btn hb-btn-primary" type="submit" disabled={saving}>
+                    {saving ? 'Verifying and saving…' : 'Verify & save payment settings'}
+                  </button>
+                </form>
+              </section>
+
+              <section className="hb-dashboard-panel">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline">Earnings</span>
+                    <h2>Fees, commissions & seller payouts</h2>
+                    <p>Gateway charges are reported by Paystack and included in settlement reporting.</p>
+                  </div>
+                </div>
+                <div className="hb-earning-grid">
+                  <div><span>Paid orders</span><strong>{totals.paid_orders || 0}</strong></div>
+                  <div><span>Gross sales</span><strong>{formatPrice(totals.gross_sales || 0)}</strong></div>
+                  <div><span>Customer service fees</span><strong>{formatPrice(totals.service_fees || 0)}</strong></div>
+                  <div><span>Seller commissions</span><strong>{formatPrice(totals.commissions || 0)}</strong></div>
+                  <div><span>Gateway charges</span><strong>{formatPrice(totals.gateway_fees || 0)}</strong></div>
+                  <div><span>Seller payouts</span><strong>{formatPrice(totals.seller_payouts || 0)}</strong></div>
+                </div>
+              </section>
+
+              <section className="hb-dashboard-panel">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline">Orders</span>
+                    <h2>Order settlement breakdown</h2>
+                  </div>
+                </div>
+                {(earnings.orders || []).length ? (
+                  <div className="hb-admin-payment-table-wrap">
+                    <table className="hb-admin-payment-table">
+                      <thead>
+                        <tr>
+                          <th>Order</th>
+                          <th>Payment</th>
+                          <th>Items</th>
+                          <th>Service fee</th>
+                          <th>Commission</th>
+                          <th>Delivery</th>
+                          <th>Gateway fee</th>
+                          <th>Seller payouts</th>
+                          <th>Total</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(earnings.orders || []).map((order) => (
+                          <tr key={order.id}>
+                            <td><strong>{order.order_number}</strong><small>{formatDateTime(order.created_at)}</small></td>
+                            <td><span className={`hb-order-status is-${order.payment_status}`}>{order.payment_status}</span></td>
+                            <td>{formatPrice(order.items_subtotal)}</td>
+                            <td>{formatPrice(order.service_fee)}</td>
+                            <td>{formatPrice(order.commission_total)}</td>
+                            <td>{formatPrice(order.delivery_fee || 0)}</td>
+                            <td>{formatPrice(order.gateway_fee || 0)}</td>
+                            <td>{formatPrice(order.seller_payout_total)}</td>
+                            <td><strong>{formatPrice(order.total_amount)}</strong></td>
+                            <td>
+                              {order.payment_status === 'paid' ? (
+                                <button type="button" className="hb-text-btn" disabled={busyOrderId === order.id} onClick={() => manageOrder(order, 'refund')}>Refund</button>
+                              ) : ['unpaid', 'awaiting_seller', 'ready_to_pay'].includes(order.payment_status) ? (
+                                <button type="button" className="hb-text-btn" disabled={busyOrderId === order.id} onClick={() => manageOrder(order, 'cancel')}>Cancel</button>
+                              ) : null}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="hb-dashboard-muted">No orders yet.</p>
+                )}
+              </section>
+
+              <section className="hb-dashboard-panel">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline">Audit log</span>
+                    <h2>Bank detail & fee changes</h2>
+                  </div>
+                </div>
+                {(earnings.audit || []).length ? (
+                  <ul className="hb-payment-audit">
+                    {(earnings.audit || []).map((entry) => (
+                      <li key={entry.id}>
+                        <strong>{entry.actor_email || 'System'}</strong> · {entry.scope} · {entry.action}
+                        <small>{formatDateTime(entry.created_at)}</small>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="hb-dashboard-muted">No bank detail changes recorded yet.</p>}
+              </section>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </main>
+  );
+}
