@@ -30,9 +30,9 @@ export default async function LoginPage({ searchParams }) {
         requestedRole: user.user_metadata?.requested_role
       });
       const destination = context.role === 'customer'
-        ? '/shop'
+        ? (nextPath || '/customer/dashboard')
         : destinationForRole(context.role, context);
-      redirect(nextPath || destination);
+      redirect(destination);
     }
   }
 

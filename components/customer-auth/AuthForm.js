@@ -89,7 +89,8 @@ async function resolvePostAuthDestination(supabase, nextPath = '') {
   const context = await getAccountRoleContext(supabase, user.id, {
     requestedRole: user.user_metadata?.requested_role
   });
-  if (context.role === 'customer') return nextPath || '/shop';
+  if (context.roleError) return '/login?auth=error';
+  if (context.role === 'customer') return nextPath || '/customer/dashboard';
   return destinationForRole(context.role, context);
 }
 
@@ -299,11 +300,9 @@ export default function AuthForm({
       if (mode === 'register') {
         const next = values.accountType === 'seller'
           ? '/account/setup/seller'
-          : customerFlow && requestedNextPath === '/checkout'
+          : requestedNextPath === '/checkout'
             ? '/checkout'
-            : customerFlow && requestedNextPath.startsWith('/shop')
-              ? requestedNextPath
-              : '/shop';
+            : '/customer/dashboard';
         const { data, error } = await supabase.auth.signUp({
           phone: normalizeNigerianPhone(values.phone),
           password: values.password,
@@ -346,9 +345,9 @@ export default function AuthForm({
             type: 'success',
             message: values.accountType === 'seller'
               ? 'Your account is ready. Next, set up your seller store for review.'
-              : 'Your account is ready. Opening the shop…'
+              : 'Your account is ready. Opening your customer dashboard.'
           });
-          router.push(next);
+          router.replace(next);
           router.refresh();
           return;
         }
@@ -648,3 +647,4 @@ export default function AuthForm({
     </main>
   );
 }
+

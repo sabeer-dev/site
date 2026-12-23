@@ -131,17 +131,17 @@ export default function SiteHeader({
       setAuthMessage('Supabase is not configured, so you could not be signed out.');
       return;
     }
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      setAuthMessage('Could not sign out. Please try again.');
-      return;
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      // Clear local UI state even if the network request fails.
     }
     setUser(null);
     setAccountRole(null);
     setAuthReady(true);
     setAuthMessage('');
     closeMenu();
-    router.replace('/');
+    router.replace('/login');
     router.refresh();
   };
 
@@ -229,8 +229,8 @@ export default function SiteHeader({
 
           {authReady && !user ? (
             <>
-              <Link className="hb-login" href="/account/login" onClick={closeMenu}>Login</Link>
-              <Link className="hb-header-cta" href="/account/register" onClick={closeMenu}>Create Account</Link>
+              <Link className="hb-login" href="/login" onClick={closeMenu}>Login</Link>
+              <Link className="hb-header-cta" href="/register" onClick={closeMenu}>Register</Link>
             </>
           ) : null}
           {authReady && user ? (
@@ -299,8 +299,8 @@ export default function SiteHeader({
             <div className="hb-mobile-menu-actions">
               {!user ? (
                 <>
-                  <Link className="hb-mobile-login" href="/account/login" onClick={closeMenu}>Login</Link>
-                  <Link className="hb-mobile-cta" href="/account/register" onClick={closeMenu}>Create Account</Link>
+                  <Link className="hb-mobile-login" href="/login" onClick={closeMenu}>Login</Link>
+                  <Link className="hb-mobile-cta" href="/register" onClick={closeMenu}>Register</Link>
                 </>
               ) : (
                 <div className="hb-mobile-account-actions">
@@ -339,3 +339,4 @@ export default function SiteHeader({
     </header>
   );
 }
+

@@ -34,6 +34,7 @@ export const config = {
     '/account/:path*',
     '/auth/:path*',
     '/checkout/:path*',
+    '/customer/:path*',
     '/login',
     '/order/:path*',
     '/register',

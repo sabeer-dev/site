@@ -253,9 +253,12 @@ export default function SellerDashboard({ email, profile }) {
   const signOut = async () => {
     if (!supabase || signingOut) return;
     setSigningOut(true);
-    await supabase.auth.signOut();
-    router.push('/');
-    router.refresh();
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } finally {
+      router.replace('/login');
+      router.refresh();
+    }
   };
 
   const openNewProduct = () => {

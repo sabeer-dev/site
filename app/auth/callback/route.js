@@ -49,7 +49,9 @@ export async function GET(request) {
         const { data: { user } } = await supabase.auth.getUser();
         const isCustomerDestination = requestedNext === '/checkout'
           || requestedNext === '/shop'
-          || requestedNext.startsWith('/shop?');
+          || requestedNext.startsWith('/shop?')
+          || requestedNext === '/customer/dashboard'
+          || requestedNext === '/account';
         if (
           user
           && isCustomerDestination
@@ -75,8 +77,11 @@ export async function GET(request) {
         const context = await getAccountRoleContext(supabase, user?.id, {
           requestedRole: user?.user_metadata?.requested_role
         });
+        if (context.roleError) {
+          return NextResponse.redirect(new URL('/login?auth=error', request.url));
+        }
         const destination = context.role === 'customer'
-          ? requestedNext || '/shop'
+          ? requestedNext || '/customer/dashboard'
           : destinationForRole(context.role, context);
         return NextResponse.redirect(new URL(destination, request.url));
       }

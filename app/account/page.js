@@ -1,8 +1,7 @@
-import AccountPage from '../../components/customer-auth/AccountPage';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Customer dashboard', robots: { index: false, follow: false } };
 
 export default function CustomerAccountPage() {
-  return <AccountPage nextPath="/account" />;
+  redirect('/customer/dashboard');
 }

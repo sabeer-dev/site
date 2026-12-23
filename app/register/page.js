@@ -29,7 +29,7 @@ export default async function RegisterPage({ searchParams }) {
       const context = await getAccountRoleContext(supabase, user.id, {
         requestedRole: user.user_metadata?.requested_role
       });
-      redirect(nextPath || (context.role === 'customer' ? '/shop' : destinationForRole(context.role, context)));
+      redirect(context.role === 'customer' ? (nextPath || '/customer/dashboard') : destinationForRole(context.role, context));
     }
   }
 

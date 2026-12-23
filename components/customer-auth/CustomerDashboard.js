@@ -460,13 +460,12 @@ export default function CustomerDashboard({
     setSigningOut(true);
     setStatus({ type: '', message: '' });
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      router.replace('/');
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      // Clear local session state even if the network request fails.
+    } finally {
+      router.replace('/login');
       router.refresh();
-    } catch (error) {
-      showMessage('error', error.message || 'Could not sign out. Please try again.');
-      setSigningOut(false);
     }
   };
 
