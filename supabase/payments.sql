@@ -254,14 +254,19 @@ begin
       ), '{}'::jsonb),
       'audit', coalesce((
         select jsonb_agg(jsonb_build_object(
-          'id', a.id,
-          'actor_email', a.actor_email,
-          'scope', a.scope,
-          'action', a.action,
-          'new_value', a.new_value,
-          'created_at', a.created_at
-        ) order by a.created_at desc limit 50)
-        from public.payment_audit_log a
+          'id', recent.id,
+          'actor_email', recent.actor_email,
+          'scope', recent.scope,
+          'action', recent.action,
+          'new_value', recent.new_value,
+          'created_at', recent.created_at
+        ) order by recent.created_at desc)
+        from (
+          select a.id, a.actor_email, a.scope, a.action, a.new_value, a.created_at
+          from public.payment_audit_log a
+          order by a.created_at desc
+          limit 50
+        ) recent
       ), '[]'::jsonb)
     )
   );
