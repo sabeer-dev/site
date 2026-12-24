@@ -41,10 +41,9 @@ create trigger prevent_account_role_update
   before update on public.account_roles
   for each row execute function public.prevent_account_role_mutation();
 
+-- No delete trigger: deleting an auth user must be able to cascade to their role row.
+-- Clients still have no direct delete privilege on account_roles (RLS + grants).
 drop trigger if exists prevent_account_role_delete on public.account_roles;
-create trigger prevent_account_role_delete
-  before delete on public.account_roles
-  for each row execute function public.prevent_account_role_mutation();
 
 create table if not exists public.seller_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
