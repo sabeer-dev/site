@@ -6,7 +6,7 @@ const faqs = [
   {
     question: 'How do I place an order on Harvest Basket?',
     answer:
-      'Search for a food item or browse a category, choose a seller listing, add the item to your basket, then continue to checkout. Enter your delivery details and submit the order request. You will receive an order number and a private receipt link.'
+      'Browse items, compare seller prices and add to your basket without an account. At checkout, sign in or create an account with your email and Nigerian phone number, enter your delivery details and submit the order request. You will receive an order number and a private receipt link.'
   },
   {
     question: 'Are the prices on the site current?',
@@ -36,7 +36,7 @@ const faqs = [
   {
     question: 'How do I become a seller?',
     answer:
-      'Create an account and choose Seller, then complete your store profile with your shop name, location, phone number and the food categories you sell. New seller accounts are reviewed by the Harvest Basket team. Once approved, you can add products and manage orders from your seller dashboard.'
+      'Create an account with your email and Nigerian phone number and choose Seller, then complete your store profile with your shop name, location and the food categories you sell. New seller accounts are reviewed by the Harvest Basket team. Once approved, you can add products, verify your bank account and manage orders from your seller dashboard.'
   },
   {
     question: 'How do I get help with an order or my account?',
