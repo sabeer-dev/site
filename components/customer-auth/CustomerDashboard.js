@@ -10,6 +10,7 @@ import { bestSeller, cartSubtotal, getUnit } from '../../lib/marketplace';
 import { isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import ConversationInbox from '../marketplace/ConversationInbox';
+import OrderTracking from '../marketplace/OrderTracking';
 import { Icon } from '../Icons';
 
 const navigation = [
@@ -61,7 +62,7 @@ const PAYMENT_LABELS = {
 
 function OrderCard({ order }) {
   const status = String(order.status || 'pending').toLowerCase();
-  const statusLabel = status === 'fulfilled' ? 'Completed' : status.charAt(0).toUpperCase() + status.slice(1);
+  const statusLabel = status === 'fulfilled' || status === 'completed' ? 'Completed' : status.charAt(0).toUpperCase() + status.slice(1);
   const paymentStatus = String(order.payment_status || 'unpaid').toLowerCase();
   const items = order.order_items || [];
 
@@ -102,6 +103,18 @@ function OrderCard({ order }) {
             Open private receipt <Icon name="arrow-right" />
           </Link>
         ) : null}
+      </details>
+      <details className="hb-dashboard-order-details">
+        <summary>Track order &amp; refunds</summary>
+        <OrderTracking
+          orderId={order.id}
+          status={status}
+          paymentStatus={paymentStatus}
+          trackingNumber={order.tracking_number}
+          carrier={order.carrier}
+          refundRequestedAt={order.refund_requested_at}
+          refundReason={order.refund_reason}
+        />
       </details>
     </article>
   );
@@ -192,9 +205,9 @@ export default function CustomerDashboard({
   );
   const savedProducts = wishlist.map((id) => productById.get(id)).filter(Boolean);
   const orderDataAvailable = !dataErrors.orders;
-  const completedOrders = orders.filter((order) => order.status === 'fulfilled');
-  const pendingOrders = orders.filter((order) => ['pending', 'confirmed'].includes(order.status));
-  const historyOrders = orders.filter((order) => ['fulfilled', 'cancelled'].includes(order.status));
+  const completedOrders = orders.filter((order) => ['fulfilled', 'completed'].includes(order.status));
+  const pendingOrders = orders.filter((order) => ['pending', 'confirmed', 'processing', 'shipped', 'delivered'].includes(order.status));
+  const historyOrders = orders.filter((order) => ['fulfilled', 'completed', 'cancelled', 'rejected'].includes(order.status));
   const currentSubtotal = cartSubtotal(cartItems);
   const unreadNotifications = notifications.filter((item) => !item.read_at).length;
   const recentItems = orders.flatMap((order) => (order.order_items || []).map((item) => ({

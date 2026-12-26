@@ -39,7 +39,11 @@ const SELLER_STATUSES = [
   { value: 'suspended', label: 'Suspended' }
 ];
 
-const ORDER_STATUSES = ['pending', 'confirmed', 'fulfilled', 'cancelled'];
+const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'completed', 'cancelled', 'rejected'];
+
+function normalizeOrderStatus(status) {
+  return status === 'fulfilled' ? 'completed' : status;
+}
 
 const emptySeller = () => ({ id: null, shop: '', location: '', note: '', price: '' });
 
@@ -117,9 +121,9 @@ function sellerStatusLabel(status) {
 }
 
 function statusClass(status) {
-  if (['active', 'approved', 'fulfilled'].includes(status)) return 'is-success';
+  if (['active', 'approved', 'fulfilled', 'completed', 'delivered'].includes(status)) return 'is-success';
   if (['suspended', 'rejected', 'cancelled'].includes(status)) return 'is-danger';
-  if (['pending', 'pending_verification'].includes(status)) return 'is-pending';
+  if (['pending', 'pending_verification', 'confirmed', 'processing', 'shipped'].includes(status)) return 'is-pending';
   return '';
 }
 
@@ -152,6 +156,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
   });
   const [settingsForm, setSettingsForm] = useState({});
   const [opsBusyId, setOpsBusyId] = useState('');
+  const [trackingDrafts, setTrackingDrafts] = useState({});
   const [feedbackFilter, setFeedbackFilter] = useState('all');
   const [settingsSaving, setSettingsSaving] = useState(false);
 
@@ -546,6 +551,66 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     }
   };
 
+  const saveOrderTracking = async (order) => {
+    if (!supabase || opsBusyId) return;
+    const draft = trackingDrafts[order.id] || {};
+    setOpsBusyId(`tracking:${order.id}`);
+    setError('');
+    setMessage('');
+    try {
+      const { error: trackingError } = await supabase.rpc('admin_set_order_tracking', {
+        p_order_id: order.id,
+        p_tracking_number: draft.tracking_number ?? order.tracking_number ?? '',
+        p_carrier: draft.carrier ?? order.carrier ?? '',
+        p_note: draft.note ?? ''
+      });
+      if (trackingError) throw trackingError;
+      setOps((current) => ({
+        ...current,
+        orders: current.orders.map((item) => item.id === order.id
+          ? { ...item, tracking_number: draft.tracking_number ?? '', carrier: draft.carrier ?? '' }
+          : item)
+      }));
+      setTrackingDrafts((current) => ({ ...current, [order.id]: { note: '' } }));
+      setMessage(`Tracking details saved for ${order.order_number}.`);
+    } catch (trackingError) {
+      setError(trackingError.message || 'Tracking details could not be saved.');
+    } finally {
+      setOpsBusyId('');
+    }
+  };
+
+  const resolveOrderRefund = async (order, action) => {
+    if (!supabase || opsBusyId) return;
+    const note = action === 'reject'
+      ? window.prompt(`Reason for declining the refund request on ${order.order_number}?`, '')
+      : window.prompt(`Optional note for approving the refund on ${order.order_number}?`, 'Refunded to customer');
+    if (note === null) return;
+    if (action === 'reject' && !note.trim()) {
+      setError('A reason is required when declining a refund request.');
+      return;
+    }
+    setOpsBusyId(`refund:${order.id}`);
+    setError('');
+    setMessage('');
+    try {
+      const { error: refundError } = await supabase.rpc('admin_resolve_refund_request', {
+        p_order_id: order.id,
+        p_action: action,
+        p_note: note.trim()
+      });
+      if (refundError) throw refundError;
+      await loadOperations();
+      setMessage(action === 'approve'
+        ? `Refund approved for ${order.order_number}.`
+        : `Refund request declined for ${order.order_number}.`);
+    } catch (refundError) {
+      setError(refundError.message || 'Refund request could not be resolved.');
+    } finally {
+      setOpsBusyId('');
+    }
+  };
+
   const updateFeedbackStatus = async (item, nextStatus) => {
     if (!supabase || opsBusyId) return;
     setOpsBusyId(`feedback:${item.id}`);
@@ -813,9 +878,10 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                         <small>{formatDateTime(order.created_at) || 'Date unavailable'}</small>
                       </div>
                       <div className="admin-order-status">
-                        <span className={`admin-status ${statusClass(order.status)}`}>{order.status}</span>
+                        <span className={`admin-status ${statusClass(order.status)}`}>{normalizeOrderStatus(order.status)}</span>
+                        <span className={`admin-status ${statusClass(order.payment_status)}`}>{order.payment_status || 'unpaid'}</span>
                         <select
-                          value={order.status}
+                          value={normalizeOrderStatus(order.status)}
                           disabled={opsBusyId === `order:${order.id}`}
                           onChange={(event) => updateOrderStatus(order, event.target.value)}
                           aria-label={`Update status for order ${order.order_number}`}
@@ -839,6 +905,61 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                       ))}
                     </div>
                     <div className="admin-order-total"><span>Order total</span><strong>{formatPrice(order.total_amount)}</strong></div>
+                    {order.refund_requested_at ? (
+                      <div className="hb-refund-request">
+                        <strong>Refund requested ({formatDateTime(order.refund_requested_at)})</strong>
+                        <p>{order.refund_reason}</p>
+                        <div className="hb-admin-inline-actions">
+                          <button
+                            type="button"
+                            className="hb-btn hb-btn-primary hb-btn-sm"
+                            disabled={Boolean(opsBusyId)}
+                            onClick={() => resolveOrderRefund(order, 'approve')}
+                          >Approve refund</button>
+                          <button
+                            type="button"
+                            className="hb-text-btn"
+                            disabled={Boolean(opsBusyId)}
+                            onClick={() => resolveOrderRefund(order, 'reject')}
+                          >Decline request</button>
+                        </div>
+                      </div>
+                    ) : null}
+                    <div className="hb-order-tracking-editor">
+                      <label>
+                        Carrier
+                        <input
+                          value={trackingDrafts[order.id]?.carrier ?? order.carrier ?? ''}
+                          disabled={opsBusyId === `tracking:${order.id}`}
+                          onChange={(event) => setTrackingDrafts((current) => ({ ...current, [order.id]: { ...(current[order.id] || {}), carrier: event.target.value } }))}
+                          placeholder="e.g. GIG Logistics"
+                        />
+                      </label>
+                      <label>
+                        Tracking number
+                        <input
+                          value={trackingDrafts[order.id]?.tracking_number ?? order.tracking_number ?? ''}
+                          disabled={opsBusyId === `tracking:${order.id}`}
+                          onChange={(event) => setTrackingDrafts((current) => ({ ...current, [order.id]: { ...(current[order.id] || {}), tracking_number: event.target.value } }))}
+                          placeholder="Tracking reference"
+                        />
+                      </label>
+                      <label>
+                        Note
+                        <input
+                          value={trackingDrafts[order.id]?.note ?? ''}
+                          disabled={opsBusyId === `tracking:${order.id}`}
+                          onChange={(event) => setTrackingDrafts((current) => ({ ...current, [order.id]: { ...(current[order.id] || {}), note: event.target.value } }))}
+                          placeholder="Optional dispatch note"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="hb-btn hb-btn-outline hb-btn-sm"
+                        disabled={opsBusyId === `tracking:${order.id}`}
+                        onClick={() => saveOrderTracking(order)}
+                      >{opsBusyId === `tracking:${order.id}` ? 'Saving…' : 'Save tracking'}</button>
+                    </div>
                   </article>
                 ))}
               </div>

@@ -322,6 +322,8 @@ begin
     'payment_status', (select payment_status from public.orders where id = p_order_id),
     'tracking_number', (select tracking_number from public.orders where id = p_order_id),
     'carrier', (select carrier from public.orders where id = p_order_id),
+    'refund_requested_at', (select refund_requested_at from public.orders where id = p_order_id),
+    'refund_reason', (select refund_reason from public.orders where id = p_order_id),
     'events', coalesce((
       select jsonb_agg(to_jsonb(e) order by e.created_at desc)
       from (select id, status, note, tracking_number, actor_role, created_at
@@ -341,5 +343,108 @@ grant execute on function public.admin_set_order_tracking(uuid, text, text, text
 grant execute on function public.request_order_refund(uuid, text) to authenticated;
 grant execute on function public.admin_resolve_refund_request(uuid, text, text) to authenticated;
 grant execute on function public.get_order_timeline(uuid) to authenticated;
+
+-- Expose lifecycle fields in the existing order read functions.
+create or replace function public.admin_list_orders()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not public.is_admin() then
+    raise exception using errcode = '42501', message = 'Administrator access required.';
+  end if;
+
+  return (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id', o.id,
+      'order_number', o.order_number,
+      'customer_name', o.customer_name,
+      'customer_phone', o.customer_phone,
+      'customer_email', o.customer_email,
+      'delivery_address', o.delivery_address,
+      'status', o.status,
+      'payment_status', o.payment_status,
+      'tracking_number', o.tracking_number,
+      'carrier', o.carrier,
+      'refund_requested_at', o.refund_requested_at,
+      'refund_reason', o.refund_reason,
+      'total_amount', o.total_amount,
+      'created_at', o.created_at,
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'product_name', oi.product_name,
+          'seller_name', oi.seller_name,
+          'quantity', oi.quantity,
+          'unit_price', oi.unit_price,
+          'line_total', oi.line_total
+        ) order by oi.product_name)
+        from public.order_items oi
+        where oi.order_id = o.id
+      ), '[]'::jsonb)
+    ) order by o.created_at desc), '[]'::jsonb)
+    from public.orders o
+  );
+end;
+$$;
+
+create or replace function public.get_customer_order(p_receipt_token uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select jsonb_build_object(
+    'id', o.id,
+    'order_number', o.order_number,
+    'customer_name', o.customer_name,
+    'customer_phone', o.customer_phone,
+    'customer_email', o.customer_email,
+    'delivery_address', o.delivery_address,
+    'items_subtotal', o.items_subtotal,
+    'delivery_fee', o.delivery_fee,
+    'service_fee', o.service_fee,
+    'commission_total', o.commission_total,
+    'seller_payout_total', o.seller_payout_total,
+    'gateway_fee', o.gateway_fee,
+    'total_amount', o.total_amount,
+    'status', o.status,
+    'payment_status', o.payment_status,
+    'tracking_number', o.tracking_number,
+    'carrier', o.carrier,
+    'refund_requested_at', o.refund_requested_at,
+    'refund_reason', o.refund_reason,
+    'paystack_reference', o.paystack_reference,
+    'cancellation_reason', o.cancellation_reason,
+    'paid_at', o.paid_at,
+    'created_at', o.created_at,
+    'items', coalesce(
+      jsonb_agg(jsonb_build_object(
+        'product_name', oi.product_name,
+        'product_description', oi.product_description,
+        'product_image', oi.product_image,
+        'category_label', oi.category_label,
+        'seller_name', oi.seller_name,
+        'seller_location', oi.seller_location,
+        'quantity', oi.quantity,
+        'unit_price', oi.unit_price,
+        'line_total', oi.line_total
+      ) order by oi.product_name),
+      '[]'::jsonb
+    )
+  )
+  from public.orders o
+  left join public.order_items oi on oi.order_id = o.id
+  where o.receipt_token = p_receipt_token
+    and o.customer_id = (select auth.uid())
+  group by o.id;
+$$;
+
+revoke all on function public.admin_list_orders() from public, anon;
+grant execute on function public.admin_list_orders() to authenticated;
+grant execute on function public.get_customer_order(uuid) to authenticated;
 
 notify pgrst, 'reload schema';

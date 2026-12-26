@@ -8,6 +8,7 @@ import { formatDateTime, formatPrice } from '../../lib/format';
 import { NIGERIAN_STATES, SELLER_CATEGORY_OPTIONS, isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
 import ConversationInbox from '../marketplace/ConversationInbox';
 import SellerWallet from './SellerWallet';
+import OrderTracking from '../marketplace/OrderTracking';
 import { Icon } from '../Icons';
 
 const TABS = [
@@ -976,7 +977,21 @@ export default function SellerDashboard({ email, profile }) {
                           ))}
                         </div>
 
-                        {(order.payment_status || '').match(/^(unpaid|awaiting_seller|ready_to_pay)$/) && !['cancelled', 'fulfilled'].includes(order.status) ? (
+                        <details className="hb-dashboard-order-details">
+                          <summary>Order tracking</summary>
+                          <OrderTracking
+                            orderId={order.id}
+                            status={order.status}
+                            paymentStatus={order.payment_status}
+                            trackingNumber={order.tracking_number}
+                            carrier={order.carrier}
+                            refundRequestedAt={order.refund_requested_at}
+                            refundReason={order.refund_reason}
+                            showRefund={false}
+                          />
+                        </details>
+
+                        {(order.payment_status || '').match(/^(unpaid|awaiting_seller|ready_to_pay)$/) && !['cancelled', 'rejected', 'fulfilled', 'completed'].includes(order.status) ? (
                           <div className="hb-seller-quote-form">
                             <span className="hb-dashboard-overline">
                               Confirm availability, price & delivery before customer pays

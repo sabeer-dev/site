@@ -5,6 +5,7 @@ import { requireCustomerAccess } from '../../../lib/customer-access';
 import { Icon } from '../../../components/Icons';
 import StoreHeader from '../../../components/StoreHeader';
 import OrderPaymentClient from '../../../components/marketplace/OrderPaymentClient';
+import OrderTracking from '../../../components/marketplace/OrderTracking';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,6 +83,18 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
           </section>
 
           <OrderPaymentClient order={order} justReturned={justReturned} paymentReference={paymentReference} />
+
+          <section className="hb-order-card" aria-labelledby="hb-order-tracking-title">
+            <OrderTracking
+              orderId={order.id}
+              status={order.status}
+              paymentStatus={paymentStatus}
+              trackingNumber={order.tracking_number}
+              carrier={order.carrier}
+              refundRequestedAt={order.refund_requested_at}
+              refundReason={order.refund_reason}
+            />
+          </section>
 
           <section className="hb-order-card" aria-labelledby="hb-order-items-title">
             <div className="hb-order-card-heading">
