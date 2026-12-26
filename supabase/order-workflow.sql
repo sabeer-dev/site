@@ -80,6 +80,8 @@ create trigger log_order_event
   after insert or update of status, tracking_number on public.orders
   for each row execute function public.log_order_event();
 
+drop function if exists public.admin_set_order_status(uuid, text);
+
 create or replace function public.admin_set_order_status(
   p_order_id uuid,
   p_status text,
