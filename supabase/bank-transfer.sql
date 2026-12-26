@@ -279,6 +279,7 @@ declare
   v_admin_id uuid := auth.uid();
   v_submission public.payment_submissions;
   v_order public.orders;
+  v_final_amount numeric(14,2);
   v_action text := lower(btrim(coalesce(p_action, '')));
 begin
   if v_admin_id is null or not public.is_admin() then
@@ -318,8 +319,8 @@ begin
     update public.orders set payment_status = 'ready_to_pay' where id = v_order.id;
     perform public.finalize_order_payment(v_order.id, v_submission.transfer_reference, 'bank_transfer', 0);
 
-    select total_amount into v_amount from public.orders where id = v_order.id;
-    if v_amount <> v_submission.amount then
+    select total_amount into v_final_amount from public.orders where id = v_order.id;
+    if v_final_amount <> v_submission.amount then
       raise exception using errcode = '22023', message = 'Order total changed after payment submission. Reject this submission and ask the customer to submit the new amount.';
     end if;
 
