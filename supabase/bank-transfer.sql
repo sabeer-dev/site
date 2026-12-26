@@ -314,13 +314,14 @@ begin
         verified_payment_reference = v_submission.transfer_reference
     where id = p_submission_id;
 
-    update public.orders
-    set payment_status = 'paid',
-        status = case when status = 'pending' then 'confirmed' else status end,
-        payment_channel = 'bank_transfer',
-        paid_at = now(),
-        paystack_reference = coalesce(nullif(paystack_reference, ''), v_submission.transfer_reference)
-    where id = v_order.id;
+    -- Reuse the standard payment finalization so commission, delivery, service fee and seller payouts match Paystack orders.
+    update public.orders set payment_status = 'ready_to_pay' where id = v_order.id;
+    perform public.finalize_order_payment(v_order.id, v_submission.transfer_reference, 'bank_transfer', 0);
+
+    select total_amount into v_amount from public.orders where id = v_order.id;
+    if v_amount <> v_submission.amount then
+      raise exception using errcode = '22023', message = 'Order total changed after payment submission. Reject this submission and ask the customer to submit the new amount.';
+    end if;
 
     insert into public.payment_audit_log (actor_id, actor_email, scope, action, previous_value, new_value)
     values (
