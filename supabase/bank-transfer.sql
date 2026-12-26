@@ -342,7 +342,7 @@ begin
     insert into public.notifications (user_id, type, title, body)
     values (
       v_order.customer_id,
-      'payment',
+      'order',
       'Payment verified',
       'Your bank transfer for order ' || v_order.order_number || ' was verified. Your order is now confirmed.'
     )
@@ -388,7 +388,7 @@ begin
   insert into public.notifications (user_id, type, title, body)
   values (
     v_order.customer_id,
-    'payment',
+    'order',
     'Payment could not be verified',
     'Your bank transfer submission for order ' || v_order.order_number || ' could not be verified. ' ||
     case when btrim(coalesce(p_note, '')) = '' then 'Please contact support.' else 'Reason: ' || btrim(p_note) end
