@@ -245,7 +245,7 @@ begin
   values (
     v_user_id,
     (select email from auth.users where id = v_user_id),
-    'order',
+    'platform',
     'bank_transfer_submitted',
     jsonb_build_object('order_number', v_order.order_number, 'payment_status', v_order.payment_status),
     jsonb_build_object(
@@ -326,7 +326,7 @@ begin
     values (
       v_admin_id,
       (select email from auth.users where id = v_admin_id),
-      'order',
+      'platform',
       'bank_transfer_verified',
       jsonb_build_object('order_number', v_order.order_number, 'payment_status', v_order.payment_status),
       jsonb_build_object(
@@ -373,7 +373,7 @@ begin
   values (
     v_admin_id,
     (select email from auth.users where id = v_admin_id),
-    'order',
+    'platform',
     'bank_transfer_rejected',
     jsonb_build_object('order_number', v_order.order_number, 'payment_status', v_order.payment_status),
     jsonb_build_object(
