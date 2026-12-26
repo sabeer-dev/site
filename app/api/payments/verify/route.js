@@ -79,6 +79,8 @@ export async function POST(request) {
       p_gateway_fee: Math.max(0, Math.round(Number(verification.fees) || 0))
     });
     if (finalizeError) throw finalizeError;
+    const { error: creditError } = await service.rpc('seller_credit_payout', { p_order_id: order.id });
+    if (creditError) throw creditError;
 
     return Response.json({ payment_status: 'paid' });
   } catch (error) {

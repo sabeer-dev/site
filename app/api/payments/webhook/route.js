@@ -81,6 +81,8 @@ export async function POST(request) {
         p_gateway_fee: Number.isFinite(gatewayFee) ? Math.max(0, Math.round(gatewayFee)) : 0
       });
       if (error) throw error;
+      const { error: creditError } = await service.rpc('seller_credit_payout', { p_order_id: order.id });
+      if (creditError) throw creditError;
 
       await service.from('payment_events').update({ order_id: order.id }).eq('event_id', eventId);
       return Response.json({ received: true, paid: true });

@@ -318,6 +318,7 @@ begin
     -- Reuse the standard payment finalization so commission, delivery, service fee and seller payouts match Paystack orders.
     update public.orders set payment_status = 'ready_to_pay' where id = v_order.id;
     perform public.finalize_order_payment(v_order.id, v_submission.transfer_reference, 'bank_transfer', 0);
+    perform public.seller_credit_payout(v_order.id);
 
     select total_amount into v_final_amount from public.orders where id = v_order.id;
     if v_final_amount <> v_submission.amount then
