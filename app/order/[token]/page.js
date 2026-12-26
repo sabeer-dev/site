@@ -41,16 +41,23 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
 
   const query = (await searchParams) || {};
   const justReturned = query.payment === 'return';
+  const paymentReference = typeof query.reference === 'string'
+    ? query.reference
+    : typeof query.trxref === 'string'
+      ? query.trxref
+      : '';
   const paymentStatus = order.payment_status || 'unpaid';
   const statusText = paymentStatus === 'paid'
     ? 'Paid'
-    : paymentStatus === 'ready_to_pay'
-      ? 'Ready to pay'
-      : paymentStatus === 'refunded'
-        ? 'Refunded'
-        : paymentStatus === 'failed'
-          ? 'Cancelled'
-          : 'Pending seller confirmation';
+    : paymentStatus === 'pending_verification'
+      ? 'Payment submitted — verification pending'
+      : paymentStatus === 'ready_to_pay'
+        ? 'Ready to pay'
+        : paymentStatus === 'refunded'
+          ? 'Refunded'
+          : paymentStatus === 'failed'
+            ? 'Payment failed'
+            : 'Pending seller confirmation';
 
   return (
     <>
@@ -59,18 +66,22 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
         <div className="hb-order-container">
           <section className="hb-order-success">
             <span className="hb-order-success-icon"><Icon name={paymentStatus === 'paid' ? 'check' : 'cart'} /></span>
-            <span className="hb-kicker">{paymentStatus === 'paid' ? 'Payment confirmed' : 'Order submitted'}</span>
+            <span className="hb-kicker">
+              {paymentStatus === 'paid' ? 'Payment confirmed' : paymentStatus === 'pending_verification' ? 'Awaiting verification' : 'Order submitted'}
+            </span>
             <h1>Thank you, {order.customer_name}</h1>
             <p>
               {paymentStatus === 'paid'
                 ? 'Your payment has been verified and your sellers have been notified.'
-                : 'Sellers will confirm availability, price and delivery fee before your Paystack payment opens.'}
+                : paymentStatus === 'pending_verification'
+                  ? 'Your bank transfer details were submitted. An administrator will verify the transfer against bank records before confirming your order.'
+                  : 'Sellers will confirm availability, price and delivery fee before your payment options open.'}
             </p>
             <strong className="hb-order-number">Order {order.order_number}</strong>
             <span className="hb-order-status">{statusText}</span>
           </section>
 
-          <OrderPaymentClient order={order} justReturned={justReturned} />
+          <OrderPaymentClient order={order} justReturned={justReturned} paymentReference={paymentReference} />
 
           <section className="hb-order-card" aria-labelledby="hb-order-items-title">
             <div className="hb-order-card-heading">

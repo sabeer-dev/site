@@ -9,6 +9,7 @@ import { addCartItem, readCart, saveCart, subscribeToCart } from '../../lib/cart
 import { bestSeller, cartSubtotal, getUnit } from '../../lib/marketplace';
 import { isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
 import { formatDateTime, formatPrice } from '../../lib/format';
+import ConversationInbox from '../marketplace/ConversationInbox';
 import { Icon } from '../Icons';
 
 const navigation = [
@@ -16,6 +17,7 @@ const navigation = [
   { id: 'profile', label: 'My Profile', icon: 'user' },
   { id: 'orders', label: 'My Orders', icon: 'basket' },
   { id: 'history', label: 'Order history', icon: 'clock' },
+  { id: 'messages', label: 'Messages', icon: 'chat' },
   { id: 'cart', label: 'My Cart', icon: 'cart' },
   { id: 'addresses', label: 'My Addresses', icon: 'map-pin' },
   { id: 'wishlist', label: 'My Wishlist', icon: 'heart' },
@@ -47,9 +49,20 @@ function databaseUnavailable(code, migration) {
   );
 }
 
+const PAYMENT_LABELS = {
+  unpaid: 'Awaiting order review',
+  awaiting_seller: 'Waiting for seller confirmation',
+  ready_to_pay: 'Ready to pay',
+  pending_verification: 'Payment submitted (verifying)',
+  paid: 'Paid',
+  refunded: 'Refunded',
+  failed: 'Payment failed'
+};
+
 function OrderCard({ order }) {
   const status = String(order.status || 'pending').toLowerCase();
   const statusLabel = status === 'fulfilled' ? 'Completed' : status.charAt(0).toUpperCase() + status.slice(1);
+  const paymentStatus = String(order.payment_status || 'unpaid').toLowerCase();
   const items = order.order_items || [];
 
   return (
@@ -60,7 +73,10 @@ function OrderCard({ order }) {
           <strong>{order.order_number}</strong>
           <small>{formatDateTime(order.created_at) || 'Date unavailable'}</small>
         </div>
-        <span className={`hb-dashboard-status is-${status}`}>{statusLabel}</span>
+        <div className="hb-dashboard-order-badges">
+          <span className={`hb-dashboard-status is-${status}`}>{statusLabel}</span>
+          <span className={`hb-order-status is-${paymentStatus}`}>{PAYMENT_LABELS[paymentStatus] || 'Awaiting payment'}</span>
+        </div>
       </div>
       <div className="hb-dashboard-order-total">
         <span>{items.length} {items.length === 1 ? 'product' : 'products'}</span>
@@ -103,6 +119,8 @@ export default function CustomerDashboard({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const initialConversationId = searchParams.get('conversation') || '';
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const section = useMemo(() => {
     const key = (pathname || '').split('/').filter(Boolean)[1] || 'overview';

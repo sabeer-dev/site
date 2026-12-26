@@ -19,14 +19,12 @@ export async function GET() {
 
   const { data, error } = await supabase.rpc('admin_get_payment_settings');
   if (error) return Response.json({ error: error.message }, { status: 500 });
+
   return Response.json({ settings: data || {} });
 }
 
 export async function POST(request) {
   try {
-    const modeError = paystackModeError();
-    if (modeError) return Response.json({ error: modeError }, { status: 503 });
-
     const supabase = await createSupabaseServerClient();
     if (!supabase) return Response.json({ error: 'Supabase is not configured.' }, { status: 503 });
 
@@ -53,13 +51,17 @@ export async function POST(request) {
       return Response.json({ error: 'Check the fee values and company bank account number.' }, { status: 400 });
     }
 
-    const resolved = await resolvePaystackAccount(bankCode, accountNumber);
-    const verifiedName = String(resolved?.account_name || '').trim().toUpperCase();
-    if (!verifiedName) return Response.json({ error: 'Paystack could not verify this bank account.' }, { status: 400 });
-    if (verifiedName !== accountName.toUpperCase()) {
-      return Response.json({
-        error: `Verified account name is "${verifiedName}". Confirm it before saving.`
-      }, { status: 400 });
+    let verifiedName = accountName.toUpperCase();
+    if (!paystackModeError()) {
+      const resolved = await resolvePaystackAccount(bankCode, accountNumber);
+      const paystackName = String(resolved?.account_name || '').trim().toUpperCase();
+      if (!paystackName) return Response.json({ error: 'Paystack could not verify this bank account.' }, { status: 400 });
+      if (paystackName !== verifiedName) {
+        return Response.json({
+          error: `Verified account name is "${paystackName}". Confirm it before saving.`
+        }, { status: 400 });
+      }
+      verifiedName = paystackName;
     }
 
     const { data, error } = await supabase.rpc('admin_update_payment_settings', {
@@ -71,6 +73,15 @@ export async function POST(request) {
       p_paystack_subaccount_code: String(body?.paystack_subaccount_code || '').trim()
     });
     if (error) throw error;
+
+    if (body?.bank_transfer_enabled !== undefined || body?.bank_transfer_instructions !== undefined) {
+      const { error: transferError } = await supabase.rpc('admin_update_bank_transfer_settings', {
+        p_enabled: body.bank_transfer_enabled !== false,
+        p_instructions: String(body.bank_transfer_instructions || ''),
+        p_bank_name: String(body.company_bank_name || '')
+      });
+      if (transferError) throw transferError;
+    }
 
     return Response.json({ status: 'ok', settings: data });
   } catch (error) {

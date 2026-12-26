@@ -8,3 +8,4 @@ out/
 *.tsbuildinfo
 .vercel
 supabase/.local.env
+supabase/.temp/

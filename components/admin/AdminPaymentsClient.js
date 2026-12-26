@@ -15,26 +15,34 @@ export default function AdminPaymentsClient() {
     customer_service_fee: 200,
     seller_commission_percent: 5,
     company_bank_code: '',
+    company_bank_name: '',
     company_account_number: '',
     company_account_name: '',
-    paystack_subaccount_code: ''
+    paystack_subaccount_code: '',
+    bank_transfer_enabled: true,
+    bank_transfer_instructions: ''
   });
+  const [submissions, setSubmissions] = useState([]);
   const [saving, setSaving] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState('');
+  const [busySubmissionId, setBusySubmissionId] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [earningsResponse, banksResponse] = await Promise.all([
+      const [earningsResponse, banksResponse, submissionsResponse] = await Promise.all([
         fetch('/api/admin/earnings', { cache: 'no-store' }),
-        fetch('/api/payments/banks', { cache: 'no-store' })
+        fetch('/api/payments/banks', { cache: 'no-store' }),
+        fetch('/api/admin/bank-transfer', { cache: 'no-store' })
       ]);
       const earningsData = await earningsResponse.json();
       const banksData = await banksResponse.json();
+      const submissionsData = await submissionsResponse.json();
       if (!earningsResponse.ok) throw new Error(earningsData.error || 'Could not load payment settings.');
       setEarnings(earningsData);
       setBanks(banksData.banks || []);
+      setSubmissions(Array.isArray(submissionsData.submissions) ? submissionsData.submissions : []);
     } catch (caught) {
       setError(caught.message);
     } finally {
@@ -58,8 +66,8 @@ export default function AdminPaymentsClient() {
   }, []);
 
   const updateSetting = (event) => {
-    const { name, value } = event.target;
-    setSettings((current) => ({ ...current, [name]: value }));
+    const { name, value, type, checked } = event.target;
+    setSettings((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
   };
 
   const saveSettings = async (event) => {
@@ -75,14 +83,17 @@ export default function AdminPaymentsClient() {
           customer_service_fee: Number(settings.customer_service_fee),
           seller_commission_percent: Number(settings.seller_commission_percent),
           company_bank_code: settings.company_bank_code,
+          company_bank_name: banks.find((bank) => bank.code === settings.company_bank_code)?.name || '',
           company_account_number: settings.company_account_number,
           company_account_name: settings.company_account_name,
-          paystack_subaccount_code: settings.paystack_subaccount_code
+          paystack_subaccount_code: settings.paystack_subaccount_code,
+          bank_transfer_enabled: settings.bank_transfer_enabled,
+          bank_transfer_instructions: settings.bank_transfer_instructions
         })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not save payment settings.');
-      setNotice('Payment settings saved. Bank details were verified with Paystack and logged.');
+      setNotice('Payment settings saved. Bank transfer details are live and all changes were logged.');
       await load();
     } catch (caught) {
       setError(caught.message);
@@ -117,7 +128,42 @@ export default function AdminPaymentsClient() {
     }
   };
 
+  const reviewSubmission = async (submission, action) => {
+    setBusySubmissionId(submission.id);
+    setError('');
+    setNotice('');
+    try {
+      let note = '';
+      if (action === 'reject') {
+        const answer = window.prompt(`Reason for rejecting transfer ${submission.transfer_reference || submission.id}?`, 'Transfer not found in bank records');
+        if (answer === null) return;
+        note = answer.trim();
+        if (!note) throw new Error('A rejection reason is required.');
+      } else {
+        const answer = window.prompt(`Confirm receipt of ₦${Number(submission.amount).toLocaleString('en-NG')} for ${submission.order_number} against bank records? (optional note)`, 'Verified against bank statement');
+        if (answer === null) return;
+        note = answer.trim();
+      }
+      const response = await fetch('/api/admin/bank-transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submission_id: submission.id, action, note })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not review this bank transfer.');
+      setNotice(action === 'verify'
+        ? `Transfer for ${submission.order_number} verified. The order is now marked paid and sellers were notified.`
+        : `Transfer for ${submission.order_number} rejected. The customer was notified.`);
+      await load();
+    } catch (caught) {
+      setError(caught.message);
+    } finally {
+      setBusySubmissionId('');
+    }
+  };
+
   const totals = earnings.totals || {};
+  const pendingSubmissions = submissions.filter((item) => item.status === 'submitted');
 
   return (
     <main className="hb-dashboard-shell">
@@ -219,10 +265,111 @@ export default function AdminPaymentsClient() {
                     Paystack subaccount code (optional)
                     <input name="paystack_subaccount_code" maxLength={80} value={settings.paystack_subaccount_code || ''} onChange={updateSetting} />
                   </label>
+
+                  <div className="hb-seller-form-grid">
+                    <label>
+                      Settlement bank name (shown to customers)
+                      <input
+                        name="company_bank_name"
+                        maxLength={120}
+                        placeholder={banks.find((bank) => bank.code === settings.company_bank_code)?.name || 'e.g. Zenith Bank'}
+                        value={settings.company_bank_name || ''}
+                        onChange={updateSetting}
+                      />
+                    </label>
+                    <label className="hb-checkbox-label">
+                      <input
+                        name="bank_transfer_enabled"
+                        type="checkbox"
+                        checked={settings.bank_transfer_enabled !== false}
+                        onChange={updateSetting}
+                      />
+                      Enable manual bank transfer as a payment option
+                    </label>
+                  </div>
+
+                  <label>
+                    Bank transfer instructions shown at checkout
+                    <textarea
+                      name="bank_transfer_instructions"
+                      rows={2}
+                      maxLength={500}
+                      value={settings.bank_transfer_instructions || ''}
+                      onChange={updateSetting}
+                      placeholder="Transfer the exact amount shown on your order. Use your order reference as the transfer narration."
+                    />
+                  </label>
                   <button className="hb-btn hb-btn-primary" type="submit" disabled={saving}>
                     {saving ? 'Verifying and saving…' : 'Verify & save payment settings'}
                   </button>
                 </form>
+              </section>
+
+              <section className="hb-dashboard-panel">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline">Manual verification</span>
+                    <h2>Bank transfer submissions ({pendingSubmissions.length} pending)</h2>
+                    <p>Verify each transfer against actual bank records before marking an order paid. Never rely on a customer receipt alone.</p>
+                  </div>
+                </div>
+                {submissions.length ? (
+                  <div className="hb-admin-payment-table-wrap">
+                    <table className="hb-admin-payment-table">
+                      <thead>
+                        <tr>
+                          <th>Order</th>
+                          <th>Customer</th>
+                          <th>Amount</th>
+                          <th>Transfer reference</th>
+                          <th>Receipt</th>
+                          <th>Submitted</th>
+                          <th>Status</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {submissions.map((item) => (
+                          <tr key={item.id}>
+                            <td><strong>{item.order_number}</strong><small>{item.sellers || ''}</small></td>
+                            <td><strong>{item.customer_name || 'Customer'}</strong><small>{item.customer_email || item.customer_phone || ''}</small></td>
+                            <td><strong>{formatPrice(item.amount)}</strong></td>
+                            <td className="hb-mono">{item.transfer_reference || '—'}</td>
+                            <td>{item.receipt_url ? <a href={item.receipt_url} target="_blank" rel="noreferrer">View receipt</a> : 'None'}</td>
+                            <td>{formatDateTime(item.submitted_at)}</td>
+                            <td><span className={`hb-order-status is-${item.status}`}>{item.status}</span>{item.review_note ? <small>{item.review_note}</small> : null}</td>
+                            <td>
+                              {item.status === 'submitted' ? (
+                                <div className="hb-admin-inline-actions">
+                                  <button
+                                    type="button"
+                                    className="hb-btn hb-btn-primary hb-btn-sm"
+                                    disabled={busySubmissionId === item.id}
+                                    onClick={() => reviewSubmission(item, 'verify')}
+                                  >
+                                    Verify paid
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="hb-text-btn"
+                                    disabled={busySubmissionId === item.id}
+                                    onClick={() => reviewSubmission(item, 'reject')}
+                                  >
+                                    Reject
+                                  </button>
+                                </div>
+                              ) : (
+                                <small>{formatDateTime(item.reviewed_at)}</small>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="hb-dashboard-muted">No bank transfer submissions yet.</p>
+                )}
               </section>
 
               <section className="hb-dashboard-panel">
@@ -282,7 +429,7 @@ export default function AdminPaymentsClient() {
                             <td>
                               {order.payment_status === 'paid' ? (
                                 <button type="button" className="hb-text-btn" disabled={busyOrderId === order.id} onClick={() => manageOrder(order, 'refund')}>Refund</button>
-                              ) : ['unpaid', 'awaiting_seller', 'ready_to_pay'].includes(order.payment_status) ? (
+                              ) : ['unpaid', 'awaiting_seller', 'ready_to_pay', 'pending_verification'].includes(order.payment_status) ? (
                                 <button type="button" className="hb-text-btn" disabled={busyOrderId === order.id} onClick={() => manageOrder(order, 'cancel')}>Cancel</button>
                               ) : null}
                             </td>

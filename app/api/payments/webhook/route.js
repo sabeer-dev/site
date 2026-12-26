@@ -60,7 +60,7 @@ export async function POST(request) {
       }
 
       const verification = await verifyPaystackTransaction(reference);
-      if (verification?.status !== 'success') {
+      if (verification?.status !== 'success' || verification?.reference !== reference) {
         return Response.json({ error: 'Paystack transaction did not verify as successful.' }, { status: 400 });
       }
       if (Number(verification.amount) !== Number(order.payment_amount)) {

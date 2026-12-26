@@ -6,12 +6,14 @@ import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { NIGERIAN_STATES, SELLER_CATEGORY_OPTIONS, isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
+import ConversationInbox from '../marketplace/ConversationInbox';
 import { Icon } from '../Icons';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
   { id: 'products', label: 'Products', icon: 'package' },
   { id: 'orders', label: 'Orders', icon: 'cart' },
+  { id: 'messages', label: 'Messages', icon: 'chat' },
   { id: 'notifications', label: 'Notifications', icon: 'bell' },
   { id: 'store', label: 'Store profile', icon: 'building' },
   { id: 'payments', label: 'Bank & payouts', icon: 'settings' },
@@ -51,6 +53,24 @@ function statusClass(status) {
   if (status === 'active') return 'is-active';
   if (status === 'suspended' || status === 'rejected') return 'is-suspended';
   return '';
+}
+
+const PAYMENT_LABELS = {
+  unpaid: 'Awaiting payment',
+  awaiting_seller: 'Awaiting seller quote',
+  ready_to_pay: 'Ready to pay',
+  pending_verification: 'Bank transfer submitted — awaiting admin verification',
+  paid: 'Paid',
+  refunded: 'Refunded',
+  failed: 'Payment failed'
+};
+
+function paymentStatusLabel(order) {
+  const label = PAYMENT_LABELS[order.payment_status] || 'Awaiting payment';
+  if (order.payment_status === 'paid' && order.payment_channel) {
+    return `${label} (${order.payment_channel === 'bank_transfer' ? 'bank transfer' : 'Paystack'})`;
+  }
+  return label;
 }
 
 function statusMessage(status) {
@@ -244,11 +264,16 @@ export default function SellerDashboard({ email, profile }) {
 
   const activeListings = listings.filter((listing) => listing.is_active);
   const lowStock = listings.filter((listing) => Number(listing.stock_quantity) <= 5);
-  const sellerSales = orders.reduce((sum, order) => sum + orderSellerSubtotal(order), 0);
+  const sellerSales = orders.reduce(
+    (sum, order) => sum + (order.payment_status === 'paid' ? orderSellerSubtotal(order) : 0),
+    0
+  );
   const openItems = orders.reduce(
     (sum, order) => sum + (order.items || []).filter((item) => item.seller_status !== 'completed').length,
     0
   );
+  const awaitingVerification = orders.filter((order) => order.payment_status === 'pending_verification').length;
+  const failedPayments = orders.filter((order) => order.payment_status === 'failed').length;
 
   const signOut = async () => {
     if (!supabase || signingOut) return;
@@ -750,6 +775,16 @@ export default function SellerDashboard({ email, profile }) {
                   <span className="hb-dashboard-overline">Open items</span>
                   <strong>{openItems}</strong>
                 </article>
+                <article>
+                  <span className="hb-dashboard-stat-icon is-amber"><Icon name="clock" /></span>
+                  <span className="hb-dashboard-overline">Verifying payments</span>
+                  <strong>{awaitingVerification}</strong>
+                </article>
+                <article>
+                  <span className="hb-dashboard-stat-icon is-pink"><Icon name="warning" /></span>
+                  <span className="hb-dashboard-overline">Failed payments</span>
+                  <strong>{failedPayments}</strong>
+                </article>
               </section>
 
               <div className="hb-dashboard-main-grid hb-seller-main-grid">
@@ -986,13 +1021,19 @@ export default function SellerDashboard({ email, profile }) {
                           <span>Amount to receive</span>
                           <strong>{formatPrice(orderSellerPayout(order))}</strong>
                           <span>Payment</span>
-                          <strong>{order.payment_status === 'paid' ? 'Paid via Paystack' : order.payment_status === 'refunded' ? 'Refunded' : 'Awaiting payment'}</strong>
+                          <strong className={`hb-order-status is-${order.payment_status || 'unpaid'}`}>{paymentStatusLabel(order)}</strong>
                         </div>
                       </article>
                     ))}
                   </div>
                 ) : null}
               </section>
+            </div>
+          ) : null}
+
+          {tab === 'messages' ? (
+            <div className="hb-dashboard-section">
+              <ConversationInbox mode="seller" userId={userId} />
             </div>
           ) : null}
 

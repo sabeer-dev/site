@@ -18,8 +18,8 @@ Open http://localhost:3000.
 - Product cards show the lowest listed seller price within the selected city/state, plus **Add to Cart**, **Save**, price-alert and **View Details** actions.
 - Market Finder lists only sellers present in the catalogue. It does not claim that a seller or location is independently verified.
 - Saved items are kept in the current browser for guests and in the signed-in customer's Supabase wishlist for customer accounts.
-- My Shopping List and its budget persist in `localStorage` and support quantity changes, removal and a copyable enquiry. No payments are collected on this site.
-- On the connected Supabase catalogue, customers can choose a seller, submit a pending order request, and retrieve the private order confirmation using its receipt link. Prices are revalidated in Supabase at submission. Delivery fees are confirmed separately; no payment is collected.
+- My Shopping List and its budget persist in `localStorage` and support quantity changes, removal and a copyable enquiry.
+- On the connected Supabase catalogue, customers can choose a seller and submit a pending order request. Sellers confirm availability, price and delivery fees before Paystack checkout becomes available. The private order confirmation shows the verified payment status.
 - Optional price-drop notifications use the browser's Notifications API and verified price observations. They are stored on this device and checked while the site is open or when it is revisited; they are not background/email alerts.
 - Product pages and the homepage show 7- and 30-day charts only for verified observations from the same seller; timestamped recent verified updates also appear on the homepage.
 - Bundled fallback prices are explicitly illustrative and cannot be ordered. The connected Supabase catalogue is used for orders, and the database rechecks its seller prices at submission.
@@ -103,7 +103,23 @@ The customer interface is currently English-only; Hausa localization is not impl
 
 After setting up `admin.sql`, `customer-auth.sql` and `account-roles.sql`, run `supabase/orders.sql` in the SQL Editor. It adds a product description field, private order tables, and atomic order/receipt functions. Orders require an authenticated customer profile, are explicitly associated with that customer's Auth ID, and receipt lookup is restricted to that owner. The customer application calls these functions with the existing public Supabase key; it does not expose a service-role key. Direct writes remain denied.
 
-Only the connected Supabase catalogue is eligible for online order requests. Bundled fallback/demo data cannot be ordered. The database rechecks each seller's current price and returns updated quotes for customer review if a price changed. New orders are `pending`; no payment or delivery charge is collected or calculated. Orders are not shown in the Admin Dashboard and must be reviewed in Supabase.
+Only the connected Supabase catalogue is eligible for online orders. Bundled fallback/demo data cannot be ordered. The database rechecks each seller's current price and returns updated quotes for customer review if a price changed. New orders require seller confirmation of availability and delivery charges before payment.
+
+### Paystack payments
+
+After running `supabase/marketplace-upgrade.sql` and `supabase/orders.sql`, run `supabase/payments.sql`. Configure these Vercel environment variables:
+
+```bash
+SUPABASE_SERVICE_ROLE_KEY= # server-side only; never use a NEXT_PUBLIC_ prefix
+PAYSTACK_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_SITE_URL=https://your-deployed-domain
+```
+
+In the Paystack dashboard, configure the webhook URL as `https://your-deployed-domain/api/payments/webhook`. Keep a test secret key for sandbox testing; live keys are blocked unless `PAYSTACK_ALLOW_LIVE=true` is explicitly set. Payment initialization and return verification happen server-side, and the order is marked paid only after Paystack verification. The secret key and Supabase service-role key must never be exposed to the browser.
+
+In addition to Paystack, an administrator can configure a settlement bank account for **manual bank transfer**: after seller confirmation, the customer sees the exact amount, bank name, account name and account number, and submits a transfer reference with an optional receipt. This sets the order to `pending_verification` only — an administrator must verify the transfer against actual bank records before the order is marked paid. Run `supabase/bank-transfer.sql` and `supabase/messaging.sql` to enable manual transfers and customer↔seller messaging.
+
+Flutterwave, cash on delivery and seller wallet withdrawals are not implemented yet. A successful production build does not verify a payment-provider integration: sandbox transactions and webhook delivery require configured provider credentials and live verification.
 
 ### Customer dashboard data
 
