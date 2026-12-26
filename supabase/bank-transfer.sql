@@ -93,10 +93,13 @@ set search_path = public, pg_temp
 as $$
 declare
   v_admin_id uuid := auth.uid();
+  v_settings_before public.payment_settings;
 begin
   if v_admin_id is null or not public.is_admin() then
     raise exception using errcode = '42501', message = 'Only an administrator can change bank transfer settings.';
   end if;
+
+  select * into v_settings_before from public.payment_settings where id = true;
 
   update public.payment_settings
   set bank_transfer_enabled = coalesce(p_enabled, true),
@@ -106,12 +109,19 @@ begin
       updated_by = v_admin_id
   where id = true;
 
-  insert into public.payment_audit_log (actor_user_id, action, target_type, target_id, details)
-  values (v_admin_id, 'bank_transfer_settings_updated', 'payment_settings', 'true', jsonb_build_object(
-    'bank_transfer_enabled', coalesce(p_enabled, true),
-    'instructions', left(coalesce(btrim(p_instructions), ''), 500),
-    'bank_name', left(btrim(coalesce(p_bank_name, '')), 120)
-  ));
+  insert into public.payment_audit_log (actor_id, actor_email, scope, action, previous_value, new_value)
+  values (
+    v_admin_id,
+    (select email from auth.users where id = v_admin_id),
+    'platform',
+    'bank_transfer_settings_updated',
+    to_jsonb(v_settings_before),
+    jsonb_build_object(
+      'bank_transfer_enabled', coalesce(p_enabled, true),
+      'instructions', left(coalesce(btrim(p_instructions), ''), 500),
+      'bank_name', left(btrim(coalesce(p_bank_name, '')), 120)
+    )
+  );
 
   return (select to_jsonb(t) from public.payment_settings t where t.id);
 end;
@@ -231,12 +241,13 @@ begin
       paystack_reference = coalesce(nullif(paystack_reference, ''), v_order.order_number)
   where id = p_order_id;
 
-  insert into public.payment_audit_log (actor_user_id, action, target_type, target_id, details)
+  insert into public.payment_audit_log (actor_id, actor_email, scope, action, previous_value, new_value)
   values (
     v_user_id,
-    'bank_transfer_submitted',
+    (select email from auth.users where id = v_user_id),
     'order',
-    p_order_id::text,
+    'bank_transfer_submitted',
+    jsonb_build_object('order_number', v_order.order_number, 'payment_status', v_order.payment_status),
     jsonb_build_object(
       'order_number', v_order.order_number,
       'amount', v_amount,
@@ -311,14 +322,21 @@ begin
         paystack_reference = coalesce(nullif(paystack_reference, ''), v_submission.transfer_reference)
     where id = v_order.id;
 
-    insert into public.payment_audit_log (actor_user_id, action, target_type, target_id, details)
-    values (v_admin_id, 'bank_transfer_verified', 'order', v_order.id::text, jsonb_build_object(
-      'submission_id', v_submission.id,
-      'order_number', v_order.order_number,
-      'amount', v_submission.amount,
-      'transfer_reference', v_submission.transfer_reference,
-      'note', coalesce(btrim(p_note), '')
-    ));
+    insert into public.payment_audit_log (actor_id, actor_email, scope, action, previous_value, new_value)
+    values (
+      v_admin_id,
+      (select email from auth.users where id = v_admin_id),
+      'order',
+      'bank_transfer_verified',
+      jsonb_build_object('order_number', v_order.order_number, 'payment_status', v_order.payment_status),
+      jsonb_build_object(
+        'submission_id', v_submission.id,
+        'order_number', v_order.order_number,
+        'amount', v_submission.amount,
+        'transfer_reference', v_submission.transfer_reference,
+        'note', coalesce(btrim(p_note), '')
+      )
+    );
 
     -- Notify customer and sellers.
     insert into public.notifications (user_id, type, title, body)
@@ -351,14 +369,21 @@ begin
   set payment_status = case when payment_status = 'paid' then payment_status else 'failed' end
   where id = v_order.id;
 
-  insert into public.payment_audit_log (actor_user_id, action, target_type, target_id, details)
-  values (v_admin_id, 'bank_transfer_rejected', 'order', v_order.id::text, jsonb_build_object(
-    'submission_id', v_submission.id,
-    'order_number', v_order.order_number,
-    'amount', v_submission.amount,
-    'transfer_reference', v_submission.transfer_reference,
-    'note', coalesce(btrim(p_note), '')
-  ));
+  insert into public.payment_audit_log (actor_id, actor_email, scope, action, previous_value, new_value)
+  values (
+    v_admin_id,
+    (select email from auth.users where id = v_admin_id),
+    'order',
+    'bank_transfer_rejected',
+    jsonb_build_object('order_number', v_order.order_number, 'payment_status', v_order.payment_status),
+    jsonb_build_object(
+      'submission_id', v_submission.id,
+      'order_number', v_order.order_number,
+      'amount', v_submission.amount,
+      'transfer_reference', v_submission.transfer_reference,
+      'note', coalesce(btrim(p_note), '')
+    )
+  );
 
   insert into public.notifications (user_id, type, title, body)
   values (
