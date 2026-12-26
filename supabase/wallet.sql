@@ -383,7 +383,13 @@ begin
   perform pg_advisory_xact_lock(hashtext('hb_withdrawal:' || v_request.seller_user_id::text));
 
   if v_action = 'approve' then
-    select (public.get_seller_wallet()->>'available_earnings')::numeric into v_available;
+    select
+      coalesce((select sum(amount) from public.seller_wallet_transactions
+                where seller_user_id = v_request.seller_user_id and type = 'earning' and status = 'available'), 0)
+      - coalesce((select sum(abs(amount)) from public.seller_wallet_transactions
+                  where seller_user_id = v_request.seller_user_id and type = 'withdrawal'
+                    and status in ('pending', 'paid') and withdrawal_request_id <> p_request_id), 0)
+      into v_available;
     if v_request.amount > v_available then
       raise exception using errcode = '22023', message = 'Seller available balance is insufficient for this withdrawal.';
     end if;
