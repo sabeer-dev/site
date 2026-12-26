@@ -7,6 +7,7 @@ import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { NIGERIAN_STATES, SELLER_CATEGORY_OPTIONS, isValidNigerianPhone, normalizeNigerianPhone } from '../../lib/nigeria';
 import ConversationInbox from '../marketplace/ConversationInbox';
+import SellerWallet from './SellerWallet';
 import { Icon } from '../Icons';
 
 const TABS = [
@@ -16,6 +17,7 @@ const TABS = [
   { id: 'messages', label: 'Messages', icon: 'chat' },
   { id: 'notifications', label: 'Notifications', icon: 'bell' },
   { id: 'store', label: 'Store profile', icon: 'building' },
+  { id: 'wallet', label: 'Wallet', icon: 'wallet' },
   { id: 'payments', label: 'Bank & payouts', icon: 'settings' },
   { id: 'settings', label: 'Settings', icon: 'settings' }
 ];
@@ -1036,6 +1038,8 @@ export default function SellerDashboard({ email, profile }) {
               <ConversationInbox mode="seller" userId={userId} />
             </div>
           ) : null}
+
+          {tab === 'wallet' ? <SellerWallet userId={userId} /> : null}
 
           {tab === 'notifications' ? (
             <NotificationList

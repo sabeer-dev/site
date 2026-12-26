@@ -1,0 +1,23 @@
+import { redirect } from 'next/navigation';
+import AdminWithdrawalsClient from '../../../components/admin/AdminWithdrawalsClient';
+import { isSupabaseConfigured } from '../../../lib/supabase/config';
+import { createSupabaseServerClient } from '../../../lib/supabase/server';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Admin Seller Withdrawals', robots: { index: false, follow: false } };
+
+export default async function AdminWithdrawalsPage() {
+  if (!isSupabaseConfigured) redirect('/admin/login');
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/admin/login');
+
+  const { data: admin } = await supabase
+    .from('admin_users')
+    .select('email')
+    .eq('email', user.email)
+    .maybeSingle();
+  if (!admin) redirect('/admin/login');
+
+  return <AdminWithdrawalsClient />;
+}
