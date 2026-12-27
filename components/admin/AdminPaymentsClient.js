@@ -20,29 +20,36 @@ export default function AdminPaymentsClient() {
     company_account_name: '',
     paystack_subaccount_code: '',
     bank_transfer_enabled: true,
-    bank_transfer_instructions: ''
+    bank_transfer_instructions: '',
+    cod_enabled: false,
+    cod_instructions: 'Pay the courier in cash when your order is delivered.'
   });
   const [submissions, setSubmissions] = useState([]);
+  const [codOrders, setCodOrders] = useState([]);
   const [saving, setSaving] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState('');
   const [busySubmissionId, setBusySubmissionId] = useState('');
+  const [busyCodOrderId, setBusyCodOrderId] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [earningsResponse, banksResponse, submissionsResponse] = await Promise.all([
+      const [earningsResponse, banksResponse, submissionsResponse, codResponse] = await Promise.all([
         fetch('/api/admin/earnings', { cache: 'no-store' }),
         fetch('/api/payments/banks', { cache: 'no-store' }),
-        fetch('/api/admin/bank-transfer', { cache: 'no-store' })
+        fetch('/api/admin/bank-transfer', { cache: 'no-store' }),
+        fetch('/api/admin/cod', { cache: 'no-store' })
       ]);
       const earningsData = await earningsResponse.json();
       const banksData = await banksResponse.json();
       const submissionsData = await submissionsResponse.json();
+      const codData = await codResponse.json();
       if (!earningsResponse.ok) throw new Error(earningsData.error || 'Could not load payment settings.');
       setEarnings(earningsData);
       setBanks(banksData.banks || []);
       setSubmissions(Array.isArray(submissionsData.submissions) ? submissionsData.submissions : []);
+      setCodOrders(Array.isArray(codData.orders) ? codData.orders : []);
     } catch (caught) {
       setError(caught.message);
     } finally {
@@ -88,12 +95,14 @@ export default function AdminPaymentsClient() {
           company_account_name: settings.company_account_name,
           paystack_subaccount_code: settings.paystack_subaccount_code,
           bank_transfer_enabled: settings.bank_transfer_enabled,
-          bank_transfer_instructions: settings.bank_transfer_instructions
+          bank_transfer_instructions: settings.bank_transfer_instructions,
+          cod_enabled: settings.cod_enabled === true,
+          cod_instructions: settings.cod_instructions
         })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not save payment settings.');
-      setNotice('Payment settings saved. Bank transfer details are live and all changes were logged.');
+      setNotice('Payment settings saved. Bank transfer and cash-on-delivery options are live and all changes were logged.');
       await load();
     } catch (caught) {
       setError(caught.message);
@@ -159,6 +168,40 @@ export default function AdminPaymentsClient() {
       setError(caught.message);
     } finally {
       setBusySubmissionId('');
+    }
+  };
+
+  const reviewCod = async (order, action) => {
+    setBusyCodOrderId(order.id);
+    setError('');
+    setNotice('');
+    try {
+      let note = '';
+      if (action === 'reject') {
+        const answer = window.prompt(`Reason for rejecting cash on delivery for ${order.order_number}?`, 'Cash was not collected');
+        if (answer === null) return;
+        note = answer.trim();
+        if (!note) throw new Error('A rejection reason is required.');
+      } else {
+        const answer = window.prompt(`Confirm cash collected for ${order.order_number} (₦${Number(order.total_amount).toLocaleString('en-NG')})? (optional note)`, 'Cash received from courier');
+        if (answer === null) return;
+        note = answer.trim();
+      }
+      const response = await fetch('/api/admin/cod', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: order.id, action, note })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not review this cash-on-delivery order.');
+      setNotice(action === 'verify'
+        ? `Cash on delivery for ${order.order_number} confirmed and sellers credited.`
+        : `Cash on delivery for ${order.order_number} rejected. The customer was notified.`);
+      await load();
+    } catch (caught) {
+      setError(caught.message);
+    } finally {
+      setBusyCodOrderId('');
     }
   };
 
@@ -299,6 +342,27 @@ export default function AdminPaymentsClient() {
                       placeholder="Transfer the exact amount shown on your order. Use your order reference as the transfer narration."
                     />
                   </label>
+
+                  <label className="hb-checkbox-label">
+                    <input
+                      name="cod_enabled"
+                      type="checkbox"
+                      checked={settings.cod_enabled === true}
+                      onChange={updateSetting}
+                    />
+                    Enable cash on delivery as a payment option
+                  </label>
+                  <label>
+                    Cash on delivery instructions
+                    <textarea
+                      name="cod_instructions"
+                      rows={2}
+                      maxLength={1000}
+                      value={settings.cod_instructions || ''}
+                      onChange={updateSetting}
+                      placeholder="Pay the courier in cash when your order is delivered."
+                    />
+                  </label>
                   <button className="hb-btn hb-btn-primary" type="submit" disabled={saving}>
                     {saving ? 'Verifying and saving…' : 'Verify & save payment settings'}
                   </button>
@@ -375,6 +439,65 @@ export default function AdminPaymentsClient() {
               <section className="hb-dashboard-panel">
                 <div className="hb-dashboard-panel-heading">
                   <div>
+                    <span className="hb-dashboard-overline">Manual verification</span>
+                    <h2>Cash on delivery orders ({codOrders.length} pending)</h2>
+                    <p>Confirm cash collected by the courier before marking the order paid and crediting sellers.</p>
+                  </div>
+                </div>
+                {codOrders.length ? (
+                  <div className="hb-admin-payment-table-wrap">
+                    <table className="hb-admin-payment-table">
+                      <thead>
+                        <tr>
+                          <th>Order</th>
+                          <th>Customer</th>
+                          <th>Amount</th>
+                          <th>Delivery address</th>
+                          <th>Requested</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {codOrders.map((order) => (
+                          <tr key={order.id}>
+                            <td><strong>{order.order_number}</strong></td>
+                            <td><strong>{order.customer_name || 'Customer'}</strong><small>{order.customer_phone || ''}</small></td>
+                            <td><strong>{formatPrice(order.total_amount)}</strong></td>
+                            <td>{order.delivery_address || '—'}</td>
+                            <td>{formatDateTime(order.created_at)}</td>
+                            <td>
+                              <div className="hb-admin-inline-actions">
+                                <button
+                                  type="button"
+                                  className="hb-btn hb-btn-primary hb-btn-sm"
+                                  disabled={busyCodOrderId === order.id}
+                                  onClick={() => reviewCod(order, 'verify')}
+                                >
+                                  Confirm cash received
+                                </button>
+                                <button
+                                  type="button"
+                                  className="hb-text-btn"
+                                  disabled={busyCodOrderId === order.id}
+                                  onClick={() => reviewCod(order, 'reject')}
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="hb-dashboard-muted">No cash-on-delivery orders awaiting confirmation.</p>
+                )}
+              </section>
+
+              <section className="hb-dashboard-panel">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
                     <span className="hb-dashboard-overline">Earnings</span>
                     <h2>Fees, commissions & seller payouts</h2>
                     <p>Gateway charges are reported by Paystack and included in settlement reporting.</p>
@@ -429,7 +552,7 @@ export default function AdminPaymentsClient() {
                             <td>
                               {order.payment_status === 'paid' ? (
                                 <button type="button" className="hb-text-btn" disabled={busyOrderId === order.id} onClick={() => manageOrder(order, 'refund')}>Refund</button>
-                              ) : ['unpaid', 'awaiting_seller', 'ready_to_pay', 'pending_verification'].includes(order.payment_status) ? (
+                              ) : ['unpaid', 'awaiting_seller', 'ready_to_pay', 'pending_verification', 'cod_pending'].includes(order.payment_status) ? (
                                 <button type="button" className="hb-text-btn" disabled={busyOrderId === order.id} onClick={() => manageOrder(order, 'cancel')}>Cancel</button>
                               ) : null}
                             </td>

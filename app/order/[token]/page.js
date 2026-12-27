@@ -52,7 +52,9 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
     ? 'Paid'
     : paymentStatus === 'pending_verification'
       ? 'Payment submitted — verification pending'
-      : paymentStatus === 'ready_to_pay'
+      : paymentStatus === 'cod_pending'
+        ? 'Cash on delivery — awaiting confirmation'
+        : paymentStatus === 'ready_to_pay'
         ? 'Ready to pay'
         : paymentStatus === 'refunded'
           ? 'Refunded'
@@ -68,7 +70,7 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
           <section className="hb-order-success">
             <span className="hb-order-success-icon"><Icon name={paymentStatus === 'paid' ? 'check' : 'cart'} /></span>
             <span className="hb-kicker">
-              {paymentStatus === 'paid' ? 'Payment confirmed' : paymentStatus === 'pending_verification' ? 'Awaiting verification' : 'Order submitted'}
+              {paymentStatus === 'paid' ? 'Payment confirmed' : ['pending_verification', 'cod_pending'].includes(paymentStatus) ? 'Awaiting verification' : 'Order submitted'}
             </span>
             <h1>Thank you, {order.customer_name}</h1>
             <p>
@@ -76,7 +78,9 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
                 ? 'Your payment has been verified and your sellers have been notified.'
                 : paymentStatus === 'pending_verification'
                   ? 'Your bank transfer details were submitted. An administrator will verify the transfer against bank records before confirming your order.'
-                  : 'Sellers will confirm availability, price and delivery fee before your payment options open.'}
+                  : paymentStatus === 'cod_pending'
+                    ? 'Cash on delivery was selected. An administrator will confirm cash collection before your order is marked paid.'
+                    : 'Sellers will confirm availability, price and delivery fee before your payment options open.'}
             </p>
             <strong className="hb-order-number">Order {order.order_number}</strong>
             <span className="hb-order-status">{statusText}</span>

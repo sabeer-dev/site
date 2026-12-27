@@ -63,6 +63,7 @@ const PAYMENT_LABELS = {
   awaiting_seller: 'Awaiting seller quote',
   ready_to_pay: 'Ready to pay',
   pending_verification: 'Bank transfer submitted — awaiting admin verification',
+  cod_pending: 'Cash on delivery — awaiting admin confirmation',
   paid: 'Paid',
   refunded: 'Refunded',
   failed: 'Payment failed'

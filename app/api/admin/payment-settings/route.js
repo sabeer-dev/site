@@ -83,6 +83,14 @@ export async function POST(request) {
       if (transferError) throw transferError;
     }
 
+    if (body?.cod_enabled !== undefined || body?.cod_instructions !== undefined) {
+      const { error: codError } = await supabase.rpc('admin_update_payment_options', {
+        p_cod_enabled: body.cod_enabled === true,
+        p_cod_instructions: String(body.cod_instructions || '')
+      });
+      if (codError) throw codError;
+    }
+
     return Response.json({ status: 'ok', settings: data });
   } catch (error) {
     console.error('[Harvest Basket] Admin payment settings update failed.', error.message);

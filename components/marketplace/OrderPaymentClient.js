@@ -10,6 +10,7 @@ const STATUS_LABELS = {
   awaiting_seller: 'Waiting for seller confirmation',
   ready_to_pay: 'Ready to pay',
   pending_verification: 'Payment submitted — verification pending',
+  cod_pending: 'Cash on delivery — awaiting confirmation',
   paid: 'Paid',
   refunded: 'Refunded',
   failed: 'Payment failed'
@@ -17,11 +18,17 @@ const STATUS_LABELS = {
 
 export default function OrderPaymentClient({ order, justReturned = false, paymentReference = '' }) {
   const [paymentStatus, setPaymentStatus] = useState(order.payment_status || 'unpaid');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [checkout, setCheckout] = useState(null);
+  const [options, setOptions] = useState({
+    paystack_enabled: false,
+    flutterwave_enabled: false,
+    cod_enabled: false,
+    cod_instructions: ''
+  });
   const [banks, setBanks] = useState([]);
   const [transferRef, setTransferRef] = useState('');
   const [receipt, setReceipt] = useState(null);
@@ -38,6 +45,12 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
       }
     } catch {
       // Bank transfer details are optional until admin configures an account.
+    }
+    try {
+      const response = await fetch('/api/payments/options', { cache: 'no-store' });
+      if (response.ok) setOptions(await response.json());
+    } catch {
+      // Gateway options are optional until configured.
     }
     try {
       const response = await fetch('/api/payments/banks', { cache: 'no-store' });
@@ -79,7 +92,10 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
     let active = true;
     (async () => {
       try {
-        const response = await fetch('/api/payments/verify', {
+        const endpoint = paymentReference.startsWith('HB-FLW-')
+          ? '/api/payments/flutterwave/verify'
+          : '/api/payments/verify';
+        const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ order_id: order.id, reference: paymentReference })
@@ -94,25 +110,51 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
     return () => { active = false; };
   }, [justReturned, order.id, paymentReference]);
 
-  const payNow = async () => {
+  const payNow = async (provider) => {
     if (busy) return;
-    setBusy(true);
+    setBusy(provider);
     setError('');
     setNotice('');
     try {
-      const response = await fetch('/api/payments/initialize', {
+      const endpoint = provider === 'flutterwave'
+        ? '/api/payments/flutterwave/initialize'
+        : '/api/payments/initialize';
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order_id: order.id })
       });
       const data = await response.json();
       if (!response.ok || !data.authorization_url) {
-        throw new Error(data.error || 'Could not open Paystack checkout.');
+        throw new Error(data.error || `Could not open ${provider === 'flutterwave' ? 'Flutterwave' : 'Paystack'} checkout.`);
       }
       window.location.href = data.authorization_url;
     } catch (caught) {
       setError(caught.message || 'Could not start payment.');
-      setBusy(false);
+      setBusy('');
+    }
+  };
+
+  const chooseCod = async () => {
+    if (busy) return;
+    setBusy('cod');
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/payments/cod', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: order.id })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not choose cash on delivery.');
+      setPaymentStatus('cod_pending');
+      setNotice('Cash on delivery selected. Your order will be confirmed after an administrator verifies cash collected by the courier.');
+      void loadBankCheckout();
+    } catch (caught) {
+      setError(caught.message || 'Could not choose cash on delivery.');
+    } finally {
+      setBusy('');
     }
   };
 
@@ -192,7 +234,7 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
 
       {justReturned && paymentStatus !== 'paid' ? (
         <p className="hb-checkout-privacy" role="status">
-          We are confirming your payment with Paystack. This page updates automatically once the signed webhook arrives.
+          We are confirming your payment with the payment provider. This page updates automatically once the signed webhook arrives.
         </p>
       ) : null}
 
@@ -204,14 +246,37 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
 
       {paymentStatus === 'ready_to_pay' ? (
         <div className="hb-payment-methods">
-          <div className="hb-payment-method">
-            <h3>Pay online with Paystack</h3>
-            <p>Card, USSD, bank transfer or Paystack wallet. Verified automatically by Paystack webhook.</p>
-            <button className="hb-btn hb-btn-primary hb-btn-lg" type="button" onClick={payNow} disabled={busy}>
-              {busy ? 'Opening Paystack…' : `Pay ${formatPrice(knownTotal)} with Paystack`}
-              <Icon name="arrow-right" />
-            </button>
-          </div>
+          {options.paystack_enabled ? (
+            <div className="hb-payment-method">
+              <h3>Pay online with Paystack</h3>
+              <p>Card, USSD, bank transfer or Paystack wallet. Verified automatically by Paystack webhook.</p>
+              <button className="hb-btn hb-btn-primary hb-btn-lg" type="button" onClick={() => payNow('paystack')} disabled={Boolean(busy)}>
+                {busy === 'paystack' ? 'Opening Paystack…' : `Pay ${formatPrice(knownTotal)} with Paystack`}
+                <Icon name="arrow-right" />
+              </button>
+            </div>
+          ) : null}
+
+          {options.flutterwave_enabled ? (
+            <div className="hb-payment-method">
+              <h3>Pay online with Flutterwave</h3>
+              <p>Card, USSD, bank transfer or mobile money. Verified automatically by Flutterwave webhook.</p>
+              <button className="hb-btn hb-btn-primary hb-btn-lg" type="button" onClick={() => payNow('flutterwave')} disabled={Boolean(busy)}>
+                {busy === 'flutterwave' ? 'Opening Flutterwave…' : `Pay ${formatPrice(knownTotal)} with Flutterwave`}
+                <Icon name="arrow-right" />
+              </button>
+            </div>
+          ) : null}
+
+          {options.cod_enabled ? (
+            <div className="hb-payment-method">
+              <h3>Cash on delivery</h3>
+              <p>{options.cod_instructions || 'Pay the courier in cash when your order is delivered.'}</p>
+              <button className="hb-btn hb-btn-outline" type="button" onClick={chooseCod} disabled={Boolean(busy)}>
+                {busy === 'cod' ? 'Selecting…' : 'Choose cash on delivery'}
+              </button>
+            </div>
+          ) : null}
 
           {bank?.enabled ? (
             <div className="hb-payment-method">
@@ -226,7 +291,7 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
                   <div><dt>Order reference</dt><dd className="hb-mono">{checkout.order_number}</dd></div>
                 </dl>
               ) : (
-                <p className="hb-dashboard-muted">Bank transfer details are being configured by the administrator. Please use Paystack for now.</p>
+                <p className="hb-dashboard-muted">Bank transfer details are being configured by the administrator. Please use an enabled online payment option for now.</p>
               )}
               {bank.instructions ? <p className="hb-order-delivery-note">{bank.instructions}</p> : null}
               <button
@@ -276,6 +341,15 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
           <span>
             Payment submitted{checkout?.submission?.transfer_reference ? ` (reference ${checkout.submission.transfer_reference})` : ''}.
             An administrator is verifying your transfer against bank records. Your order will be confirmed after verification.
+          </span>
+        </div>
+      ) : null}
+
+      {paymentStatus === 'cod_pending' ? (
+        <div className="hb-order-paid-note" role="status">
+          <Icon name="clock" />
+          <span>
+            Cash on delivery selected. An administrator will confirm cash collection before your order is marked paid.
           </span>
         </div>
       ) : null}
