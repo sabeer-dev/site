@@ -133,8 +133,6 @@ export default function CustomerDashboard({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const initialConversationId = searchParams.get('conversation') || '';
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const section = useMemo(() => {
     const key = (pathname || '').split('/').filter(Boolean)[1] || 'overview';
