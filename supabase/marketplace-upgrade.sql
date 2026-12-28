@@ -393,7 +393,7 @@ begin
   if char_length(v_name) not between 2 and 160
     or char_length(v_description) > 2000
     or char_length(v_image) not between 1 and 1000
-    or v_price is null or v_price <= 0 or v_price > 100000000
+    or p_price is null or p_price <= 0 or p_price > 100000000
     or p_stock_quantity is null or p_stock_quantity < 0 or p_stock_quantity > 1000000
     or char_length(v_note) > 300 then
     raise exception using errcode = '22023', message = 'Please check the product name, image, price and stock quantity.';
