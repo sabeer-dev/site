@@ -18,6 +18,8 @@ export default function AdminPaymentsClient() {
     company_bank_name: '',
     company_account_number: '',
     company_account_name: '',
+    payment_phone: '',
+    whatsapp_number: '',
     paystack_subaccount_code: '',
     bank_transfer_enabled: true,
     bank_transfer_instructions: '',
@@ -90,9 +92,12 @@ export default function AdminPaymentsClient() {
           customer_service_fee: Number(settings.customer_service_fee),
           seller_commission_percent: Number(settings.seller_commission_percent),
           company_bank_code: settings.company_bank_code,
-          company_bank_name: banks.find((bank) => bank.code === settings.company_bank_code)?.name || '',
+          company_bank_name: String(settings.company_bank_name || '').trim()
+            || banks.find((bank) => bank.code === settings.company_bank_code)?.name || '',
           company_account_number: settings.company_account_number,
           company_account_name: settings.company_account_name,
+          payment_phone: String(settings.payment_phone || '').trim(),
+          whatsapp_number: String(settings.whatsapp_number || '').trim(),
           paystack_subaccount_code: settings.paystack_subaccount_code,
           bank_transfer_enabled: settings.bank_transfer_enabled,
           bank_transfer_instructions: settings.bank_transfer_instructions,
@@ -308,6 +313,33 @@ export default function AdminPaymentsClient() {
                     Paystack subaccount code (optional)
                     <input name="paystack_subaccount_code" maxLength={80} value={settings.paystack_subaccount_code || ''} onChange={updateSetting} />
                   </label>
+
+                  <div className="hb-seller-form-grid">
+                    <label>
+                      Payment phone number (shown to customers)
+                      <input
+                        name="payment_phone"
+                        type="tel"
+                        inputMode="tel"
+                        maxLength={30}
+                        placeholder="e.g. 08031234567"
+                        value={settings.payment_phone || ''}
+                        onChange={updateSetting}
+                      />
+                    </label>
+                    <label>
+                      WhatsApp contact number (shown to customers)
+                      <input
+                        name="whatsapp_number"
+                        type="tel"
+                        inputMode="tel"
+                        maxLength={30}
+                        placeholder="e.g. 2348031234567"
+                        value={settings.whatsapp_number || ''}
+                        onChange={updateSetting}
+                      />
+                    </label>
+                  </div>
 
                   <div className="hb-seller-form-grid">
                     <label>

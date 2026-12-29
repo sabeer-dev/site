@@ -132,7 +132,7 @@ export default function ShopClient({ catalog, initialQuery = '', initialCategory
     setActiveFilter(category || null);
     document.getElementById('browse-products')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const addToCart = (item) => {
+  const addToCart = (item, options = {}) => {
     setCart((current) => {
       const existing = current.find((entry) => entry.id === item.id);
       const next = existing
@@ -141,7 +141,7 @@ export default function ShopClient({ catalog, initialQuery = '', initialCategory
       saveCart(next);
       return next;
     });
-    setCartOpen(true);
+    if (options.openDrawer !== false) setCartOpen(true);
   };
   const toggleFavorite = (id) => setFavorites((current) => current.includes(id) ? current.filter((v) => v !== id) : [...current, id]);
   const togglePriceAlert = (id) => setPriceAlerts((current) => current.includes(id) ? current.filter((v) => v !== id) : [...current, id]);

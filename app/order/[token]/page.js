@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { formatPrice, formatDateTime } from '../../../lib/format';
 import { requireCustomerAccess } from '../../../lib/customer-access';
@@ -70,17 +71,31 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
           <section className="hb-order-success">
             <span className="hb-order-success-icon"><Icon name={paymentStatus === 'paid' ? 'check' : 'cart'} /></span>
             <span className="hb-kicker">
-              {paymentStatus === 'paid' ? 'Payment confirmed' : ['pending_verification', 'cod_pending'].includes(paymentStatus) ? 'Awaiting verification' : 'Order submitted'}
+              {paymentStatus === 'paid'
+                ? 'Payment confirmed'
+                : ['pending_verification', 'cod_pending'].includes(paymentStatus)
+                  ? 'Awaiting verification'
+                  : paymentStatus === 'ready_to_pay'
+                    ? 'Ready for payment'
+                    : paymentStatus === 'failed'
+                      ? 'Payment not verified'
+                      : 'Order submitted'}
             </span>
             <h1>Thank you, {order.customer_name}</h1>
             <p>
               {paymentStatus === 'paid'
                 ? 'Your payment has been verified and your sellers have been notified.'
-                : paymentStatus === 'pending_verification'
-                  ? 'Your bank transfer details were submitted. An administrator will verify the transfer against bank records before confirming your order.'
-                  : paymentStatus === 'cod_pending'
-                    ? 'Cash on delivery was selected. An administrator will confirm cash collection before your order is marked paid.'
-                    : 'Sellers will confirm availability, price and delivery fee before your payment options open.'}
+                : paymentStatus === 'ready_to_pay'
+                  ? "Your final total is ready. Click Pay Now below to see the administrator's payment details and send your transfer."
+                  : paymentStatus === 'pending_verification'
+                    ? 'Your bank transfer details were submitted. An administrator will verify the transfer against bank records before confirming your order.'
+                    : paymentStatus === 'cod_pending'
+                      ? 'Cash on delivery was selected. An administrator will confirm cash collection before your order is marked paid.'
+                      : paymentStatus === 'refunded'
+                        ? 'This order has been refunded.'
+                        : paymentStatus === 'failed'
+                          ? 'Your payment could not be verified. Review the details, submit a new transfer reference below or contact support.'
+                          : 'Sellers will confirm availability, price and delivery fee before your payment options open.'}
             </p>
             <strong className="hb-order-number">Order {order.order_number}</strong>
             <span className="hb-order-status">{statusText}</span>
@@ -127,9 +142,24 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
           <section className="hb-order-card hb-order-delivery" aria-labelledby="hb-order-delivery-title">
             <h2 id="hb-order-delivery-title">Delivery information</h2>
             <p><strong>{order.customer_name}</strong></p>
-            <p>{order.customer_phone} · {order.customer_email}</p>
+            <p>
+              {order.customer_phone} · {order.customer_email}
+              {order.customer_whatsapp ? ` · WhatsApp ${order.customer_whatsapp}` : ''}
+            </p>
             <p>{order.delivery_address}</p>
-            <p className="hb-order-delivery-note">A seller will confirm availability and delivery charges before fulfilment.</p>
+            {order.delivery_city || order.delivery_state ? (
+              <p>{[order.delivery_city, order.delivery_state].filter(Boolean).join(', ')}</p>
+            ) : null}
+            <p className="hb-order-delivery-note">
+              {['unpaid', 'awaiting_seller'].includes(paymentStatus)
+                ? 'A seller will confirm availability and delivery charges before fulfilment.'
+                : 'Keep your phone and WhatsApp reachable for delivery updates.'}
+            </p>
+            <div className="hb-checkout-auth-actions">
+              <Link className="hb-btn hb-btn-outline" href={`/account/messages?order=${encodeURIComponent(order.id)}&subject=${encodeURIComponent(`Order ${order.order_number}`)}`}>
+                Contact Admin about this order
+              </Link>
+            </div>
           </section>
         </div>
       </main>

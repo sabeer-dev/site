@@ -117,6 +117,14 @@ function OrderCard({ order }) {
           refundReason={order.refund_reason}
         />
       </details>
+      <div className="hb-dashboard-order-contact">
+        <Link
+          className="hb-btn hb-btn-outline hb-btn-sm"
+          href={`/account/messages?order=${encodeURIComponent(order.id)}&subject=${encodeURIComponent(`Order ${order.order_number}`)}`}
+        >
+          <Icon name="chat" /> Contact Admin about this order
+        </Link>
+      </div>
     </article>
   );
 }

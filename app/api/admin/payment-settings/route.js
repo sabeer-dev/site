@@ -91,7 +91,16 @@ export async function POST(request) {
       if (codError) throw codError;
     }
 
-    return Response.json({ status: 'ok', settings: data });
+    if (body?.payment_phone !== undefined || body?.whatsapp_number !== undefined) {
+      const { error: contactError } = await supabase.rpc('admin_update_payment_contacts', {
+        p_payment_phone: String(body.payment_phone || '').trim(),
+        p_whatsapp_number: String(body.whatsapp_number || '').trim()
+      });
+      if (contactError) throw contactError;
+    }
+
+    const refreshed = await supabase.rpc('admin_get_payment_settings');
+    return Response.json({ status: 'ok', settings: refreshed.error ? data : refreshed.data });
   } catch (error) {
     console.error('[Harvest Basket] Admin payment settings update failed.', error.message);
     return Response.json({ error: error.message || 'Could not save payment settings.' }, { status: 502 });

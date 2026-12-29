@@ -8,6 +8,7 @@ import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { readCart, saveCart, subscribeToCart } from '../../lib/cart-store';
 import { cartCount, cartSubtotal, getUnit } from '../../lib/marketplace';
 import { formatPrice } from '../../lib/format';
+import { NIGERIAN_STATES } from '../../lib/nigeria';
 import { Icon } from '../Icons';
 
 function sellerIdentity(seller) {
@@ -60,7 +61,10 @@ export default function CheckoutClient({ catalog, serviceFee = 200 }) {
   const [customer, setCustomer] = useState({
     name: '',
     phone: '',
+    whatsapp: '',
     email: '',
+    state: '',
+    city: '',
     address: ''
   });
   const subtotal = cartSubtotal(items);
@@ -101,7 +105,10 @@ export default function CheckoutClient({ catalog, serviceFee = 200 }) {
         setCustomer((current) => ({
           name: current.name || profile?.full_name || metadata.full_name || '',
           phone: current.phone || profile?.phone || metadata.phone || '',
+          whatsapp: current.whatsapp || profile?.phone || metadata.phone || '',
           email: current.email || currentUser.email || '',
+          state: current.state,
+          city: current.city,
           address: current.address
         }));
       }
@@ -191,7 +198,10 @@ export default function CheckoutClient({ catalog, serviceFee = 200 }) {
           seller_id: item.seller_id,
           quantity: item.qty,
           price: item.price
-        }))
+        })),
+        p_customer_whatsapp: customer.whatsapp.trim(),
+        p_delivery_state: customer.state.trim(),
+        p_delivery_city: customer.city.trim()
       });
       if (error) {
         const missingMigration = error.code === 'PGRST202' || error.code === 'PGRST203';
@@ -283,7 +293,7 @@ export default function CheckoutClient({ catalog, serviceFee = 200 }) {
                 <strong className="hb-checkout-total-value">{formatPrice(subtotal + serviceFee)}</strong>
               </div>
               <p className="hb-checkout-delivery-note">
-                Each seller confirms availability, price and delivery fee before you pay. Your final total is shown on the order page, and payment is processed securely through Paystack after server-side verification.
+                Each seller confirms availability, price and delivery fee before you pay. Your exact final total and the administrator&apos;s bank transfer details are shown on your order page before you send any money.
               </p>
             </section>
 
@@ -320,9 +330,26 @@ export default function CheckoutClient({ catalog, serviceFee = 200 }) {
                   <input name="phone" type="tel" autoComplete="tel" inputMode="tel" minLength={7} maxLength={25} pattern="[0-9+() .-]{7,25}" required value={customer.phone} onChange={handleCustomerChange} />
                 </label>
                 <label>
+                  WhatsApp number
+                  <input name="whatsapp" type="tel" autoComplete="tel" inputMode="tel" minLength={7} maxLength={25} pattern="[0-9+() .-]{7,25}" required value={customer.whatsapp} onChange={handleCustomerChange} placeholder="e.g. 08031234567" />
+                </label>
+                <label>
                   Email address
                   <input name="email" type="email" autoComplete="email" maxLength={254} required value={customer.email} onChange={handleCustomerChange} />
                 </label>
+                <div className="hb-seller-form-grid">
+                  <label>
+                    State
+                    <select name="state" autoComplete="address-level1" required value={customer.state} onChange={handleCustomerChange}>
+                      <option value="">Select state</option>
+                      {NIGERIAN_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    City / town
+                    <input name="city" type="text" autoComplete="address-level2" minLength={2} maxLength={80} required value={customer.city} onChange={handleCustomerChange} />
+                  </label>
+                </div>
                 <label>
                   Delivery address
                   <textarea name="address" autoComplete="street-address" minLength={8} maxLength={1000} rows={4} required value={customer.address} onChange={handleCustomerChange} />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { addCartItem } from '../../lib/cart-store';
 import { formatPrice } from '../../lib/format';
@@ -10,14 +11,23 @@ function sellerKey(seller) {
 }
 
 export default function ProductPurchaseOptions({ product, sellers, unit }) {
+  const router = useRouter();
   const [selectedKey, setSelectedKey] = useState(sellers[0] ? sellerKey(sellers[0]) : '');
+  const [qty, setQty] = useState(1);
   const [status, setStatus] = useState('');
   const selectedSeller = sellers.find((seller) => sellerKey(seller) === selectedKey);
+  const quantity = Math.min(999, Math.max(1, Number(qty) || 1));
+  const price = selectedSeller ? Number(selectedSeller.price) : 0;
 
-  const add = () => {
-    if (!selectedSeller || Number(selectedSeller.price) <= 0) return;
+  const updateQty = (value) => {
+    const next = Math.floor(Number(value) || 1);
+    setQty(Math.min(999, Math.max(1, next)));
+  };
+
+  const buildItem = () => {
+    if (!selectedSeller || price <= 0) return null;
     const sellerId = selectedSeller.id || null;
-    const item = {
+    return {
       id: `${product.id}:${sellerKey(selectedSeller)}`,
       product_id: product.id,
       seller_id: sellerId,
@@ -25,17 +35,32 @@ export default function ProductPurchaseOptions({ product, sellers, unit }) {
       description: product.description || '',
       category: product.categoryLabel || '',
       image: product.image,
-      price: Number(selectedSeller.price),
+      price,
       unit,
       shop: selectedSeller.shop,
       location: selectedSeller.location,
-      qty: 1
+      qty: quantity
     };
+  };
+
+  const add = () => {
+    const item = buildItem();
+    if (!item) return;
     if (!addCartItem(item)) {
       setStatus('Could not save this item in browser storage. Check your storage settings and try again.');
       return;
     }
-    setStatus(`${product.name} added to your cart.`);
+    setStatus(`${quantity} × ${product.name} added to your cart.`);
+  };
+
+  const buyNow = () => {
+    const item = buildItem();
+    if (!item) return;
+    if (!addCartItem(item)) {
+      setStatus('Could not save this item in browser storage. Check your storage settings and try again.');
+      return;
+    }
+    router.push('/checkout');
   };
 
   return (
@@ -56,9 +81,35 @@ export default function ProductPurchaseOptions({ product, sellers, unit }) {
           Seller: <strong>{selectedSeller.shop}</strong> · {selectedSeller.location}
         </p>
       ) : null}
-      <button className="btn btn-primary" type="button" onClick={add} disabled={!selectedSeller || Number(selectedSeller.price) <= 0}>
-        <Icon name="cart" /> Add to Cart
-      </button>
+      <div className="hb-product-qty-row">
+        <label htmlFor="hb-product-detail-qty">Quantity</label>
+        <div className="hb-qty-stepper">
+          <button type="button" aria-label="Decrease quantity" onClick={() => updateQty(quantity - 1)} disabled={quantity <= 1}>−</button>
+          <input
+            id="hb-product-detail-qty"
+            type="number"
+            min="1"
+            max="999"
+            inputMode="numeric"
+            value={quantity}
+            onChange={(event) => updateQty(event.target.value)}
+          />
+          <button type="button" aria-label="Increase quantity" onClick={() => updateQty(quantity + 1)} disabled={quantity >= 999}>+</button>
+        </div>
+        {selectedSeller ? (
+          <span className="hb-product-line-total">
+            Total: <strong>{formatPrice(price * quantity)}</strong>
+          </span>
+        ) : null}
+      </div>
+      <div className="hb-product-purchase-actions">
+        <button className="btn btn-primary" type="button" onClick={add} disabled={!selectedSeller || price <= 0}>
+          <Icon name="cart" /> Add to Cart
+        </button>
+        <button className="hb-btn hb-buy-now-btn" type="button" onClick={buyNow} disabled={!selectedSeller || price <= 0}>
+          Buy Now <Icon name="arrow-right" />
+        </button>
+      </div>
       {status ? <p className="hb-purchase-status" role="status">{status}</p> : null}
     </div>
   );

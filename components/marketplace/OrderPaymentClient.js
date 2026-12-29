@@ -5,6 +5,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatPrice } from '../../lib/format';
 import { Icon } from '../Icons';
 
+function whatsappHref(number, message) {
+  const digits = String(number || '').replace(/\D/g, '');
+  if (digits.length < 10) return '';
+  const international = digits.startsWith('0')
+    ? `234${digits.slice(1)}`
+    : digits.startsWith('234')
+      ? digits
+      : digits.length === 10
+        ? `234${digits}`
+        : digits;
+  return `https://wa.me/${international}?text=${encodeURIComponent(message)}`;
+}
+
 const STATUS_LABELS = {
   unpaid: 'Awaiting order review',
   awaiting_seller: 'Waiting for seller confirmation',
@@ -33,6 +46,7 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
   const [transferRef, setTransferRef] = useState('');
   const [receipt, setReceipt] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
 
   const loadBankCheckout = useCallback(async () => {
     try {
@@ -206,6 +220,12 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
   const bankName = bank?.bank_name
     || banks.find((item) => String(item.code) === String(bank?.bank_code))?.name
     || (bank?.bank_code ? `Bank code ${bank.bank_code}` : '');
+  const orderReference = checkout?.order_number || order.order_number || '';
+  const whatsappMessage = `Hello Harvest Basket, I want to pay for order ${orderReference} (${formatPrice(exactAmount)}).`;
+  const supportWhatsApp = whatsappHref(bank?.whatsapp_number || '', whatsappMessage);
+  const rejectedSubmission = checkout?.submission?.status === 'rejected' ? checkout.submission : null;
+  const canPayNow = paymentStatus === 'ready_to_pay'
+    || (paymentStatus === 'failed' && String(order.status || '').toLowerCase() !== 'cancelled');
 
   return (
     <section className="hb-order-card hb-order-payment" aria-labelledby="hb-order-payment-title">
@@ -244,7 +264,35 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
         </p>
       ) : null}
 
-      {paymentStatus === 'ready_to_pay' ? (
+      {paymentStatus === 'failed' && rejectedSubmission ? (
+        <p className="hb-checkout-status is-error" role="alert">
+          Your previous transfer submission was rejected{rejectedSubmission.review_note ? `: ${rejectedSubmission.review_note}.` : '.'}
+          {' '}Check your payment details and submit a new transfer reference below, or contact Admin on WhatsApp for help.
+        </p>
+      ) : null}
+
+      {canPayNow && !showPayment ? (
+        <div className="hb-pay-now-card">
+          <div>
+            <span className="hb-order-paid-note-kicker">{paymentStatus === 'failed' ? 'Previous payment not verified' : 'Final amount confirmed'}</span>
+            <h3>
+              {paymentStatus === 'failed'
+                ? `Try paying ${formatPrice(exactAmount)} again for order ${orderReference}`
+                : `Pay ${formatPrice(exactAmount)} for order ${orderReference}`}
+            </h3>
+            <p>
+              {paymentStatus === 'failed'
+                ? "Click Pay Now to reopen the administrator's payment details and submit a new transfer reference."
+                : "Click Pay Now to see the administrator's configured payment details, copy the account number and submit your transfer reference."}
+            </p>
+          </div>
+          <button className="hb-btn hb-btn-primary hb-btn-lg" type="button" onClick={() => setShowPayment(true)}>
+            Pay Now <Icon name="arrow-right" />
+          </button>
+        </div>
+      ) : null}
+
+      {canPayNow && showPayment ? (
         <div className="hb-payment-methods">
           {options.paystack_enabled ? (
             <div className="hb-payment-method">
@@ -288,20 +336,38 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
                   <div><dt>Account name</dt><dd>{bank.account_name}</dd></div>
                   <div><dt>Account number</dt><dd className="hb-mono">{bank.account_number}</dd></div>
                   <div><dt>Exact transfer amount</dt><dd><strong>{formatPrice(exactAmount)}</strong></dd></div>
-                  <div><dt>Order reference</dt><dd className="hb-mono">{checkout.order_number}</dd></div>
+                  <div><dt>Order reference</dt><dd className="hb-mono">{orderReference}</dd></div>
+                  {bank.payment_phone ? (
+                    <div><dt>Payment phone number</dt><dd className="hb-mono">{bank.payment_phone}</dd></div>
+                  ) : null}
+                  {bank.whatsapp_number ? (
+                    <div><dt>WhatsApp support</dt><dd className="hb-mono">{bank.whatsapp_number}</dd></div>
+                  ) : null}
                 </dl>
               ) : (
                 <p className="hb-dashboard-muted">Bank transfer details are being configured by the administrator. Please use an enabled online payment option for now.</p>
               )}
               {bank.instructions ? <p className="hb-order-delivery-note">{bank.instructions}</p> : null}
-              <button
-                type="button"
-                className="hb-btn hb-btn-outline"
-                onClick={() => copyAccountNumber(bank.account_number)}
-                disabled={!bank.account_number}
-              >
-                {copied ? 'Copied account number' : 'Copy account number'}
-              </button>
+              <div className="hb-bank-actions">
+                <button
+                  type="button"
+                  className="hb-btn hb-btn-outline"
+                  onClick={() => copyAccountNumber(bank.account_number)}
+                  disabled={!bank.account_number}
+                >
+                  {copied ? 'Copied account number' : 'Copy Account Number'}
+                </button>
+                {supportWhatsApp ? (
+                  <a
+                    className="hb-btn hb-whatsapp-btn"
+                    href={supportWhatsApp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon name="chat" /> Contact Admin on WhatsApp
+                  </a>
+                ) : null}
+              </div>
 
               {bank.account_number && bank.account_name ? (
                 <form className="hb-payment-proof-form" onSubmit={submitBankTransfer}>
@@ -325,7 +391,7 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
                     />
                   </label>
                   <button className="hb-btn hb-btn-primary" type="submit" disabled={submitting || transferRef.trim().length < 4}>
-                    {submitting ? 'Submitting…' : "I've made payment"}
+                    {submitting ? 'Submitting…' : 'I Have Made Payment'}
                   </button>
                   <small>Submitting does not mark your order as paid. An administrator must verify the transfer first.</small>
                 </form>

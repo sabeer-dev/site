@@ -61,13 +61,16 @@ create table if not exists public.seller_order_confirmations (
   order_id uuid not null references public.orders (id) on delete cascade,
   seller_user_id uuid not null references auth.users (id) on delete cascade,
   items_subtotal bigint not null check (items_subtotal >= 0),
-  delivery_fee bigint not null check (delivery_fee >= 0),
+  delivery_fee bigint not null default 0 check (delivery_fee >= 0),
   status text not null default 'pending' check (status in ('pending', 'confirmed', 'declined')),
   note text not null default '',
   confirmed_at timestamptz,
   created_at timestamptz not null default now(),
   unique (order_id, seller_user_id)
 );
+
+alter table public.seller_order_confirmations
+  alter column delivery_fee set default 0;
 
 alter table public.payment_settings enable row level security;
 alter table public.seller_bank_accounts enable row level security;
@@ -365,44 +368,71 @@ end;
 $$;
 
 -- Create one confirmation row for each seller involved in an order.
-create or replace function public.create_order_seller_confirmations()
-returns trigger
+-- Called by place_customer_order after all order_items are inserted.
+-- Orders placed before this existed must not wait on an orders-row trigger,
+-- which fires before any order_items are present.
+drop trigger if exists create_order_seller_confirmations on public.orders;
+drop function if exists public.create_order_seller_confirmations();
+
+create or replace function public.sync_order_seller_confirmations(p_order_id uuid)
+returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
 declare
+  v_order public.orders;
   v_seller_user_id uuid;
+  v_service_fee bigint;
+  v_total bigint;
 begin
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then
+    return jsonb_build_object('status', 'order_not_found');
+  end if;
+
+  select coalesce(customer_service_fee, 200) into v_service_fee
+  from public.payment_settings where id;
+
   for v_seller_user_id in
     select distinct s.seller_user_id
     from public.order_items oi
     join public.sellers s on s.id = oi.seller_id
-    where oi.order_id = new.id
+    where oi.order_id = p_order_id
       and s.seller_user_id is not null
   loop
-    insert into public.seller_order_confirmations (order_id, seller_user_id, items_subtotal)
-    select new.id, v_seller_user_id, coalesce(sum(oi.line_total), 0)
+    insert into public.seller_order_confirmations (order_id, seller_user_id, items_subtotal, delivery_fee)
+    select p_order_id, v_seller_user_id, coalesce(sum(oi.line_total), 0), 0
     from public.order_items oi
     join public.sellers s on s.id = oi.seller_id
-    where oi.order_id = new.id
+    where oi.order_id = p_order_id
       and s.seller_user_id = v_seller_user_id
     on conflict (order_id, seller_user_id) do nothing;
   end loop;
 
-  update public.orders
-  set payment_status = 'awaiting_seller'
-  where id = new.id
-    and exists (select 1 from public.seller_order_confirmations where order_id = new.id);
+  -- Legacy catalogue listings have no seller account to confirm a quote.
+  -- They use the fixed listed price, so make the order payable immediately.
+  if not exists (select 1 from public.seller_order_confirmations where order_id = p_order_id) then
+    v_total := coalesce(v_order.items_subtotal, 0) + coalesce(v_service_fee, 200);
+    update public.orders
+    set service_fee = coalesce(v_service_fee, 200),
+        delivery_fee = 0,
+        total_amount = v_total,
+        payment_amount = v_total * 100,
+        payment_status = 'ready_to_pay'
+    where id = p_order_id;
+  else
+    update public.orders
+    set payment_status = 'awaiting_seller',
+        service_fee = coalesce(v_service_fee, 200)
+    where id = p_order_id;
+  end if;
 
-  return new;
+  return jsonb_build_object('status', 'ok');
 end;
 $$;
 
-drop trigger if exists create_order_seller_confirmations on public.orders;
-create trigger create_order_seller_confirmations
-  after insert on public.orders
-  for each row execute function public.create_order_seller_confirmations();
+revoke all on function public.sync_order_seller_confirmations(uuid) from public, anon, authenticated;
 
 -- Sellers confirm availability, price and their own delivery charge before payment.
 create or replace function public.confirm_seller_order_quote(
@@ -425,6 +455,7 @@ declare
   v_commission_percent numeric;
   v_commission bigint;
   v_delivery_total bigint;
+  v_service_fee bigint;
 begin
   select role into v_role from public.account_roles where user_id = v_user_id;
   if v_role is distinct from 'seller' then
@@ -507,8 +538,14 @@ begin
   from public.seller_order_confirmations
   where order_id = p_order_id and status = 'confirmed';
 
+  select coalesce(customer_service_fee, 200) into v_service_fee
+  from public.payment_settings where id;
+
   update public.orders
-  set delivery_fee = v_delivery_total,
+  set service_fee = coalesce(v_service_fee, 200),
+      delivery_fee = v_delivery_total,
+      total_amount = items_subtotal + v_delivery_total + coalesce(v_service_fee, 200),
+      payment_amount = (items_subtotal + v_delivery_total + coalesce(v_service_fee, 200)) * 100,
       payment_status = case when v_remaining = 0 then 'ready_to_pay' else 'awaiting_seller' end
   where id = p_order_id;
 

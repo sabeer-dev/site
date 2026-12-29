@@ -45,6 +45,19 @@ function normalizeOrderStatus(status) {
   return status === 'fulfilled' ? 'completed' : status;
 }
 
+function whatsappLink(phone, message) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 10) return '';
+  const international = digits.startsWith('0')
+    ? `234${digits.slice(1)}`
+    : digits.startsWith('234')
+      ? digits
+      : digits.length === 10
+        ? `234${digits}`
+        : digits;
+  return `https://wa.me/${international}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
+}
+
 const emptySeller = () => ({ id: null, shop: '', location: '', note: '', price: '' });
 
 function blankForm(categories) {
@@ -149,6 +162,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     customers: [],
     orders: [],
     feedback: [],
+    submissions: [],
     settings: {},
     loading: true,
     error: '',
@@ -177,7 +191,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     const missing = [sellerResult.error, customerResult.error, orderResult.error, feedbackResult.error, settingsResult.error].find(isMissingUpgrade);
     if (missing) {
       setOps({
-        sellers: [], customers: [], orders: [], feedback: [], settings: {},
+        sellers: [], customers: [], orders: [], feedback: [], submissions: [], settings: {},
         loading: false,
         error: 'Seller, buyer, order and support tools are not enabled yet. Run supabase/marketplace-upgrade.sql in Supabase, then reload this page.',
         setupNeeded: true
@@ -191,12 +205,24 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
       return;
     }
 
+    let submissions = [];
+    try {
+      const submissionResponse = await fetch('/api/admin/bank-transfer', { cache: 'no-store' });
+      if (submissionResponse.ok) {
+        const submissionData = await submissionResponse.json();
+        submissions = Array.isArray(submissionData.submissions) ? submissionData.submissions : [];
+      }
+    } catch {
+      // Payment proof panel is optional in the admin dashboard; full history remains on /admin/payments.
+    }
+
     const nextSettings = settingsResult.data && typeof settingsResult.data === 'object' ? settingsResult.data : {};
     setOps({
       sellers: Array.isArray(sellerResult.data) ? sellerResult.data : [],
       customers: Array.isArray(customerResult.data) ? customerResult.data : [],
       orders: Array.isArray(orderResult.data) ? orderResult.data : [],
       feedback: Array.isArray(feedbackResult.data) ? feedbackResult.data : [],
+      submissions,
       settings: nextSettings,
       loading: false,
       error: '',
@@ -551,6 +577,44 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     }
   };
 
+  const reviewSubmission = async (submission, action) => {
+    if (opsBusyId) return;
+    setError('');
+    setMessage('');
+    let note = '';
+    if (action === 'reject') {
+      const answer = window.prompt(`Reason for rejecting transfer ${submission.transfer_reference || submission.id}?`, 'Transfer not found in bank records');
+      if (answer === null) return;
+      note = answer.trim();
+      if (!note) {
+        setError('A rejection reason is required.');
+        return;
+      }
+    } else {
+      const answer = window.prompt(`Confirm receipt of ${formatPrice(submission.amount)} for ${submission.order_number} against bank records? (optional note)`, 'Verified against bank statement');
+      if (answer === null) return;
+      note = answer.trim();
+    }
+    setOpsBusyId(`submission:${submission.id}`);
+    try {
+      const response = await fetch('/api/admin/bank-transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submission_id: submission.id, action, note })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not review this bank transfer.');
+      await loadOperations();
+      setMessage(action === 'verify'
+        ? `Transfer for ${submission.order_number} verified. The order is now marked paid and sellers were notified.`
+        : `Transfer for ${submission.order_number} rejected. The customer was notified.`);
+    } catch (submissionError) {
+      setError(submissionError.message || 'Could not review this bank transfer.');
+    } finally {
+      setOpsBusyId('');
+    }
+  };
+
   const saveOrderTracking = async (order) => {
     if (!supabase || opsBusyId) return;
     const draft = trackingDrafts[order.id] || {};
@@ -865,12 +929,21 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
             <section className="admin-panel">
               <div className="admin-panel-head">
                 <div><span className="admin-panel-kicker">Fulfilment</span><h2>Customer orders</h2></div>
-                <span className="admin-count-pill">{ops.orders.length} total</span>
+                <div className="hb-admin-inline-actions">
+                  <span className="admin-count-pill">{ops.orders.length} total</span>
+                  <a className="hb-btn hb-btn-outline hb-btn-sm" href="/admin/payments">Payment settings &amp; history</a>
+                </div>
               </div>
               {ops.loading ? <p className="admin-empty-note">Loading orders…</p> : null}
               {!ops.loading && !ops.orders.length ? <div className="admin-empty"><Icon name="cart" /><h3>No orders yet</h3><p>Customer order requests will appear here.</p></div> : null}
               <div className="admin-ops-list">
-                {ops.orders.map((order) => (
+                {ops.orders.map((order) => {
+                  const orderSubmissions = (ops.submissions || []).filter((submission) => submission.order_id === order.id);
+                  const customerWhatsApp = whatsappLink(
+                    order.customer_whatsapp || order.customer_phone,
+                    `Hello ${order.customer_name}, this is Harvest Basket about your order ${order.order_number}.`
+                  );
+                  return (
                   <article className="admin-ops-card is-column" key={order.id}>
                     <div className="admin-order-head">
                       <div>
@@ -894,7 +967,16 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                       <span><Icon name="user" /> {order.customer_name}</span>
                       <a href={`tel:${order.customer_phone}`}><Icon name="phone" /> {order.customer_phone}</a>
                       <a href={`mailto:${order.customer_email}`}><Icon name="mail" /> {order.customer_email}</a>
+                      {order.customer_whatsapp ? <span><Icon name="chat" /> WhatsApp: {order.customer_whatsapp}</span> : null}
+                      {customerWhatsApp ? (
+                        <a className="hb-admin-wa-link" href={customerWhatsApp} target="_blank" rel="noopener noreferrer">
+                          <Icon name="chat" /> Contact customer on WhatsApp
+                        </a>
+                      ) : null}
                       <span><Icon name="map-pin" /> {order.delivery_address}</span>
+                      {order.delivery_city || order.delivery_state ? (
+                        <span><Icon name="map-pin" /> {[order.delivery_city, order.delivery_state].filter(Boolean).join(', ')}</span>
+                      ) : null}
                     </div>
                     <div className="admin-order-items">
                       {(order.items || []).map((item, index) => (
@@ -905,6 +987,40 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                       ))}
                     </div>
                     <div className="admin-order-total"><span>Order total</span><strong>{formatPrice(order.total_amount)}</strong></div>
+                    {orderSubmissions.length ? (
+                      <div className="hb-admin-order-proof">
+                        <strong>Payment submissions &amp; receipts</strong>
+                        {orderSubmissions.map((submission) => (
+                          <div className="hb-admin-proof-row" key={submission.id}>
+                            <span>
+                              Transfer ref: <code>{submission.transfer_reference || '—'}</code>
+                              {' · '}{formatPrice(submission.amount)}
+                              {' · '}<span className={`admin-status ${statusClass(submission.status)}`}>{submission.status}</span>
+                              {submission.review_note ? ` · ${submission.review_note}` : ''}
+                            </span>
+                            {submission.receipt_url ? (
+                              <a href={submission.receipt_url} target="_blank" rel="noopener noreferrer">View receipt</a>
+                            ) : <small>No receipt uploaded</small>}
+                            {submission.status === 'submitted' ? (
+                              <div className="hb-admin-inline-actions">
+                                <button
+                                  type="button"
+                                  className="hb-btn hb-btn-primary hb-btn-sm"
+                                  disabled={opsBusyId === `submission:${submission.id}`}
+                                  onClick={() => reviewSubmission(submission, 'verify')}
+                                >Verify paid</button>
+                                <button
+                                  type="button"
+                                  className="hb-text-btn"
+                                  disabled={opsBusyId === `submission:${submission.id}`}
+                                  onClick={() => reviewSubmission(submission, 'reject')}
+                                >Reject</button>
+                              </div>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
                     {order.refund_requested_at ? (
                       <div className="hb-refund-request">
                         <strong>Refund requested ({formatDateTime(order.refund_requested_at)})</strong>
@@ -961,7 +1077,8 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                       >{opsBusyId === `tracking:${order.id}` ? 'Saving…' : 'Save tracking'}</button>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </section>
           ) : null}

@@ -852,6 +852,10 @@ begin
     update public.sellers
     set is_active = false
     where seller_user_id = p_user_id;
+  else
+    update public.sellers
+    set is_active = true
+    where seller_user_id = p_user_id;
   end if;
 
   return jsonb_build_object('status', 'ok', 'seller_status', p_status);

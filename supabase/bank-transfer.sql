@@ -170,6 +170,8 @@ begin
       'bank_name', coalesce(v_settings.company_bank_name, ''),
       'account_name', coalesce(v_settings.company_account_name, ''),
       'account_number', coalesce(v_settings.company_account_number, ''),
+      'payment_phone', coalesce(v_settings.payment_phone, ''),
+      'whatsapp_number', coalesce(v_settings.whatsapp_number, ''),
       'instructions', coalesce(v_settings.bank_transfer_instructions, '')
     ),
     'submission', case when v_submission.id is null then null else jsonb_build_object(

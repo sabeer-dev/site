@@ -95,10 +95,9 @@ begin
   v_commission_percent := coalesce(v_commission_percent, 5);
 
   for v_confirmation in
-    select c.*, s.seller_user_id
+    select c.*
     from public.seller_order_confirmations c
-    join public.sellers s on s.id = c.seller_id
-    where c.order_id = p_order_id and c.status = 'confirmed' and s.seller_user_id is not null
+    where c.order_id = p_order_id and c.status = 'confirmed'
   loop
     v_commission := floor(v_confirmation.items_subtotal * v_commission_percent / 100)::bigint;
     v_payout := greatest(0, v_confirmation.items_subtotal - v_commission + v_confirmation.delivery_fee);
@@ -106,7 +105,9 @@ begin
 
     select exists (
       select 1 from public.order_items oi
-      where oi.order_id = p_order_id and oi.seller_id = v_confirmation.seller_id
+      join public.sellers s on s.id = oi.seller_id
+      where oi.order_id = p_order_id
+        and s.seller_user_id = v_confirmation.seller_user_id
         and coalesce(oi.seller_status, 'new') <> 'completed'
     ) into v_outstanding;
 

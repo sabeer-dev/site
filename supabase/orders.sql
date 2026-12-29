@@ -12,13 +12,21 @@ create table if not exists public.orders (
   customer_name text not null check (char_length(btrim(customer_name)) between 2 and 120),
   customer_phone text not null check (char_length(btrim(customer_phone)) between 7 and 25),
   customer_email text not null check (char_length(btrim(customer_email)) between 3 and 254),
+  customer_whatsapp text not null default '',
   delivery_address text not null check (char_length(btrim(delivery_address)) between 8 and 1000),
+  delivery_state text not null default '',
+  delivery_city text not null default '',
   items_subtotal bigint not null check (items_subtotal > 0),
   delivery_fee bigint check (delivery_fee is null or delivery_fee >= 0),
   total_amount bigint not null check (total_amount > 0),
   status text not null default 'pending' check (status in ('pending', 'confirmed', 'fulfilled', 'cancelled')),
   created_at timestamptz not null default now()
 );
+
+alter table public.orders
+  add column if not exists customer_whatsapp text not null default '',
+  add column if not exists delivery_state text not null default '',
+  add column if not exists delivery_city text not null default '';
 
 create table if not exists public.order_items (
   id uuid primary key default gen_random_uuid(),
@@ -44,12 +52,17 @@ alter table public.order_items enable row level security;
 
 revoke all on table public.orders, public.order_items from public, anon, authenticated;
 
+drop function if exists public.place_customer_order(text, text, text, text, jsonb);
+
 create or replace function public.place_customer_order(
   p_customer_name text,
   p_customer_phone text,
   p_customer_email text,
   p_delivery_address text,
-  p_items jsonb
+  p_items jsonb,
+  p_customer_whatsapp text default '',
+  p_delivery_state text default '',
+  p_delivery_city text default ''
 )
 returns jsonb
 language plpgsql
@@ -76,6 +89,9 @@ declare
   v_order_id uuid;
   v_order_number text;
   v_receipt_token uuid;
+  v_customer_whatsapp text := btrim(coalesce(p_customer_whatsapp, ''));
+  v_delivery_state text := btrim(coalesce(p_delivery_state, ''));
+  v_delivery_city text := btrim(coalesce(p_delivery_city, ''));
 begin
   if auth.uid() is null then
     raise exception using errcode = '42501', message = 'You must be signed in to place an order.';
@@ -94,7 +110,13 @@ begin
     or btrim(coalesce(p_customer_phone, '')) !~ '^[0-9+() .-]+$'
     or char_length(btrim(coalesce(p_customer_email, ''))) not between 3 and 254
     or btrim(coalesce(p_customer_email, '')) !~ '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
-    or char_length(btrim(coalesce(p_delivery_address, ''))) not between 8 and 1000 then
+    or char_length(btrim(coalesce(p_delivery_address, ''))) not between 8 and 1000
+    or (v_customer_whatsapp <> '' and (
+      char_length(v_customer_whatsapp) not between 7 and 25
+      or v_customer_whatsapp !~ '^[0-9+() .-]+$'
+    ))
+    or char_length(v_delivery_state) > 80
+    or char_length(v_delivery_city) > 80 then
     raise exception using errcode = '22023', message = 'Please check the customer and delivery details.';
   end if;
 
@@ -164,11 +186,12 @@ begin
 
   insert into public.orders (
     id, customer_id, order_number, receipt_token, customer_name, customer_phone, customer_email,
-    delivery_address, items_subtotal, total_amount
+    customer_whatsapp, delivery_address, delivery_state, delivery_city, items_subtotal, total_amount
   )
   values (
     v_order_id, auth.uid(), v_order_number, v_receipt_token, btrim(p_customer_name), btrim(p_customer_phone),
-    btrim(p_customer_email), btrim(p_delivery_address), v_subtotal, v_subtotal
+    btrim(p_customer_email), v_customer_whatsapp, btrim(p_delivery_address), v_delivery_state, v_delivery_city,
+    v_subtotal, v_subtotal
   );
 
   for v_quote in select value from jsonb_array_elements(v_quotes)
@@ -193,6 +216,8 @@ begin
     );
   end loop;
 
+  perform public.sync_order_seller_confirmations(v_order_id);
+
   return jsonb_build_object(
     'status', 'pending',
     'order_number', v_order_number,
@@ -215,7 +240,10 @@ as $$
     'customer_name', o.customer_name,
     'customer_phone', o.customer_phone,
     'customer_email', o.customer_email,
+    'customer_whatsapp', coalesce(o.customer_whatsapp, ''),
     'delivery_address', o.delivery_address,
+    'delivery_state', coalesce(o.delivery_state, ''),
+    'delivery_city', coalesce(o.delivery_city, ''),
     'items_subtotal', o.items_subtotal,
     'delivery_fee', o.delivery_fee,
     'total_amount', o.total_amount,
@@ -243,9 +271,9 @@ as $$
   group by o.id;
 $$;
 
-revoke all on function public.place_customer_order(text, text, text, text, jsonb) from public;
+revoke all on function public.place_customer_order(text, text, text, text, jsonb, text, text, text) from public;
 revoke all on function public.get_customer_order(uuid) from public;
-revoke all on function public.place_customer_order(text, text, text, text, jsonb) from anon;
+revoke all on function public.place_customer_order(text, text, text, text, jsonb, text, text, text) from anon;
 revoke all on function public.get_customer_order(uuid) from anon;
-grant execute on function public.place_customer_order(text, text, text, text, jsonb) to authenticated;
+grant execute on function public.place_customer_order(text, text, text, text, jsonb, text, text, text) to authenticated;
 grant execute on function public.get_customer_order(uuid) to authenticated;

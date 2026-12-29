@@ -21,7 +21,13 @@ export default async function AccountMessagesPage({ searchParams }) {
 
   const params = await searchParams;
   const initialConversationId = typeof params?.conversation === 'string' ? params.conversation : '';
-  const nextPath = '/account/messages' + (initialConversationId ? `?conversation=${encodeURIComponent(initialConversationId)}` : '');
+  const initialSupportOrderId = typeof params?.order === 'string' ? params.order : '';
+  const initialSupportSubject = typeof params?.subject === 'string' ? params.subject.slice(0, 160) : '';
+  const nextQuery = new URLSearchParams();
+  if (initialConversationId) nextQuery.set('conversation', initialConversationId);
+  if (initialSupportOrderId) nextQuery.set('order', initialSupportOrderId);
+  if (initialSupportSubject) nextQuery.set('subject', initialSupportSubject);
+  const nextPath = '/account/messages' + (nextQuery.toString() ? `?${nextQuery.toString()}` : '');
 
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -44,7 +50,13 @@ export default async function AccountMessagesPage({ searchParams }) {
             <Link className="hb-btn hb-btn-ghost" href="/account">Back to dashboard</Link>
           </div>
           <section className="hb-dashboard-section">
-            <ConversationInbox mode="customer" userId={user.id} initialConversationId={initialConversationId} />
+            <ConversationInbox
+              mode="customer"
+              userId={user.id}
+              initialConversationId={initialConversationId}
+              initialSupportOrderId={initialSupportOrderId}
+              initialSupportSubject={initialSupportSubject}
+            />
           </section>
         </div>
       </div>

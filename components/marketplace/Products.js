@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon } from '../Icons';
 import { formatDateTime, formatPrice } from '../../lib/format';
@@ -9,7 +10,9 @@ import { bestSeller, getUnit } from '../../lib/marketplace';
 import { citiesForListingState } from '../../lib/marketplace';
 
 function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite, isPriceAlert, onTogglePriceAlert, isSampleCatalog }) {
+  const router = useRouter();
   const [added, setAdded] = useState(false);
+  const [qty, setQty] = useState(1);
   const seller = product.selectedSeller || bestSeller(product);
   const price = seller ? Number(seller.price) : 0;
   const priceTimestamp = formatDateTime(seller?.price_updated_at);
@@ -22,19 +25,36 @@ function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite, isPri
     return () => window.clearTimeout(timer);
   }, [added]);
 
+  const quantity = Math.min(999, Math.max(1, Number(qty) || 1));
+
+  const cartItem = () => ({
+    id: `${product.id}:${seller.id || `${seller.shop}:${seller.location}`}`,
+    product_id: product.id,
+    seller_id: seller.id || null,
+    name: product.name,
+    image: product.image,
+    price,
+    unit,
+    shop: seller?.shop || product.shop || '',
+    location: seller?.location || product.location || '',
+    qty: quantity
+  });
+
   const add = () => {
-    onAddToCart({
-      id: `${product.id}:${seller.id || `${seller.shop}:${seller.location}`}`,
-      product_id: product.id,
-      seller_id: seller.id || null,
-      name: product.name,
-      image: product.image,
-      price,
-      unit,
-      shop: seller?.shop || product.shop || '',
-      location: seller?.location || product.location || ''
-    });
+    if (!seller || !price) return;
+    onAddToCart(cartItem());
     setAdded(true);
+  };
+
+  const buyNow = () => {
+    if (!seller || !price) return;
+    onAddToCart(cartItem(), { openDrawer: false });
+    router.push('/checkout');
+  };
+
+  const updateQty = (value) => {
+    const next = Math.floor(Number(value) || 1);
+    setQty(Math.min(999, Math.max(1, next)));
   };
 
   return (
@@ -85,9 +105,30 @@ function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite, isPri
           <Icon name="building" />
           <span>{seller?.shop || product.shop || 'Market seller'}{offerCount > 1 ? ` · ${offerCount} offers` : ''}</span>
         </p>
+        <div className="hb-product-qty-row">
+          <label htmlFor={`qty-${product.id}`}>Quantity</label>
+          <div className="hb-qty-stepper">
+            <button type="button" aria-label={`Decrease quantity for ${product.name}`} onClick={() => updateQty(quantity - 1)} disabled={quantity <= 1}>−</button>
+            <input
+              id={`qty-${product.id}`}
+              type="number"
+              min="1"
+              max="999"
+              inputMode="numeric"
+              value={quantity}
+              onChange={(event) => updateQty(event.target.value)}
+              aria-label={`Quantity for ${product.name}`}
+            />
+            <button type="button" aria-label={`Increase quantity for ${product.name}`} onClick={() => updateQty(quantity + 1)} disabled={quantity >= 999}>+</button>
+          </div>
+          {quantity > 1 ? <span className="hb-product-line-total">Total: <strong>{formatPrice(price * quantity)}</strong></span> : null}
+        </div>
         <div className="hb-product-actions">
           <button className={`hb-btn hb-btn-primary hb-add-btn${added ? ' is-added' : ''}`} type="button" onClick={add} disabled={!seller || !price}>
             {added ? <><Icon name="check" /> Added</> : <><Icon name="cart" /> Add to Cart</>}
+          </button>
+          <button className="hb-btn hb-buy-now-btn" type="button" onClick={buyNow} disabled={!seller || !price}>
+            Buy Now
           </button>
           <Link className="hb-btn hb-btn-outline hb-details-btn" href={`/product/${encodeURIComponent(product.id)}`}>
             View Details

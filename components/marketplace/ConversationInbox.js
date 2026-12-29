@@ -12,9 +12,15 @@ function messageError(error) {
   return error?.message || 'Messaging could not be loaded.';
 }
 
-export default function ConversationInbox({ mode, userId, initialConversationId = '' }) {
+export default function ConversationInbox({
+  mode,
+  userId,
+  initialConversationId = '',
+  initialSupportOrderId = '',
+  initialSupportSubject = ''
+}) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
-  const [inboxTab, setInboxTab] = useState('sellers');
+  const [inboxTab, setInboxTab] = useState(initialSupportOrderId || initialSupportSubject ? 'support' : 'sellers');
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId);
   const [messages, setMessages] = useState([]);
@@ -28,7 +34,8 @@ export default function ConversationInbox({ mode, userId, initialConversationId 
   const [selectedSupportId, setSelectedSupportId] = useState('');
   const [supportMessages, setSupportMessages] = useState([]);
   const [supportDraft, setSupportDraft] = useState('');
-  const [supportSubject, setSupportSubject] = useState('');
+  const [supportSubject, setSupportSubject] = useState(initialSupportSubject || '');
+  const [supportOrderId, setSupportOrderId] = useState(initialSupportOrderId || '');
   const [supportLoading, setSupportLoading] = useState(true);
   const [supportThreadLoading, setSupportThreadLoading] = useState(false);
   const [startingSupport, setStartingSupport] = useState(false);
@@ -213,10 +220,11 @@ export default function ConversationInbox({ mode, userId, initialConversationId 
     try {
       const { data, error: startError } = await supabase.rpc('start_support_thread', {
         p_subject: supportSubject.trim(),
-        p_order_id: null
+        p_order_id: supportOrderId || null
       });
       if (startError) throw startError;
       setSupportSubject('');
+      setSupportOrderId('');
       setSelectedSupportId(data);
       await loadSupportThreads();
       await loadSupportMessages();
@@ -373,6 +381,7 @@ export default function ConversationInbox({ mode, userId, initialConversationId 
                 placeholder="e.g. Help with my payment or delivery"
                 required
               />
+              {supportOrderId ? <small>This support thread will be linked to your selected order.</small> : null}
             </label>
             <button className="hb-btn hb-btn-primary" type="submit" disabled={startingSupport || !supportSubject.trim()}>
               {startingSupport ? 'Starting…' : 'Contact admin'}
