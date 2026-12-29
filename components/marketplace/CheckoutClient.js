@@ -327,11 +327,11 @@ export default function CheckoutClient({ catalog, serviceFee = 200 }) {
                 </label>
                 <label>
                   Phone number
-                  <input name="phone" type="tel" autoComplete="tel" inputMode="tel" minLength={7} maxLength={25} pattern="[0-9+() .-]{7,25}" required value={customer.phone} onChange={handleCustomerChange} />
+                  <input name="phone" type="tel" autoComplete="tel" inputMode="tel" minLength={7} maxLength={25} pattern="[0-9+\(\) .\-]{7,25}" required value={customer.phone} onChange={handleCustomerChange} />
                 </label>
                 <label>
                   WhatsApp number
-                  <input name="whatsapp" type="tel" autoComplete="tel" inputMode="tel" minLength={7} maxLength={25} pattern="[0-9+() .-]{7,25}" required value={customer.whatsapp} onChange={handleCustomerChange} placeholder="e.g. 08031234567" />
+                  <input name="whatsapp" type="tel" autoComplete="tel" inputMode="tel" minLength={7} maxLength={25} pattern="[0-9+\(\) .\-]{7,25}" required value={customer.whatsapp} onChange={handleCustomerChange} placeholder="e.g. 08031234567" />
                 </label>
                 <label>
                   Email address
