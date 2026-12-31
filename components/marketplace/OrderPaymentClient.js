@@ -132,7 +132,9 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
     try {
       const endpoint = provider === 'flutterwave'
         ? '/api/payments/flutterwave/initialize'
-        : '/api/payments/initialize';
+        : order.checkout_mode === 'buy_now'
+          ? '/api/payments/direct-initialize'
+          : '/api/payments/initialize';
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -240,7 +242,7 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
 
       <div className="hb-order-totals">
         <span>Items subtotal</span><strong>{formatPrice(itemsSubtotal)}</strong>
-        <span>Seller-confirmed delivery</span>
+        <span>{order.checkout_mode === 'buy_now' ? 'Delivery fee' : 'Seller-confirmed delivery'}</span>
         <strong>{deliveryFee == null ? 'To be confirmed' : formatPrice(deliveryFee)}</strong>
         <span>Customer service fee</span><strong>{formatPrice(serviceFee)}</strong>
         <span className="hb-order-total-label">

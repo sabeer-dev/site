@@ -772,6 +772,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
               </p>
             </div>
             <div className="admin-topbar-actions">
+              <a className="btn btn-secondary btn-sm" href="/admin/payment-links">Payment links <Icon name="link" /></a>
               <a className="btn btn-secondary btn-sm" href="/admin/payments">Payments &amp; earnings <Icon name="arrow-right" /></a>
               <a className="btn btn-secondary btn-sm" href="/admin/withdrawals">Withdrawals <Icon name="arrow-right" /></a>
               <a className="btn btn-secondary btn-sm" href="/admin/messages">Support inbox <Icon name="arrow-right" /></a>

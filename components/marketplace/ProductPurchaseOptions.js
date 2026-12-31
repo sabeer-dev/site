@@ -54,6 +54,18 @@ export default function ProductPurchaseOptions({ product, sellers, unit }) {
   };
 
   const buyNow = () => {
+    if (!selectedSeller || price <= 0) return;
+    const sellerId = selectedSeller.id ? String(selectedSeller.id) : '';
+    if (product.id && /^[1-9][0-9]{0,17}$/.test(sellerId)) {
+      const params = new URLSearchParams({
+        product: String(product.id),
+        seller: sellerId,
+        qty: String(quantity)
+      });
+      router.push(`/buy-now?${params.toString()}`);
+      return;
+    }
+    // Legacy/sample listings without a seller account keep the cart checkout.
     const item = buildItem();
     if (!item) return;
     if (!addCartItem(item)) {

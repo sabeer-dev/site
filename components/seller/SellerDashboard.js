@@ -992,7 +992,17 @@ export default function SellerDashboard({ email, profile }) {
                           />
                         </details>
 
-                        {(order.payment_status || '').match(/^(unpaid|awaiting_seller|ready_to_pay)$/) && !['cancelled', 'rejected', 'fulfilled', 'completed'].includes(order.status) ? (
+                        {order.checkout_mode === 'buy_now' ? (
+                          <div className="hb-seller-quote-form hb-seller-locked-note">
+                            <span className="hb-dashboard-overline"><Icon name="lock" /> Instant Buy Now · amount locked</span>
+                            <p>
+                              Price and delivery fee were fixed when the customer generated the payment link, and payment is collected online.
+                              You cannot change the payment amount or status — update the item preparation status above instead.
+                            </p>
+                          </div>
+                        ) : null}
+
+                        {order.checkout_mode !== 'buy_now' && (order.payment_status || '').match(/^(unpaid|awaiting_seller|ready_to_pay)$/) && !['cancelled', 'rejected', 'fulfilled', 'completed'].includes(order.status) ? (
                           <div className="hb-seller-quote-form">
                             <span className="hb-dashboard-overline">
                               Confirm availability, price & delivery before customer pays

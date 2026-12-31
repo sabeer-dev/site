@@ -48,6 +48,17 @@ function ProductCard({ product, onAddToCart, isFavorite, onToggleFavorite, isPri
 
   const buyNow = () => {
     if (!seller || !price) return;
+    const sellerId = seller.id ? String(seller.id) : '';
+    if (product.id && /^[1-9][0-9]{0,17}$/.test(sellerId)) {
+      const params = new URLSearchParams({
+        product: String(product.id),
+        seller: sellerId,
+        qty: String(quantity)
+      });
+      router.push(`/buy-now?${params.toString()}`);
+      return;
+    }
+    // Legacy/sample listings without a seller account keep the cart checkout.
     onAddToCart(cartItem(), { openDrawer: false });
     router.push('/checkout');
   };
