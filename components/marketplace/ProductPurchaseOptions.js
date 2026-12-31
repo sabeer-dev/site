@@ -89,9 +89,30 @@ export default function ProductPurchaseOptions({ product, sellers, unit }) {
           </select>
         </label>
       ) : selectedSeller ? (
-        <p className="hb-purchase-seller-note">
-          Seller: <strong>{selectedSeller.shop}</strong> · {selectedSeller.location}
-        </p>
+        <div className="hb-purchase-seller-note">
+          <p>
+            Seller: <strong>{selectedSeller.shop}</strong> · {selectedSeller.location}
+          </p>
+          {selectedSeller.phone || selectedSeller.whatsapp ? (
+            <div className="hb-seller-contact-links">
+              {selectedSeller.phone ? (
+                <a className="hb-seller-contact-chip" href={`tel:${String(selectedSeller.phone).replace(/\s+/g, '')}`}>
+                  <Icon name="phone" /> Call seller
+                </a>
+              ) : null}
+              {selectedSeller.whatsapp ? (
+                <a
+                  className="hb-seller-contact-chip is-whatsapp"
+                  href={`https://wa.me/${String(selectedSeller.whatsapp).replace(/\D/g, '').replace(/^0/, '234')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icon name="chat" /> WhatsApp
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       ) : null}
       <div className="hb-product-qty-row">
         <label htmlFor="hb-product-detail-qty">Quantity</label>

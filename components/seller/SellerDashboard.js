@@ -13,6 +13,7 @@ import { Icon } from '../Icons';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
+  { id: 'reports', label: 'Sales reports', icon: 'chart' },
   { id: 'products', label: 'Products', icon: 'package' },
   { id: 'orders', label: 'Orders', icon: 'cart' },
   { id: 'messages', label: 'Messages', icon: 'chat' },
@@ -194,6 +195,8 @@ export default function SellerDashboard({ email, profile }) {
     businessName: profile?.business_name || '',
     sellerFullName: profile?.seller_full_name || '',
     phone: profile?.phone || '',
+    whatsapp: profile?.whatsapp || '',
+    logoUrl: profile?.logo_url || '',
     state: profile?.state || '',
     city: profile?.city || '',
     marketAddress: profile?.market_address || '',
@@ -279,6 +282,58 @@ export default function SellerDashboard({ email, profile }) {
   const awaitingVerification = orders.filter((order) => order.payment_status === 'pending_verification').length;
   const failedPayments = orders.filter((order) => order.payment_status === 'failed').length;
 
+  const salesReport = (() => {
+    const paid = orders.filter((order) => order.payment_status === 'paid');
+    const gross = paid.reduce((sum, order) => sum + orderSellerSubtotal(order), 0);
+    const commission = paid.reduce((sum, order) => sum + orderSellerCommission(order), 0);
+    const payout = paid.reduce((sum, order) => sum + orderSellerPayout(order), 0);
+    const itemsSold = paid.reduce(
+      (count, order) => count + (order.items || []).reduce((qty, item) => qty + (Number(item.quantity) || 0), 0),
+      0
+    );
+    const days = [];
+    const today = new Date();
+    for (let i = 6; i >= 0; i -= 1) {
+      const day = new Date(today);
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() - i);
+      days.push({ key: day.toISOString().slice(0, 10), label: day.toLocaleDateString(undefined, { weekday: 'short' }), value: 0 });
+    }
+    const dayIndex = new Map(days.map((day, index) => [day.key, index]));
+    paid.forEach((order) => {
+      const index = dayIndex.get(String(order.created_at || '').slice(0, 10));
+      if (index != null) days[index].value += orderSellerSubtotal(order);
+    });
+    const maxDay = Math.max(1, ...days.map((day) => day.value));
+    const productMap = new Map();
+    paid.forEach((order) => (order.items || []).forEach((item) => {
+      const name = item.product_name || 'Item';
+      const row = productMap.get(name) || { name, qty: 0, revenue: 0 };
+      row.qty += Number(item.quantity) || 0;
+      row.revenue += Number(item.line_total) || 0;
+      productMap.set(name, row);
+    }));
+    const topProducts = [...productMap.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
+    const statusMix = {};
+    orders.forEach((order) => {
+      const key = order.payment_status || 'unpaid';
+      statusMix[key] = (statusMix[key] || 0) + 1;
+    });
+    return {
+      paidCount: paid.length,
+      totalOrders: orders.length,
+      gross,
+      commission,
+      payout,
+      itemsSold,
+      average: paid.length ? Math.round(gross / paid.length) : 0,
+      days,
+      maxDay,
+      topProducts,
+      statusMix
+    };
+  })();
+
   const signOut = async () => {
     if (!supabase || signingOut) return;
     setSigningOut(true);
@@ -360,6 +415,40 @@ export default function SellerDashboard({ email, profile }) {
           ? 'Image uploads are not enabled yet. Run the storage section of supabase/marketplace-upgrade.sql, or paste an image URL below.'
           : error?.message || 'The image could not be uploaded. You can paste an image URL instead.'
       });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const uploadBusinessLogo = async (file) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setNotice({ type: 'error', message: 'Choose a JPG, PNG or WebP logo.' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setNotice({ type: 'error', message: 'Choose a logo smaller than 5 MB.' });
+      return;
+    }
+    if (!userId) {
+      setNotice({ type: 'error', message: 'Your account could not be identified. Reload and try again.' });
+      return;
+    }
+    setUploading(true);
+    setNotice({ type: '', message: '' });
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80);
+      const path = `seller-logos/${userId}/${crypto.randomUUID()}-${safeName}`;
+      const { error } = await supabase.storage
+        .from('product-images')
+        .upload(path, file, { cacheControl: '31536000', upsert: true });
+      if (error) throw error;
+      const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+      if (!data?.publicUrl) throw new Error('The logo was uploaded but its public URL could not be created.');
+      setStoreForm((current) => ({ ...current, logoUrl: data.publicUrl }));
+      setNotice({ type: 'success', message: 'Logo uploaded. Save your business profile to publish it.' });
+    } catch (error) {
+      setNotice({ type: 'error', message: error?.message || 'The logo could not be uploaded. Paste an image URL instead.' });
     } finally {
       setUploading(false);
     }
@@ -624,6 +713,8 @@ export default function SellerDashboard({ email, profile }) {
           business_name: storeForm.businessName.trim(),
           seller_full_name: storeForm.sellerFullName.trim(),
           phone: normalizeNigerianPhone(storeForm.phone),
+          whatsapp: storeForm.whatsapp.trim() ? normalizeNigerianPhone(storeForm.whatsapp) : '',
+          logo_url: storeForm.logoUrl.trim(),
           state: storeForm.state,
           city: storeForm.city.trim(),
           market_address: storeForm.marketAddress.trim(),
@@ -631,7 +722,7 @@ export default function SellerDashboard({ email, profile }) {
           business_description: storeForm.businessDescription.trim()
         })
         .eq('user_id', userId)
-        .select('user_id, business_name, seller_full_name, phone, email, state, city, market_address, food_categories, business_description, status')
+        .select('user_id, business_name, seller_full_name, phone, whatsapp, logo_url, email, state, city, market_address, food_categories, business_description, status')
         .maybeSingle();
       if (error) throw error;
       if (data) setProfileData(data);
@@ -854,6 +945,77 @@ export default function SellerDashboard({ email, profile }) {
                   </div>
                 </section>
               </div>
+            </div>
+          ) : null}
+
+          {tab === 'reports' ? (
+            <div className="hb-dashboard-section hb-reports">
+              <section className="hb-dashboard-stat-grid" aria-label="Sales report summary">
+                <article><span className="hb-dashboard-overline">Paid orders</span><strong>{salesReport.paidCount}</strong><small>{salesReport.totalOrders} total orders</small></article>
+                <article><span className="hb-dashboard-overline">Items sold</span><strong>{salesReport.itemsSold}</strong></article>
+                <article><span className="hb-dashboard-overline">Gross sales</span><strong className="hb-seller-stat-text">{formatPrice(salesReport.gross)}</strong></article>
+                <article><span className="hb-dashboard-overline">Avg order</span><strong className="hb-seller-stat-text">{formatPrice(salesReport.average)}</strong></article>
+                <article><span className="hb-dashboard-overline">Commission</span><strong className="hb-seller-stat-text">{formatPrice(salesReport.commission)}</strong></article>
+                <article><span className="hb-dashboard-overline">Your earnings</span><strong className="hb-seller-stat-text">{formatPrice(salesReport.payout)}</strong></article>
+              </section>
+
+              <div className="hb-reports-grid">
+                <section className="hb-dashboard-panel">
+                  <div className="hb-dashboard-panel-heading">
+                    <div>
+                      <span className="hb-dashboard-overline"><Icon name="chart" /> Last 7 days</span>
+                      <h2>Sales trend</h2>
+                    </div>
+                  </div>
+                  <div className="hb-reports-bars">
+                    {salesReport.days.map((day) => (
+                      <div className="hb-reports-bar-col" key={day.key} title={`${day.label}: ${formatPrice(day.value)}`}>
+                        <div className="hb-reports-bar-track">
+                          <div className="hb-reports-bar" style={{ height: `${Math.max(day.value ? 6 : 2, Math.round((day.value / salesReport.maxDay) * 150))}px` }} />
+                        </div>
+                        <span>{day.label}</span>
+                        <small>{day.value ? formatPrice(day.value) : '—'}</small>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="hb-dashboard-panel">
+                  <div className="hb-dashboard-panel-heading">
+                    <div>
+                      <span className="hb-dashboard-overline"><Icon name="tag" /> Best sellers</span>
+                      <h2>Top products</h2>
+                    </div>
+                  </div>
+                  {salesReport.topProducts.length ? (
+                    <ul className="hb-reports-top">
+                      {salesReport.topProducts.map((product) => (
+                        <li key={product.name}>
+                          <span className="hb-reports-top-name">{product.name}</span>
+                          <span className="hb-reports-top-meta">{product.qty} sold · {formatPrice(product.revenue)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="hb-dashboard-muted">No paid sales yet. Paid orders will appear here.</p>
+                  )}
+                </section>
+              </div>
+
+              <section className="hb-dashboard-panel">
+                <div className="hb-dashboard-panel-heading">
+                  <div>
+                    <span className="hb-dashboard-overline"><Icon name="percent" /> Payments</span>
+                    <h2>Order payment mix</h2>
+                    <p>Payment status is set by Paystack verification or an administrator — sellers cannot change it.</p>
+                  </div>
+                </div>
+                <div className="hb-reports-status">
+                  {Object.keys(salesReport.statusMix).length ? Object.entries(salesReport.statusMix).map(([status, count]) => (
+                    <span key={status} className={`hb-order-status is-${status}`}>{status.replace(/_/g, ' ')} · {count}</span>
+                  )) : <p className="hb-dashboard-muted">No orders yet.</p>}
+                </div>
+              </section>
             </div>
           ) : null}
 
@@ -1087,6 +1249,24 @@ export default function SellerDashboard({ email, profile }) {
                 </div>
 
                 <form className="hb-dashboard-form" onSubmit={saveStoreProfile} noValidate>
+                  <div className="hb-seller-logo-field">
+                    <span className="hb-seller-logo-preview">
+                      {storeForm.logoUrl
+                        ? <img src={storeForm.logoUrl} alt={`${storeForm.businessName || 'Business'} logo preview`} />
+                        : <Icon name="building" />}
+                    </span>
+                    <div className="hb-seller-logo-controls">
+                      <strong>Business logo</strong>
+                      <small>JPG, PNG or WebP up to 5 MB, or paste an image URL. Shown on your public seller card.</small>
+                      <div className="hb-seller-logo-actions">
+                        <label className="hb-btn hb-btn-outline hb-btn-sm hb-seller-file-btn">
+                          <Icon name="upload" /> {uploading ? 'Uploading…' : 'Upload logo'}
+                          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => uploadBusinessLogo(event.target.files?.[0])} disabled={uploading} />
+                        </label>
+                      </div>
+                      <input name="logoUrl" type="url" maxLength={500} value={storeForm.logoUrl} onChange={(event) => setStoreForm((current) => ({ ...current, logoUrl: event.target.value }))} placeholder="https://…/logo.png" aria-label="Business logo image URL" />
+                    </div>
+                  </div>
                   <label>
                     Business or shop name
                     <input name="businessName" maxLength={160} required value={storeForm.businessName} onChange={(event) => setStoreForm((current) => ({ ...current, businessName: event.target.value }))} />
@@ -1104,6 +1284,11 @@ export default function SellerDashboard({ email, profile }) {
                       Account email
                       <input value={profileData?.email || email || ''} readOnly />
                       <small>Contact support to change your sign-in email.</small>
+                    </label>
+                    <label>
+                      WhatsApp number
+                      <input name="whatsapp" type="tel" inputMode="tel" value={storeForm.whatsapp} onChange={(event) => setStoreForm((current) => ({ ...current, whatsapp: event.target.value }))} placeholder="0803 123 4567" />
+                      <small>Shown to customers on your product and order pages.</small>
                     </label>
                     <label>
                       State

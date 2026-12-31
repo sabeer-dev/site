@@ -24,7 +24,7 @@ export default async function SellerDashboardPage() {
   if (!sellerProfile && !context.sellerTableMissing) {
     const { data } = await supabase
       .from('seller_profiles')
-      .select('user_id, business_name, seller_full_name, phone, email, state, city, market_address, food_categories, business_description, status')
+      .select('user_id, business_name, seller_full_name, phone, whatsapp, logo_url, email, state, city, market_address, food_categories, business_description, status')
       .eq('user_id', user.id)
       .maybeSingle();
     sellerProfile = data || null;

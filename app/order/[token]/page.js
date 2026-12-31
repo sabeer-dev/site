@@ -41,6 +41,11 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
   }
   if (!order) notFound();
 
+  const { data: sellerContactsData } = await supabase.rpc('get_order_seller_contacts', {
+    p_receipt_token: token
+  });
+  const sellerContacts = Array.isArray(sellerContactsData) ? sellerContactsData : [];
+
   const query = (await searchParams) || {};
   const justReturned = query.payment === 'return';
   const paymentReference = typeof query.reference === 'string'
@@ -138,6 +143,46 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
               ))}
             </div>
           </section>
+
+          {sellerContacts.length ? (
+            <section className="hb-order-card hb-order-sellers" aria-labelledby="hb-order-sellers-title">
+              <div className="hb-order-card-heading">
+                <div>
+                  <h2 id="hb-order-sellers-title">Your sellers</h2>
+                  <p>Contact a seller about availability or delivery for your items.</p>
+                </div>
+              </div>
+              <ul className="hb-order-seller-list">
+                {sellerContacts.map((seller, index) => (
+                  <li key={`${seller.seller_name}-${index}`}>
+                    <span className="hb-order-seller-id">
+                      {seller.logo_url
+                        ? <img src={seller.logo_url} alt="" />
+                        : <span className="hb-order-seller-icon"><Icon name="building" /></span>}
+                      <strong>{seller.seller_name}</strong>
+                    </span>
+                    <span className="hb-order-seller-actions">
+                      {seller.phone ? (
+                        <a className="hb-btn hb-btn-outline hb-btn-sm" href={`tel:${String(seller.phone).replace(/\s+/g, '')}`}>
+                          <Icon name="phone" /> Call
+                        </a>
+                      ) : null}
+                      {seller.whatsapp ? (
+                        <a
+                          className="hb-btn hb-btn-primary hb-btn-sm"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          href={`https://wa.me/${String(seller.whatsapp).replace(/\D/g, '').replace(/^0/, '234')}`}
+                        >
+                          <Icon name="chat" /> WhatsApp
+                        </a>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section className="hb-order-card hb-order-delivery" aria-labelledby="hb-order-delivery-title">
             <h2 id="hb-order-delivery-title">Delivery information</h2>
