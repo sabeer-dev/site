@@ -44,7 +44,8 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
   const { data: sellerContactsData } = await supabase.rpc('get_order_seller_contacts', {
     p_receipt_token: token
   });
-  const sellerContacts = Array.isArray(sellerContactsData) ? sellerContactsData : [];
+  const sellerContacts = (Array.isArray(sellerContactsData) ? sellerContactsData : [])
+    .filter((seller) => seller.phone || seller.whatsapp || seller.logo_url);
 
   const query = (await searchParams) || {};
   const justReturned = query.payment === 'return';
