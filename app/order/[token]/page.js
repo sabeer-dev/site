@@ -7,6 +7,7 @@ import { Icon } from '../../../components/Icons';
 import StoreHeader from '../../../components/StoreHeader';
 import OrderPaymentClient from '../../../components/marketplace/OrderPaymentClient';
 import OrderTracking from '../../../components/marketplace/OrderTracking';
+import ReportButton from '../../../components/ReportButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -205,6 +206,7 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
               <Link className="hb-btn hb-btn-outline" href={`/account/messages?order=${encodeURIComponent(order.id)}&subject=${encodeURIComponent(`Order ${order.order_number}`)}`}>
                 Contact Admin about this order
               </Link>
+              <ReportButton targetType="order" targetId={order.id} label="Report an issue" className="hb-btn hb-btn-outline" />
             </div>
           </section>
         </div>

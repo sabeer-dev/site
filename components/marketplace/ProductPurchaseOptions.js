@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { addCartItem } from '../../lib/cart-store';
 import { formatPrice } from '../../lib/format';
 import { Icon } from '../Icons';
+import ReportButton from '../ReportButton';
 
 function sellerKey(seller) {
   return String(seller.id || `${seller.shop}:${seller.location}`);
@@ -112,6 +113,7 @@ export default function ProductPurchaseOptions({ product, sellers, unit }) {
               ) : null}
             </div>
           ) : null}
+          <ReportButton targetType="product" targetId={product.id} label="Report this listing" className="hb-report-btn is-quiet" />
         </div>
       ) : null}
       <div className="hb-product-qty-row">

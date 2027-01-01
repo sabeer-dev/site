@@ -6,6 +6,7 @@ import './marketplace.css';
 import './harvest.css';
 import './admin-pro.css';
 import { IconSprite } from '../components/Icons';
+import AnnouncementBanner from '../components/AnnouncementBanner';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -54,6 +55,7 @@ export default function RootLayout({ children }) {
     <html lang="en" className={jakarta.variable}>
       <body>
         <IconSprite />
+        <AnnouncementBanner />
         {children}
       </body>
     </html>

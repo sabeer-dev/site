@@ -4998,3 +4998,73 @@ body.hb-nav-open { overflow: hidden; }
   .hb-seller-logo-preview { width: 64px; height: 64px; }
 }
 
+/* =========================================================
+   Storefront announcement banner
+   ========================================================= */
+.hb-announce-stack { position: relative; z-index: 40; display: grid; }
+.hb-announce-bar {
+  display: flex; align-items: center; gap: 12px; padding: 11px 18px;
+  border-bottom: 1px solid rgba(11, 107, 63, 0.14); font-size: 13.5px;
+}
+.hb-announce-bar + .hb-announce-bar { border-top: 1px solid rgba(11, 107, 63, 0.1); }
+.hb-announce-icon { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.65); }
+.hb-announce-icon .icon { width: 18px; height: 18px; }
+.hb-announce-text { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.hb-announce-text strong { color: #0c4a2e; font-size: 13.5px; }
+.hb-announce-text span { color: #3c5345; font-size: 12.5px; line-height: 1.45; }
+.hb-announce-close { flex: none; width: 32px; height: 32px; border-radius: 9px; border: 0; background: transparent; color: #3c5345; cursor: pointer; display: grid; place-items: center; }
+.hb-announce-close:hover { background: rgba(255,255,255,.7); }
+.hb-announce-close .icon { width: 17px; height: 17px; }
+.hb-announce-info { background: linear-gradient(90deg, #e9f6ee, #f4faf5); }
+.hb-announce-success { background: linear-gradient(90deg, #dff3e6, #eef9f1); }
+.hb-announce-warning { background: linear-gradient(90deg, #fdeed7, #fdf6ea); }
+.hb-announce-warning .hb-announce-text strong, .hb-announce-warning .hb-announce-icon { color: #a85f12; }
+.hb-announce-urgent { background: linear-gradient(90deg, #fde3dc, #fdf0ec); }
+.hb-announce-urgent .hb-announce-text strong, .hb-announce-urgent .hb-announce-icon { color: #b23c24; }
+
+/* =========================================================
+   Report button + modal
+   ========================================================= */
+.hb-report-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+  background: none; border: 0; padding: 4px 0; cursor: pointer;
+  color: #7a8a80; font-size: 12.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+}
+.hb-report-btn .icon { width: 15px; height: 15px; }
+.hb-report-btn:hover { color: #b23c24; }
+
+.hb-report-backdrop {
+  position: fixed; inset: 0; z-index: 1000; background: rgba(7, 30, 19, 0.52);
+  display: grid; place-items: center; padding: 18px; backdrop-filter: blur(2px);
+}
+.hb-report-modal {
+  width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
+  background: #fff; border-radius: 22px; padding: 22px; box-shadow: 0 30px 70px rgba(4, 26, 16, 0.4);
+  border: 1px solid #e2ebe3;
+}
+.hb-report-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.hb-report-head .hb-kicker { display: inline-flex; align-items: center; gap: 7px; color: #0b6b3f; font-weight: 800; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; }
+.hb-report-head .hb-kicker .icon { width: 16px; height: 16px; }
+.hb-report-close { width: 36px; height: 36px; border-radius: 11px; border: 1px solid #e2ebe3; background: #fff; color: #3c4d43; cursor: pointer; display: grid; place-items: center; }
+.hb-report-close .icon { width: 18px; height: 18px; }
+.hb-report-modal h3 { margin: 2px 0 4px; color: #074a2c; letter-spacing: -0.01em; }
+.hb-report-modal > p { margin: 0 0 16px; color: #5f7166; font-size: 13px; }
+.hb-report-form { display: grid; gap: 13px; }
+.hb-report-form label { display: grid; gap: 7px; font-size: 13px; font-weight: 700; color: #26382d; }
+.hb-report-form select, .hb-report-form textarea {
+  width: 100%; border: 1px solid #dfe8e1; border-radius: 13px; padding: 11px 13px; font: inherit; font-size: 14px;
+  background: #fdfefd; color: #16241c;
+}
+.hb-report-form textarea { resize: vertical; }
+.hb-report-form select:focus, .hb-report-form textarea:focus { outline: 3px solid rgba(11,107,63,.15); border-color: #0b6b3f; }
+.hb-report-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.hb-report-done { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 26px 10px; color: #0c6b3e; }
+.hb-report-done .icon { width: 46px; height: 46px; }
+.hb-report-done strong { font-size: 17px; color: #074a2c; }
+.hb-report-done span { color: #5f7166; font-size: 13px; }
+
+@media (max-width: 640px) {
+  .hb-announce-bar { padding: 10px 14px; }
+  .hb-report-modal { padding: 18px; border-radius: 18px; }
+}
+
