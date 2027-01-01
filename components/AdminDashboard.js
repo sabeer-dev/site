@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Icon } from './Icons';
 import { createSupabaseBrowserClient } from '../lib/supabase/browser';
 import { formatDateTime, formatPrice, lowestPrice } from '../lib/format';
+import AdminAnalyticsPro from './admin/AdminAnalyticsPro';
 
 const visuals = [
   'rice', 'beans', 'maize', 'tomato', 'yam', 'pepper', 'banana',
@@ -13,6 +14,7 @@ const visuals = [
 
 const ADMIN_TABS = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
+  { id: 'analytics', label: 'Analytics & reports', icon: 'chart' },
   { id: 'sellers', label: 'Sellers', icon: 'building' },
   { id: 'buyers', label: 'Buyers', icon: 'user' },
   { id: 'orders', label: 'Orders', icon: 'cart' },
@@ -148,6 +150,8 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
   const router = useRouter();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [tab, setTab] = useState('overview');
+  const [navOpen, setNavOpen] = useState(false);
+  const [orderQuery, setOrderQuery] = useState('');
   const [products, setProducts] = useState(initialProducts);
   const [categoryList, setCategoryList] = useState(categories || []);
   const [form, setForm] = useState(() => blankForm(categories));
@@ -287,6 +291,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
 
   const switchTab = (nextTab) => {
     setTab(nextTab);
+    setNavOpen(false);
     setMessage('');
     setError('');
   };
@@ -554,6 +559,61 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
     }
   };
 
+  const updateCustomerStatus = async (customer, nextStatus) => {
+    if (!supabase || opsBusyId) return;
+    const reason = nextStatus === 'active'
+      ? ''
+      : (window.prompt(`Reason to ${nextStatus} this customer (optional):`, customer.restriction_reason || '') || '');
+    setOpsBusyId(`customer:${customer.user_id}`);
+    setError('');
+    setMessage('');
+    try {
+      const { error: rpcError } = await supabase.rpc('admin_set_customer_status', {
+        p_user_id: customer.user_id,
+        p_status: nextStatus,
+        p_reason: reason
+      });
+      if (rpcError) throw rpcError;
+      setOps((current) => ({
+        ...current,
+        customers: current.customers.map((item) => item.user_id === customer.user_id
+          ? { ...item, status: nextStatus, restriction_reason: reason }
+          : item)
+      }));
+      setMessage(`Customer ${nextStatus === 'active' ? 'reactivated' : `set to ${nextStatus}`}.`);
+    } catch (updateError) {
+      setError(updateError.message || 'Could not update customer status.');
+    } finally {
+      setOpsBusyId('');
+    }
+  };
+
+  const updateProductModeration = async (product, nextStatus) => {
+    if (!supabase || opsBusyId) return;
+    const note = nextStatus === 'approved'
+      ? ''
+      : (window.prompt(`Moderation note for “${product.name}” (optional):`, product.moderation_note || '') || '');
+    setOpsBusyId(`product:${product.id}`);
+    setError('');
+    setMessage('');
+    try {
+      const { error: rpcError } = await supabase.rpc('admin_set_product_moderation', {
+        p_product_id: product.id,
+        p_status: nextStatus,
+        p_note: note
+      });
+      if (rpcError) throw rpcError;
+      setProducts((current) => current.map((item) => (
+        item.id === product.id ? { ...item, moderation_status: nextStatus, moderation_note: note } : item
+      )));
+      setMessage(`Product marked ${nextStatus}.`);
+    } catch (updateError) {
+      setError(updateError.message || 'Could not update product moderation.');
+    } finally {
+      setOpsBusyId('');
+    }
+  };
+
   const updateOrderStatus = async (order, nextStatus) => {
     if (!supabase || opsBusyId) return;
     setOpsBusyId(`order:${order.id}`);
@@ -730,7 +790,8 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
 
   return (
     <main className="admin-page">
-      <div className="admin-shell">
+      <div className={`admin-shell${navOpen ? ' nav-open' : ''}`}>
+        <button type="button" className="admin-nav-backdrop" aria-label="Close navigation menu" onClick={() => setNavOpen(false)} />
         <aside className="admin-sidebar" aria-label="Admin navigation">
           <div className="admin-sidebar-brand">
             <span className="brand-mark"><Icon name="logo" /></span>
@@ -758,11 +819,15 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
         </aside>
         <div className="admin-main">
           <header className="admin-topbar">
+            <button type="button" className="admin-nav-toggle" aria-label="Open navigation menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
+              <Icon name="menu" />
+            </button>
             <div>
               <span className="admin-breadcrumb">Workspace / {ADMIN_TABS.find((item) => item.id === tab)?.label}</span>
               <h1>{tab === 'overview' ? 'Manage Harvest Basket' : ADMIN_TABS.find((item) => item.id === tab)?.label}</h1>
               <p>
                 {tab === 'overview' ? 'Real marketplace activity from your catalogue, sellers, buyers and orders.' : null}
+                {tab === 'analytics' ? 'Live revenue, sales trends, top performers, reports, announcements and audit activity.' : null}
                 {tab === 'sellers' ? 'Review seller applications and manage store access.' : null}
                 {tab === 'buyers' ? 'Customer accounts and their order activity.' : null}
                 {tab === 'orders' ? 'Review and update the status of customer orders.' : null}
@@ -786,6 +851,8 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
           ) : null}
           {message ? <p className="admin-success" role="status"><Icon name="check-circle" /> {message}</p> : null}
           {error ? <p className="admin-error" role="alert"><Icon name="info" /> {error}</p> : null}
+
+          {tab === 'analytics' ? <AdminAnalyticsPro /> : null}
 
           {tab === 'overview' ? (
             <>
@@ -919,6 +986,22 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                     </div>
                     <div className="admin-ops-meta">
                       <span className="admin-meta-block"><small>Orders</small><strong>{customer.order_count}</strong></span>
+                      <span className={`admin-status ${customer.status === 'active' || !customer.status ? 'is-success' : 'is-danger'}`}>
+                        {customer.status || 'active'}
+                      </span>
+                      <label className="admin-status-select">
+                        <span className="sr-only">Customer status for {customer.full_name || customer.email}</span>
+                        <select
+                          value={customer.status || 'active'}
+                          disabled={opsBusyId === `customer:${customer.user_id}`}
+                          onChange={(event) => updateCustomerStatus(customer, event.target.value)}
+                        >
+                          <option value="active">Active</option>
+                          <option value="restricted">Restrict</option>
+                          <option value="suspended">Suspend</option>
+                        </select>
+                      </label>
+                      {customer.restriction_reason ? <small className="admin-restrict-reason">{customer.restriction_reason}</small> : null}
                     </div>
                   </article>
                 ))}
@@ -935,10 +1018,30 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                   <a className="hb-btn hb-btn-outline hb-btn-sm" href="/admin/payments">Payment settings &amp; history</a>
                 </div>
               </div>
+              <div className="admin-list-tools admin-order-search">
+                <Icon name="search" />
+                <label className="sr-only" htmlFor="admin-order-search">Search orders</label>
+                <input
+                  id="admin-order-search"
+                  type="search"
+                  placeholder="Search order number, customer, email, phone or status..."
+                  value={orderQuery}
+                  onChange={(event) => setOrderQuery(event.target.value)}
+                />
+                <span>{orderQuery.trim() ? `${ops.orders.filter((o) => [o.order_number, o.customer_name, o.customer_email, o.customer_phone, o.status, o.payment_status].some((v) => String(v || '').toLowerCase().includes(orderQuery.trim().toLowerCase()))).length} shown` : `${ops.orders.length} total`}</span>
+              </div>
               {ops.loading ? <p className="admin-empty-note">Loading orders…</p> : null}
               {!ops.loading && !ops.orders.length ? <div className="admin-empty"><Icon name="cart" /><h3>No orders yet</h3><p>Customer order requests will appear here.</p></div> : null}
+              {!ops.loading && ops.orders.length && orderQuery.trim() && ![].concat(ops.orders).some((o) => [o.order_number, o.customer_name, o.customer_email, o.customer_phone, o.status, o.payment_status].some((v) => String(v || '').toLowerCase().includes(orderQuery.trim().toLowerCase()))) ? (
+                <div className="admin-empty"><Icon name="search" /><h3>No matching orders</h3><p>Try a different order number, customer or status.</p></div>
+              ) : null}
               <div className="admin-ops-list">
-                {ops.orders.map((order) => {
+                {ops.orders.filter((order) => {
+                  const q = orderQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return [order.order_number, order.customer_name, order.customer_email, order.customer_phone, order.status, order.payment_status]
+                    .some((value) => String(value || '').toLowerCase().includes(q));
+                }).map((order) => {
                   const orderSubmissions = (ops.submissions || []).filter((submission) => submission.order_id === order.id);
                   const customerWhatsApp = whatsappLink(
                     order.customer_whatsapp || order.customer_phone,
@@ -1139,7 +1242,24 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                         <div className="admin-item-thumb">{product.image ? <img src={product.image} alt="" loading="lazy" /> : <Icon name={product.visual || 'rice'} />}</div>
                         <div className="admin-item-main"><strong>{product.name}</strong><span>{categoryLabel(product.category_id)} · {product.sellers.length} sellers · {product.location}</span></div>
                         <div className="admin-item-price">{product.sellers.length ? formatPrice(lowestPrice(product)) : 'No sellers'}</div>
-                        <div className="admin-item-actions"><button className="text-btn" type="button" onClick={() => handleEdit(product)}>Edit</button><button className="text-btn danger" type="button" onClick={() => handleDelete(product)}>Delete</button></div>
+                        <div className="admin-item-actions">
+                          <label className="admin-status-select admin-moderate-select" title="Moderation status">
+                            <span className={`admin-status ${(product.moderation_status || 'approved') === 'approved' ? 'is-success' : (product.moderation_status === 'pending' ? 'is-pending' : 'is-danger')}`}>{product.moderation_status || 'approved'}</span>
+                            <select
+                              value={product.moderation_status || 'approved'}
+                              disabled={opsBusyId === `product:${product.id}`}
+                              onChange={(event) => updateProductModeration(product, event.target.value)}
+                              aria-label={`Moderate ${product.name}`}
+                            >
+                              <option value="approved">Approve</option>
+                              <option value="pending">Pending</option>
+                              <option value="rejected">Reject</option>
+                              <option value="removed">Remove</option>
+                            </select>
+                          </label>
+                          <button className="text-btn" type="button" onClick={() => handleEdit(product)}>Edit</button>
+                          <button className="text-btn danger" type="button" onClick={() => handleDelete(product)}>Delete</button>
+                        </div>
                       </article>
                     ))}
                   </div>

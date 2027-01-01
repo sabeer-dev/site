@@ -4,6 +4,7 @@ import './enhancements.css';
 import './interactions.css';
 import './marketplace.css';
 import './harvest.css';
+import './admin-pro.css';
 import { IconSprite } from '../components/Icons';
 
 const jakarta = Plus_Jakarta_Sans({
