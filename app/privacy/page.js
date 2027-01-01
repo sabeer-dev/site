@@ -9,7 +9,7 @@ export default async function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      description="This policy explains what information Harvest Basket collects, why we collect it, and the choices you have."
+      description="This policy explains what information NaijaBuy collects, why we collect it, and the choices you have."
       updated="23 December 2026"
       contactEmail={settings.contact_email}
     >
@@ -72,7 +72,7 @@ export default async function PrivacyPage() {
 
       <h2>8. Children</h2>
       <p>
-        Harvest Basket is intended for people who can enter into a contract. If you are under 18, use the marketplace
+        NaijaBuy is intended for people who can enter into a contract. If you are under 18, use the marketplace
         only with the involvement of a parent or guardian.
       </p>
 

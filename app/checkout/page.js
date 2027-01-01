@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Checkout',
-  description: 'Review your Harvest Basket order, delivery details and Paystack payment summary.'
+  description: 'Review your NaijaBuy order, delivery details and Paystack payment summary.'
 };
 
 export default async function CheckoutPage() {

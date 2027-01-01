@@ -24,7 +24,7 @@ export default async function PaymentLinkPage({ params }) {
   });
 
   if (error) {
-    console.error('[Harvest Basket] Payment link load failed.', error.code, error.message);
+    console.error('[NaijaBuy] Payment link load failed.', error.code, error.message);
     return (
       <>
         <StoreHeader isSampleCatalog={false} />

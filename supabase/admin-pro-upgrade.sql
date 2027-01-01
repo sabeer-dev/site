@@ -1,5 +1,5 @@
 -- ============================================================================
--- HARVEST BASKET — ADMIN PRO UPGRADE (Phase 1: secure data + analytics layer)
+-- NAIJABUY — ADMIN PRO UPGRADE (Phase 1: secure data + analytics layer)
 -- Additive + idempotent. Does NOT change existing function behaviour or the
 -- working admin/seller/customer flows. Every admin RPC is SECURITY DEFINER with
 -- an is_admin() gate; sellers/customers cannot call them.

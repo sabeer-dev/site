@@ -9,13 +9,13 @@ export default async function TermsPage() {
   return (
     <LegalPage
       title="Terms and Conditions"
-      description="These terms explain how Harvest Basket works for buyers and sellers, and what you can expect when you use the marketplace."
+      description="These terms explain how NaijaBuy works for buyers and sellers, and what you can expect when you use the marketplace."
       updated="23 December 2026"
       contactEmail={settings.contact_email}
     >
-      <h2>1. Using Harvest Basket</h2>
+      <h2>1. Using NaijaBuy</h2>
       <p>
-        Harvest Basket is a marketplace that helps customers discover foodstuffs listed by sellers in Nigeria.
+        NaijaBuy is a marketplace that helps customers discover foodstuffs listed by sellers in Nigeria.
         By creating an account or using the site, you agree to these terms and to our Privacy Policy.
       </p>
 
@@ -26,14 +26,14 @@ export default async function TermsPage() {
         responsible for keeping your password secure.
       </p>
       <p>
-        Seller accounts are reviewed before they are activated. Harvest Basket may approve, reject or suspend a
+        Seller accounts are reviewed before they are activated. NaijaBuy may approve, reject or suspend a
         seller account where information cannot be verified or these terms are not followed.
       </p>
 
       <h2>3. Marketplace role</h2>
       <p>
         Sellers are independent businesses. They are responsible for the products they list, the prices they set,
-        product quality, stock availability and fulfilment. Harvest Basket provides the marketplace and account
+        product quality, stock availability and fulfilment. NaijaBuy provides the marketplace and account
         tools, but it does not manufacture or own the products listed by sellers.
       </p>
 
@@ -54,7 +54,7 @@ export default async function TermsPage() {
       <p>
         Your final total is the sum of your item subtotal, the customer service fee (default â‚¦200, set by the
         administrator) and all seller-confirmed delivery fees. An order is marked paid only after Paystack verifies
-        the transaction on our server and sends a signed webhook. Harvest Basket does not store card details.
+        the transaction on our server and sends a signed webhook. NaijaBuy does not store card details.
       </p>
       <p>
         An order number and private receipt link are provided so you can review the order. Do not share your receipt
@@ -91,7 +91,7 @@ export default async function TermsPage() {
 
       <h2>9. Acceptable use</h2>
       <p>
-        You may not use Harvest Basket to submit false information, impersonate another person, upload unlawful or
+        You may not use NaijaBuy to submit false information, impersonate another person, upload unlawful or
         harmful content, interfere with the service, scrape private data, or attempt to access another customer&apos;s
         account or order.
       </p>
@@ -110,7 +110,7 @@ export default async function TermsPage() {
 
       <h2>12. Limitation of liability</h2>
       <p>
-        Harvest Basket is provided on an &quot;as available&quot; basis. To the extent permitted by law, we are not
+        NaijaBuy is provided on an &quot;as available&quot; basis. To the extent permitted by law, we are not
         liable for indirect losses arising from a seller&apos;s products, pricing, stock or delivery arrangements.
         Nothing in these terms removes rights you have under applicable Nigerian consumer law.
       </p>

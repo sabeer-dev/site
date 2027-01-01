@@ -5,8 +5,8 @@
 
 /* ---------- Design tokens ---------- */
 :root {
-  --green: #087443;
-  --green-dark: #065c34;
+  --green: #14532D;
+  --green-dark: #064E3B;
   --green-mid: #0b8a50;
   --green-light: #e7f4ec;
   --yellow: #F5B82E;
@@ -457,7 +457,7 @@ body.nav-open .nav-toggle .icon-close { display: block; }
 }
 .location-copy {
   position: relative; overflow: hidden; padding: 44px;
-  background: linear-gradient(145deg, #065c34, var(--green) 55%, var(--green-mid)); color: var(--white);
+  background: linear-gradient(145deg, #064E3B, var(--green) 55%, var(--green-mid)); color: var(--white);
 }
 .location-copy::after {
   content: ""; position: absolute; right: -90px; bottom: -120px;
@@ -506,7 +506,7 @@ body.nav-open .nav-toggle .icon-close { display: block; }
   content: "“"; position: absolute; top: 6px; right: 20px;
   font-family: Georgia, serif; font-size: 72px; line-height: 1; color: rgba(8, 116, 67, .08);
 }
-.stars { display: flex; gap: 3px; color: #d99a12; margin-bottom: 12px; }
+.stars { display: flex; gap: 3px; color: #EA580C; margin-bottom: 12px; }
 .stars .icon { width: 15px; height: 15px; fill: currentColor; stroke: none; }
 .testimonial-card blockquote { position: relative; z-index: 1; margin: 0; font-size: 14.5px; line-height: 1.7; color: #3d5146; }
 .person { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -527,7 +527,7 @@ body.nav-open .nav-toggle .icon-close { display: block; }
 .cta-section {
   position: relative; overflow: hidden; padding: 84px 0; color: var(--white);
   background: radial-gradient(circle at 12% 20%, rgba(245, 184, 46, .22), transparent 34%),
-              linear-gradient(120deg, #065c34, var(--green) 55%, #0a8a4e);
+              linear-gradient(120deg, #064E3B, var(--green) 55%, #0a8a4e);
 }
 .cta-section::before {
   content: ""; position: absolute; inset: 0; opacity: .35;

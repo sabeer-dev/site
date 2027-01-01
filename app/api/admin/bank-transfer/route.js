@@ -57,7 +57,7 @@ export async function POST(request) {
     if (error) return Response.json({ error: error.message }, { status: 400 });
     return Response.json({ result: data });
   } catch (error) {
-    console.error('[Harvest Basket] Admin bank transfer review failed.', error.message);
+    console.error('[NaijaBuy] Admin bank transfer review failed.', error.message);
     return Response.json({ error: error.message || 'Could not review this payment.' }, { status: 500 });
   }
 }

@@ -11,15 +11,15 @@ import { Icon } from '../Icons';
 
 const formCopy = {
   register: {
-    eyebrow: 'Harvest Basket account',
+    eyebrow: 'NaijaBuy account',
     title: 'Create your account',
-    description: 'Create one Harvest Basket account, then tell us whether you want to shop or sell.',
+    description: 'Create one NaijaBuy account, then tell us whether you want to shop or sell.',
     submit: 'Create account'
   },
   login: {
-    eyebrow: 'Harvest Basket account',
+    eyebrow: 'NaijaBuy account',
     title: 'Welcome back',
-    description: 'Sign in to continue to your Harvest Basket account.',
+    description: 'Sign in to continue to your NaijaBuy account.',
     submit: 'Sign in'
   },
   forgot: {
@@ -431,12 +431,12 @@ export default function AuthForm({
   return (
     <main className="hb-auth-page">
       <section className="hb-auth-card" aria-labelledby="hb-auth-title">
-        <Link className="hb-auth-back" href="/">← Back to Harvest Basket</Link>
+        <Link className="hb-auth-back" href="/">← Back to NaijaBuy</Link>
         <span className="hb-auth-eyebrow">{copy.eyebrow}</span>
         <h1 id="hb-auth-title">{registrationComplete ? 'Account created' : copy.title}</h1>
         <p className="hb-auth-description">
           {registrationComplete
-            ? 'Your Harvest Basket account has been created. Check your email for a confirmation link if one was sent.'
+            ? 'Your NaijaBuy account has been created. Check your email for a confirmation link if one was sent.'
             : mode === 'register' && customerFlow
               ? 'Create an account with your email and Nigerian phone number to continue. You can choose whether to buy or sell.'
               : mode === 'register'
@@ -513,7 +513,7 @@ export default function AuthForm({
                     <small>Nigerian mobile number. You can use 080… or +234 80….</small>
                   </label>
                   <fieldset className="hb-account-type">
-                    <legend>How do you want to use Harvest Basket?</legend>
+                    <legend>How do you want to use NaijaBuy?</legend>
                     <div className="hb-account-type-grid">
                       <label className={`hb-account-type-card${values.accountType === 'customer' ? ' is-selected' : ''}`}>
                         <input

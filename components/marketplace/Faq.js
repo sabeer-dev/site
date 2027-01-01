@@ -4,7 +4,7 @@ import { getPublicContactChannels } from '../../lib/public-contact';
 
 const faqs = [
   {
-    question: 'How do I place an order on Harvest Basket?',
+    question: 'How do I place an order on NaijaBuy?',
     answer:
       'Browse items, compare seller prices and add to your basket without an account. At checkout, sign in or create an account with your email and Nigerian phone number, enter your delivery details and submit the order request. You will receive an order number and a private receipt link.'
   },
@@ -19,7 +19,7 @@ const faqs = [
       'Yes. Payments are processed through Paystack (currently in test mode). After you place an order, each seller confirms availability, item price and delivery fee. You then see the item total, customer service fee, delivery fee and final total before paying through Paystack. An order is marked paid only after server-side verification and a signed Paystack webhook.'
   },
   {
-    question: 'What fees does Harvest Basket charge?',
+    question: 'What fees does NaijaBuy charge?',
     answer:
       'Customers pay a flat customer service fee (default ₦200) per order. Sellers pay a commission on their item subtotal (default 5%). Paystack gateway charges are also accounted for. Your seller receives their item total minus commission plus their confirmed delivery fee; customers never provide bank details.'
   },
@@ -36,12 +36,12 @@ const faqs = [
   {
     question: 'How do I become a seller?',
     answer:
-      'Create an account with your email and Nigerian phone number and choose Seller, then complete your store profile with your shop name, location and the food categories you sell. New seller accounts are reviewed by the Harvest Basket team. Once approved, you can add products, verify your bank account and manage orders from your seller dashboard.'
+      'Create an account with your email and Nigerian phone number and choose Seller, then complete your store profile with your shop name, location and the food categories you sell. New seller accounts are reviewed by the NaijaBuy team. Once approved, you can add products, verify your bank account and manage orders from your seller dashboard.'
   },
   {
     question: 'How do I get help with an order or my account?',
     answer:
-      'Use the contact support page to send a message to the Harvest Basket team. Include your order number if your question is about an order.'
+      'Use the contact support page to send a message to the NaijaBuy team. Include your order number if your question is about an order.'
   }
 ];
 
@@ -55,14 +55,14 @@ export default function Faq({ settings }) {
           <span className="hb-kicker"><Icon name="help" /> Questions</span>
           <h2>Frequently asked questions</h2>
           <p>
-            Everything you need to know about shopping, delivery and selling on Harvest Basket.
+            Everything you need to know about shopping, delivery and selling on NaijaBuy.
             Still need help? Send a support message or use the contact details below.
           </p>
           <Link className="hb-link-btn" href="/contact">
             Contact support <Icon name="arrow-right" />
           </Link>
           {contactChannels.length ? (
-            <ul className="hb-faq-contact-list" aria-label="Harvest Basket contact details">
+            <ul className="hb-faq-contact-list" aria-label="NaijaBuy contact details">
               {contactChannels.map((channel) => (
                 <li key={channel.label}>
                   <Icon name={channel.icon} />

@@ -102,7 +102,7 @@ export async function POST(request) {
     const refreshed = await supabase.rpc('admin_get_payment_settings');
     return Response.json({ status: 'ok', settings: refreshed.error ? data : refreshed.data });
   } catch (error) {
-    console.error('[Harvest Basket] Admin payment settings update failed.', error.message);
+    console.error('[NaijaBuy] Admin payment settings update failed.', error.message);
     return Response.json({ error: error.message || 'Could not save payment settings.' }, { status: 502 });
   }
 }

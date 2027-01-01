@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Unique generated Paystack payment links for instant "Buy Now" checkout.
--- Harvest Basket — additive, idempotent migration.
+-- NaijaBuy — additive, idempotent migration.
 --
 -- Run AFTER (in this order):
 --   schema.sql, seed.sql, admin.sql, customer-auth.sql, account-roles.sql,

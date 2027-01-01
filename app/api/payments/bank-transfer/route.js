@@ -105,7 +105,7 @@ export async function POST(request) {
     if (error) return Response.json({ error: error.message }, { status: 400 });
     return Response.json({ submission: data });
   } catch (error) {
-    console.error('[Harvest Basket] Bank transfer submission failed.', error.message);
+    console.error('[NaijaBuy] Bank transfer submission failed.', error.message);
     return Response.json({ error: error.message || 'Could not submit payment.' }, { status: 500 });
   }
 }

@@ -1,4 +1,4 @@
--- Account roles and seller profiles for Harvest Basket.
+-- Account roles and seller profiles for NaijaBuy.
 -- Run after supabase/customer-auth.sql (and after customer-dashboard/orders if present).
 -- Preserves existing customer_profiles and customer records.
 

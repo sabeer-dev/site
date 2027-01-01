@@ -30,7 +30,7 @@ export async function GET(request) {
         if (signupConsent) {
           const { error: consentError } = await supabase.rpc('record_account_terms_consent');
           if (consentError) {
-            console.error('[Harvest Basket] Account terms consent could not be recorded.', consentError.code);
+            console.error('[NaijaBuy] Account terms consent could not be recorded.', consentError.code);
             return NextResponse.json(
               { error: 'Your account was not completed because the consent record could not be saved. Please contact support.' },
               { status: 503 }
@@ -66,7 +66,7 @@ export async function GET(request) {
           }
 
           console.error(
-            '[Harvest Basket] Customer account setup after email confirmation failed.',
+            '[NaijaBuy] Customer account setup after email confirmation failed.',
             setupError?.code || 'invalid_setup_response'
           );
           const setupUrl = new URL('/account/setup/customer', request.url);

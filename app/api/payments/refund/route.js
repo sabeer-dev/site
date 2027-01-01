@@ -81,7 +81,7 @@ export async function POST(request) {
 
     return Response.json({ status: 'ok', action: 'refund', refund_id: refund?.id || refund?.reference || null });
   } catch (error) {
-    console.error('[Harvest Basket] Refund/cancel failed.', error.message);
+    console.error('[NaijaBuy] Refund/cancel failed.', error.message);
     return Response.json({ error: error.message || 'Could not process the refund or cancellation.' }, { status: 502 });
   }
 }

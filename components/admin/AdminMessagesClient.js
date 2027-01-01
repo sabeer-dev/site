@@ -114,7 +114,7 @@ export default function AdminMessagesClient({ adminUserId }) {
         <aside className="admin-sidebar" aria-label="Admin navigation">
           <div className="admin-sidebar-brand">
             <span className="brand-mark"><Icon name="logo" /></span>
-            <div><strong>Harvest Basket</strong><small>Admin workspace</small></div>
+            <div><strong>NaijaBuy</strong><small>Admin workspace</small></div>
           </div>
           <nav className="admin-nav">
             <a href="/admin"><Icon name="grid" /> Dashboard</a>

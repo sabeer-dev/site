@@ -1,16 +1,16 @@
 /* ============================================================================
-   HARVEST BASKET — ADMIN PRO THEME LAYER
+   NAIJABUY — ADMIN PRO THEME LAYER
    Loaded last. Restyles the existing .admin-* workspace and the newer
    .hb-dashboard-shell admin pages without changing markup/logic.
    Palette: forest green / white / cream / subtle orange.
    ============================================================================ */
 
 :root {
-  --ap-green: #0b6b3f;
-  --ap-green-deep: #074a2c;
+  --ap-green: #14532D;
+  --ap-green-deep: #064E3B;
   --ap-green-soft: #e9f6ee;
-  --ap-cream: #f6f9f4;
-  --ap-orange: #e08a2e;
+  --ap-cream: #FFFDF5;
+  --ap-orange: #F97316;
   --ap-orange-soft: #fdf1e1;
   --ap-ink: #16241c;
   --ap-muted: #5f7166;
@@ -24,7 +24,7 @@
 .admin-page {
   background:
     radial-gradient(1100px 420px at 100% -8%, rgba(224, 138, 46, 0.07), transparent 60%),
-    linear-gradient(180deg, #f4f8f3 0%, #fbfdfb 38%, #ffffff 100%);
+    linear-gradient(180deg, #FFFDF5 0%, #fbfdfb 38%, #ffffff 100%);
   color: var(--ap-ink);
 }
 
@@ -47,7 +47,7 @@
 
 /* ---------- Sidebar ---------- */
 .admin-page .admin-sidebar {
-  background: linear-gradient(176deg, var(--ap-green-deep) 0%, var(--ap-green) 58%, #0d7a49 100%);
+  background: linear-gradient(176deg, var(--ap-green-deep) 0%, var(--ap-green) 58%, #166534 100%);
   border-radius: 26px;
   box-shadow: var(--ap-shadow);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -59,7 +59,7 @@
 }
 .admin-page .admin-sidebar-brand { padding: 4px 8px 18px; }
 .admin-page .admin-sidebar-brand .brand-mark {
-  background: linear-gradient(145deg, #12915a, #0a5a36);
+  background: linear-gradient(145deg, #166534, #0a5a36);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 10px 22px rgba(0,0,0,.22);
 }
 .admin-page .admin-sidebar-brand strong { color: #fff; letter-spacing: -0.01em; }
@@ -100,8 +100,8 @@
 /* ---------- Buttons ---------- */
 .admin-page .btn-primary,
 .admin-page .hb-btn-primary {
-  background: linear-gradient(145deg, #0f7a49, var(--ap-green));
-  border: 1px solid #0a5c37;
+  background: linear-gradient(145deg, #14532D, var(--ap-green));
+  border: 1px solid #064E3B;
   color: #fff;
   box-shadow: 0 10px 22px rgba(11, 107, 63, 0.24);
   transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
@@ -162,12 +162,12 @@
 .admin-page .admin-status.is-active,
 .admin-page .admin-status.is-paid,
 .admin-page .admin-status.is-completed,
-.admin-page .admin-status.is-delivered { background: #e4f6ea; color: #0c6b3e; }
+.admin-page .admin-status.is-delivered { background: #e4f6ea; color: #14532D; }
 .admin-page .admin-status.is-pending,
 .admin-page .admin-status.is-pending_verification,
 .admin-page .admin-status.is-ready_to_pay,
 .admin-page .admin-status.is-processing,
-.admin-page .admin-status.is-confirmed { background: var(--ap-orange-soft); color: #a85f12; }
+.admin-page .admin-status.is-confirmed { background: var(--ap-orange-soft); color: #9A3412; }
 .admin-page .admin-status.is-danger,
 .admin-page .admin-status.is-failed,
 .admin-page .admin-status.is-rejected,
@@ -179,7 +179,7 @@
   background: #f2f8f3; color: var(--ap-green-deep); text-transform: uppercase;
   font-size: 10.5px; letter-spacing: .06em;
 }
-.admin-page .hb-admin-payment-table tbody tr:hover { background: #f8fcf9; }
+.admin-page .hb-admin-payment-table tbody tr:hover { background: #FFFDF5; }
 
 /* forms */
 .admin-page .admin-form input,
@@ -212,7 +212,7 @@
 
 /* alerts */
 .admin-page .admin-success {
-  background: #e9f8ef; border: 1px solid #bfe6cd; color: #0c5c36;
+  background: #e9f8ef; border: 1px solid #bfe6cd; color: #064E3B;
   border-radius: 14px; padding: 12px 16px; font-weight: 650;
 }
 .admin-page .admin-error {
@@ -256,7 +256,7 @@
 .ap-metric strong { display: block; color: var(--ap-green-deep); font-size: 22px; letter-spacing: -0.02em; line-height: 1.15; }
 .ap-tone-green .ap-metric-icon { background: var(--ap-green-soft); color: var(--ap-green); }
 .ap-tone-blue .ap-metric-icon { background: #e9f1fb; color: #2f6db3; }
-.ap-tone-amber .ap-metric-icon { background: var(--ap-orange-soft); color: #c0741c; }
+.ap-tone-amber .ap-metric-icon { background: var(--ap-orange-soft); color: #C2410C; }
 .ap-tone-red .ap-metric-icon { background: #fdeae5; color: #c0492f; }
 
 .ap-grid { display: grid; gap: 18px; }
@@ -272,7 +272,7 @@
 .ap-bars { display: flex; align-items: flex-end; gap: 5px; height: 190px; overflow-x: auto; padding-bottom: 4px; }
 .ap-bar-col { flex: 1 0 16px; display: grid; grid-template-rows: 158px auto; justify-items: center; gap: 6px; }
 .ap-bar-track { height: 158px; display: flex; align-items: flex-end; width: 100%; justify-content: center; }
-.ap-bar { width: min(16px, 70%); border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #159a60, #0b6b3f); box-shadow: 0 6px 12px rgba(11,107,63,.22); }
+.ap-bar { width: min(16px, 70%); border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #166534, #14532D); box-shadow: 0 6px 12px rgba(11,107,63,.22); }
 .ap-bar-col small { font-size: 9.5px; color: var(--ap-muted); }
 
 .ap-growth { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }

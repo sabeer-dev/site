@@ -23,7 +23,7 @@ const options = [
     icon: 'building',
     eyebrow: 'Seller',
     title: 'I want to sell food products',
-    description: 'Set up your store profile and start reaching customers on Harvest Basket.',
+    description: 'Set up your store profile and start reaching customers on NaijaBuy.',
     points: [
       'Create a seller store.',
       'Add and manage products.',
@@ -40,9 +40,9 @@ export default function RoleSelection({ fullName, email }) {
   return (
     <main className="hb-auth-page hb-role-page">
       <section className="hb-role-shell" aria-labelledby="hb-role-title">
-        <Link className="hb-auth-back" href="/">← Back to Harvest Basket</Link>
+        <Link className="hb-auth-back" href="/">← Back to NaijaBuy</Link>
         <span className="hb-auth-eyebrow">Account setup</span>
-        <h1 id="hb-role-title">How would you like to use Harvest Basket?</h1>
+        <h1 id="hb-role-title">How would you like to use NaijaBuy?</h1>
         <p className="hb-auth-description hb-role-intro">
           {firstName ? `Welcome${firstName ? `, ${firstName}` : ''}. ` : 'Welcome. '}
           Choose the account type that fits you. You can complete your setup in the next step.
@@ -67,7 +67,7 @@ export default function RoleSelection({ fullName, email }) {
         </div>
 
         <p className="hb-role-note">
-          Your account type is saved securely to your Harvest Basket profile.
+          Your account type is saved securely to your NaijaBuy profile.
         </p>
       </section>
     </main>

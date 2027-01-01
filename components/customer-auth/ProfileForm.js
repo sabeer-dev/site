@@ -54,7 +54,7 @@ export default function ProfileForm({ userId, email, initialProfile }) {
   return (
     <main className="hb-auth-page hb-account-page">
       <section className="hb-auth-card hb-profile-card" aria-labelledby="hb-profile-title">
-        <Link className="hb-auth-back" href="/">← Back to Harvest Basket</Link>
+        <Link className="hb-auth-back" href="/">← Back to NaijaBuy</Link>
         <span className="hb-auth-eyebrow">Customer account</span>
         <h1 id="hb-profile-title">Your profile</h1>
         <p className="hb-auth-description">Manage the contact details used for your account.</p>

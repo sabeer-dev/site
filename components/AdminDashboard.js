@@ -795,7 +795,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
         <aside className="admin-sidebar" aria-label="Admin navigation">
           <div className="admin-sidebar-brand">
             <span className="brand-mark"><Icon name="logo" /></span>
-            <div><strong>Harvest Basket</strong><small>Admin workspace</small></div>
+            <div><strong>NaijaBuy</strong><small>Admin workspace</small></div>
           </div>
           <nav className="admin-nav">
             {ADMIN_TABS.map((item) => (
@@ -824,7 +824,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
             </button>
             <div>
               <span className="admin-breadcrumb">Workspace / {ADMIN_TABS.find((item) => item.id === tab)?.label}</span>
-              <h1>{tab === 'overview' ? 'Manage Harvest Basket' : ADMIN_TABS.find((item) => item.id === tab)?.label}</h1>
+              <h1>{tab === 'overview' ? 'Manage NaijaBuy' : ADMIN_TABS.find((item) => item.id === tab)?.label}</h1>
               <p>
                 {tab === 'overview' ? 'Real marketplace activity from your catalogue, sellers, buyers and orders.' : null}
                 {tab === 'analytics' ? 'Live revenue, sales trends, top performers, reports, announcements and audit activity.' : null}
@@ -1045,7 +1045,7 @@ export default function AdminDashboard({ userEmail, categories, initialProducts,
                   const orderSubmissions = (ops.submissions || []).filter((submission) => submission.order_id === order.id);
                   const customerWhatsApp = whatsappLink(
                     order.customer_whatsapp || order.customer_phone,
-                    `Hello ${order.customer_name}, this is Harvest Basket about your order ${order.order_number}.`
+                    `Hello ${order.customer_name}, this is NaijaBuy about your order ${order.order_number}.`
                   );
                   return (
                   <article className="admin-ops-card is-column" key={order.id}>

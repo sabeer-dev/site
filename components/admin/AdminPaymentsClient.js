@@ -219,7 +219,7 @@ export default function AdminPaymentsClient() {
         <div className="hb-dashboard-topbar-inner">
           <Link className="hb-brand" href="/">
             <span className="hb-brand-mark"><Icon name="basket" /></span>
-            <span className="hb-brand-text"><strong>Harvest<span>Basket</span></strong><small>Admin payments</small></span>
+            <span className="hb-brand-text"><strong>Naija<span>Buy</span></strong><small>Admin payments</small></span>
           </Link>
           <div className="hb-dashboard-topbar-links">
             <Link href="/admin" className="hb-btn hb-btn-outline">Admin dashboard</Link>

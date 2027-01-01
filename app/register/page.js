@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from '../../lib/supabase/server';
 
 export const metadata = {
   title: 'Create account',
-  description: 'Create a Harvest Basket buyer or seller account.'
+  description: 'Create a NaijaBuy buyer or seller account.'
 };
 
 function safeNextPath(value) {

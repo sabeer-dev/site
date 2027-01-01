@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="NaijaBuy">
+  <defs>
+    <linearGradient id="nbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15803d"/>
+      <stop offset="1" stop-color="#064E3B"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#nbg)"/>
+  <path d="M19 25h26l-2.05 23.1a4.2 4.2 0 0 1-4.18 3.9H25.23a4.2 4.2 0 0 1-4.18-3.9L19 25Z" fill="#ffffff"/>
+  <path d="M26.2 25v-3.4a5.8 5.8 0 0 1 11.6 0V25" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="32" cy="39" r="4.4" fill="#F97316"/>
+</svg>

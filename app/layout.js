@@ -16,38 +16,44 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  applicationName: 'NaijaBuy',
   title: {
-    default: 'Harvest Basket — Compare Food Prices and Shop',
-    template: '%s | Harvest Basket'
+    default: 'NaijaBuy – Buy and Sell Online in Nigeria',
+    template: '%s | NaijaBuy'
   },
   description:
-    'Browse food listings, compare seller prices and submit order requests. Confirm price, availability and delivery with the seller before paying.',
+    'Shop food, fashion, electronics, solar products, home essentials and digital products from trusted Nigerian sellers on NaijaBuy. Buy Smart. Sell More.',
   keywords: [
-    'Nigerian foodstuffs',
-    'food marketplace Nigeria',
-    'buy rice online Nigeria',
-    'garri price',
-    'beans price',
-    'palm oil',
-    'Harvest Basket'
+    'NaijaBuy',
+    'Nigeria online marketplace',
+    'buy and sell Nigeria',
+    'food and groceries',
+    'fashion and clothing Nigeria',
+    'phones and electronics',
+    'solar and inverter Nigeria',
+    'home and kitchen',
+    'digital products and ebooks',
+    'Nigerian sellers'
   ],
   openGraph: {
     type: 'website',
-    siteName: 'Harvest Basket',
-    title: 'Harvest Basket — Compare Food Prices and Shop',
-    description: 'Browse food listings, compare seller prices and submit order requests.',
+    siteName: 'NaijaBuy',
+    title: 'NaijaBuy – Buy and Sell Online in Nigeria',
+    description:
+      'Shop food, fashion, electronics, solar products, home essentials and digital products from trusted Nigerian sellers on NaijaBuy.',
     locale: 'en_NG'
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Harvest Basket — Compare Food Prices and Shop',
-    description: 'Browse food listings, compare seller prices and submit order requests.'
+    title: 'NaijaBuy – Buy and Sell Online in Nigeria',
+    description:
+      'Shop food, fashion, electronics, solar products, home essentials and digital products from trusted Nigerian sellers on NaijaBuy.'
   },
   robots: { index: true, follow: true }
 };
 
 export const viewport = {
-  themeColor: '#07172e'
+  themeColor: '#14532D'
 };
 
 export default function RootLayout({ children }) {

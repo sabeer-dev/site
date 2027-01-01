@@ -1,7 +1,7 @@
 /* Professional redesign layer — loaded after globals.css */
 
 :root {
-  --forest: #087443;
+  --forest: #14532D;
   --fresh: #16a34a;
   --cream: #f8faf7;
   --charcoal: #16241d;
@@ -665,7 +665,7 @@ section[id], footer[id] { scroll-margin-top: 92px; }
 .hb-qty-stepper input { width: 42px; height: 30px; border: 0; text-align: center; font: inherit; font-weight: 700; color: #123726; background: #fff; appearance: textfield; -moz-appearance: textfield; }
 .hb-qty-stepper input::-webkit-outer-spin-button, .hb-qty-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .hb-product-line-total { font-weight: 600; color: #4b5d52; }
-.hb-product-line-total strong { color: #087443; }
+.hb-product-line-total strong { color: #14532D; }
 .hb-product-actions { grid-template-columns: 1fr 1fr; }
 .hb-product-actions .hb-details-btn { grid-column: 1 / -1; }
 .hb-buy-now-btn { background: #e07a3f; border: 1px solid #e07a3f; color: #fff; }
@@ -675,7 +675,7 @@ section[id], footer[id] { scroll-margin-top: 92px; }
 .hb-pay-now-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-top: 16px; padding: 18px; border: 1px solid #e3e9df; border-radius: 14px; background: #f7faf4; }
 .hb-pay-now-card h3 { margin: 4px 0 6px; color: #123726; font-size: 1.05rem; }
 .hb-pay-now-card p { margin: 0; color: #4b5d52; font-size: 0.9rem; max-width: 520px; }
-.hb-order-paid-note-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #087443; }
+.hb-order-paid-note-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #14532D; }
 .hb-bank-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .hb-whatsapp-btn { background: #1f8f4e; border: 1px solid #1f8f4e; color: #fff; display: inline-flex; align-items: center; gap: 8px; }
 .hb-whatsapp-btn:hover { background: #18733e; border-color: #18733e; color: #fff; }
@@ -684,7 +684,7 @@ section[id], footer[id] { scroll-margin-top: 92px; }
 .hb-admin-proof-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 8px; border-top: 1px solid #f1e2d2; }
 .hb-admin-proof-row:first-of-type { border-top: 0; padding-top: 0; }
 .hb-admin-proof-row code { font-size: 0.82rem; background: #f4ece3; padding: 1px 6px; border-radius: 6px; }
-.hb-admin-proof-row a { color: #087443; font-weight: 700; }
+.hb-admin-proof-row a { color: #14532D; font-weight: 700; }
 .hb-dashboard-order-contact { margin-top: 10px; }
 .hb-support-start small { color: #4b5d52; font-weight: 600; }
 @media (max-width: 640px) {

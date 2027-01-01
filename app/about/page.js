@@ -9,8 +9,8 @@ import { fetchSiteSettings } from '../../lib/site-settings';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'About Harvest Basket',
-  description: 'Learn how Harvest Basket helps customers discover foodstuffs from sellers in listed locations.'
+  title: 'About NaijaBuy',
+  description: 'Learn how NaijaBuy helps customers discover foodstuffs from sellers in listed locations.'
 };
 
 const values = [
@@ -27,7 +27,7 @@ const values = [
   {
     icon: 'headset',
     title: 'Support when you need it',
-    text: 'Send a message to the Harvest Basket support team about an order, your account or a seller question.'
+    text: 'Send a message to the NaijaBuy support team about an order, your account or a seller question.'
   }
 ];
 
@@ -47,10 +47,10 @@ export default async function AboutPage() {
       <main>
         <section className="hb-page-hero">
           <div className="hb-container hb-page-hero-inner">
-            <span className="hb-kicker"><Icon name="sprout" /> About Harvest Basket</span>
+            <span className="hb-kicker"><Icon name="sprout" /> About NaijaBuy</span>
             <h1>A clearer way to shop for everyday food.</h1>
             <p>
-              Harvest Basket is a Nigerian foodstuff marketplace that brings everyday staples and fresh
+              NaijaBuy is a Nigerian foodstuff marketplace that brings everyday staples and fresh
               produce together in one place. Compare listed sellers, see where they are located and build
               your basket with confidence.
             </p>

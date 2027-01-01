@@ -513,7 +513,7 @@ export default function CustomerDashboard({
         <aside className="hb-dashboard-sidebar" aria-label="Customer dashboard">
           <Link className="hb-dashboard-brand" href="/">
             <span className="hb-dashboard-brand-mark"><Icon name="sprout" /></span>
-            <span>Harvest <strong>Basket</strong></span>
+            <span>Naija<strong>Buy</strong></span>
           </Link>
           <div className="hb-dashboard-side-profile">
             <span className="hb-dashboard-avatar"><Icon name="user" /></span>
@@ -545,7 +545,7 @@ export default function CustomerDashboard({
           <header className="hb-dashboard-mobile-head">
             <Link className="hb-dashboard-brand" href="/">
               <span className="hb-dashboard-brand-mark"><Icon name="sprout" /></span>
-              <span>Harvest <strong>Basket</strong></span>
+              <span>Naija<strong>Buy</strong></span>
             </Link>
             <button className="hb-dashboard-mobile-signout" type="button" onClick={signOut} disabled={signingOut}>
               {signingOut ? 'Logging out…' : 'Logout'}
@@ -571,7 +571,7 @@ export default function CustomerDashboard({
                 <span className="hb-dashboard-overline">Customer dashboard</span>
                 <h1>{section === 'overview' ? `Welcome, ${displayName}` : navigation.find((item) => item.id === section)?.label}</h1>
                 <p>{section === 'overview'
-                  ? 'Your Harvest Basket account, orders and saved foods in one place.'
+                  ? 'Your NaijaBuy account, orders and saved foods in one place.'
                   : 'Manage your customer account and shopping details.'}</p>
               </div>
               <Link className="hb-dashboard-shop-link" href="/shop"><Icon name="basket" /> Shop food</Link>
@@ -833,7 +833,7 @@ export default function CustomerDashboard({
                   </form>
                 </div>
                 <div className="hb-dashboard-panel hb-dashboard-security-summary">
-                  <span className="hb-dashboard-security-icon"><Icon name="shield" /></span><span className="hb-dashboard-overline">Account security</span><h2>Your account is protected</h2><p>Your account is secured by Supabase Authentication. Your email and password are never stored in the Harvest Basket profile table.</p><div><span>Email address</span><strong>{email}</strong></div><Link href="/account/forgot-password">Forgot your password?</Link>
+                  <span className="hb-dashboard-security-icon"><Icon name="shield" /></span><span className="hb-dashboard-overline">Account security</span><h2>Your account is protected</h2><p>Your account is secured by Supabase Authentication. Your email and password are never stored in the NaijaBuy profile table.</p><div><span>Email address</span><strong>{email}</strong></div><Link href="/account/forgot-password">Forgot your password?</Link>
                 </div>
               </section>
             ) : null}

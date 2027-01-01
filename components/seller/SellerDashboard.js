@@ -766,7 +766,7 @@ export default function SellerDashboard({ email, profile }) {
         <aside className="hb-dashboard-sidebar" aria-label="Seller dashboard">
           <Link className="hb-dashboard-brand" href="/">
             <span className="hb-dashboard-brand-mark"><Icon name="sprout" /></span>
-            <span>Harvest <strong>Basket</strong></span>
+            <span>Naija<strong>Buy</strong></span>
           </Link>
 
           <div className="hb-dashboard-side-profile">
@@ -806,7 +806,7 @@ export default function SellerDashboard({ email, profile }) {
           <header className="hb-dashboard-mobile-head">
             <Link className="hb-dashboard-brand" href="/">
               <span className="hb-dashboard-brand-mark"><Icon name="sprout" /></span>
-              <span>Harvest <strong>Basket</strong></span>
+              <span>Naija<strong>Buy</strong></span>
             </Link>
             <button className="hb-dashboard-mobile-signout" type="button" onClick={signOut} disabled={signingOut}>
               {signingOut ? 'Signing out…' : 'Sign out'}

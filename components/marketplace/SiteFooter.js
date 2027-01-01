@@ -32,7 +32,7 @@ export default function SiteFooter({ settings }) {
             <Link className="hb-brand" href="/">
               <span className="hb-brand-mark"><Icon name="basket" /></span>
               <span className="hb-brand-text">
-                <strong>Harvest<span>Basket</span></strong>
+                <strong>Naija<span>Buy</span></strong>
                 <small>Nigeria&apos;s food marketplace</small>
               </span>
             </Link>
@@ -109,7 +109,7 @@ export default function SiteFooter({ settings }) {
         </div>
 
         <div className="hb-footer-bottom">
-          <span>© {new Date().getFullYear()} Harvest Basket. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} NaijaBuy. All rights reserved.</span>
           <span>Fresh food, fair prices, every day.</span>
         </div>
       </div>

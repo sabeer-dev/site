@@ -90,7 +90,7 @@ export async function POST(request) {
 
     return Response.json({ status: 'ok', bank: data });
   } catch (error) {
-    console.error('[Harvest Basket] Seller bank setup failed.', error.message);
+    console.error('[NaijaBuy] Seller bank setup failed.', error.message);
     return Response.json({ error: error.message || 'Could not save seller bank details.' }, { status: 502 });
   }
 }

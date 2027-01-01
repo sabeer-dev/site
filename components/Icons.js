@@ -10,9 +10,10 @@ export function Icon({ name, className = '' }) {
 export function IconSprite() {
   return (
     <svg className="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-    <symbol id="i-logo" viewBox="0 0 24 24">
-      <path d="M6 18V6l6 8V6l6 12"/>
-      <circle cx="18.5" cy="5.5" r="1.6" fill="currentColor" stroke="none"/>
+    <symbol id="i-logo" viewBox="0 0 24 24" fill="none">
+      <path d="M6.2 8.2h11.6l-.92 10.9a1.9 1.9 0 0 1-1.9 1.7H9.02a1.9 1.9 0 0 1-1.9-1.7L6.2 8.2Z" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"/>
+      <path d="M9.2 8.2V6.7a2.8 2.8 0 0 1 5.6 0v1.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"/>
+      <circle cx="12" cy="14.4" r="1.8" fill="#F97316" stroke="none"/>
     </symbol>
     <symbol id="i-search" viewBox="0 0 24 24">
       <circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>

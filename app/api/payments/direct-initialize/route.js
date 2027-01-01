@@ -50,7 +50,7 @@ export async function POST(request) {
         : error.code === 'ORDER_CANCELLED'
           ? 409
           : 502;
-    console.error('[Harvest Basket] Direct Paystack init failed.', error.message);
+    console.error('[NaijaBuy] Direct Paystack init failed.', error.message);
     return Response.json({ error: error.message || 'Could not start Paystack checkout.' }, { status });
   }
 }

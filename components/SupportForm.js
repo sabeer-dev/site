@@ -73,7 +73,7 @@ export default function SupportForm() {
       setValues(initialValues);
       setStatus({
         type: 'success',
-        message: 'Your message has been sent to the Harvest Basket support team. Keep your order number handy if your question is about an order.'
+        message: 'Your message has been sent to the NaijaBuy support team. Keep your order number handy if your question is about an order.'
       });
     } catch (error) {
       setStatus({
@@ -124,7 +124,7 @@ export default function SupportForm() {
         {loading ? 'Sending…' : <><Icon name="mail" /> Send message</>}
       </button>
       <p className="hb-support-note">
-        <Icon name="shield" /> Messages are stored securely and reviewed by the Harvest Basket team. We never ask for card details or passwords.
+        <Icon name="shield" /> Messages are stored securely and reviewed by the NaijaBuy team. We never ask for card details or passwords.
       </p>
     </form>
   );

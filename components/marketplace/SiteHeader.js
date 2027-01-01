@@ -194,15 +194,15 @@ export default function SiteHeader({
         <Link
           className="hb-brand"
           href="/"
-          aria-label="Harvest Basket home"
+          aria-label="NaijaBuy home"
           onClick={(event) => handleNavClick(event, '/')}
         >
           <span className="hb-brand-mark" aria-hidden="true">
-            <Icon name="basket" />
+            <Icon name="logo" />
           </span>
           <span className="hb-brand-text">
-            <strong>Harvest<span>Basket</span></strong>
-            <small>Nigeria&apos;s Food Marketplace</small>
+            <strong>Naija<span>Buy</span></strong>
+            <small>Buy Smart. Sell More.</small>
           </span>
         </Link>
 

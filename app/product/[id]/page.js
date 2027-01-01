@@ -19,8 +19,8 @@ export async function generateMetadata({ params }) {
   return {
     title: product ? product.name : 'Product not found',
     description: product
-      ? `${isSampleCatalog ? 'Compare sample prices' : 'Compare listed seller prices'} for ${product.name} across markets in Nigeria on Harvest Basket.`
-      : 'Food product not found in the Harvest Basket catalogue.'
+      ? `${isSampleCatalog ? 'Compare sample prices' : 'Compare listed seller prices'} for ${product.name} across markets in Nigeria on NaijaBuy.`
+      : 'Food product not found in the NaijaBuy catalogue.'
   };
 }
 
@@ -41,8 +41,8 @@ export default async function ProductPage({ params }) {
   const unit = getUnit(product.name);
   const shareText = encodeURIComponent(
     isSampleCatalog
-      ? `Check the sample prices for ${product.name} on Harvest Basket.`
-      : `Compare seller prices for ${product.name} on Harvest Basket.`
+      ? `Check the sample prices for ${product.name} on NaijaBuy.`
+      : `Compare seller prices for ${product.name} on NaijaBuy.`
   );
   const related = catalog.products
     .filter((item) => item.id !== product.id && item.category === product.category)

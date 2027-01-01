@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from '../../lib/supabase/server';
 
 export const metadata = {
   title: 'Sign in',
-  description: 'Sign in to your Harvest Basket customer or seller account.'
+  description: 'Sign in to your NaijaBuy customer or seller account.'
 };
 
 function safeNextPath(value) {

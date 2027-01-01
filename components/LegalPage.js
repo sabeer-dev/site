@@ -5,10 +5,10 @@ export default function LegalPage({ title, description, updated, children, conta
   return (
     <main className="hb-support-page">
       <header className="hb-support-topbar">
-        <Link className="hb-brand" href="/" aria-label="Harvest Basket home">
+        <Link className="hb-brand" href="/" aria-label="NaijaBuy home">
           <span className="hb-brand-mark"><Icon name="basket" /></span>
           <span className="hb-brand-text">
-            <strong>Harvest<span>Basket</span></strong>
+            <strong>Naija<span>Buy</span></strong>
             <small>Nigeria&apos;s food marketplace</small>
           </span>
         </Link>

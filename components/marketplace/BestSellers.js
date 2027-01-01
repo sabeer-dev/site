@@ -100,7 +100,7 @@ export default function BestSellers({ products = [], onAddToCart, onViewAll }) {
 
           <aside className="hb-best-side">
             <div className="hb-why-panel" id="why-us" data-reveal>
-              <h3>Why Choose <span>Harvest Basket?</span></h3>
+              <h3>Why Choose <span>NaijaBuy?</span></h3>
               <ul>
                 {whyItems.map((item) => (
                   <li key={item.title}>
@@ -117,7 +117,7 @@ export default function BestSellers({ products = [], onAddToCart, onViewAll }) {
             <div className="hb-seller-mini" id="become-a-seller" data-reveal>
               <span className="hb-kicker hb-kicker-light"><Icon name="sprout" /> For sellers</span>
               <h3>Are You a Foodstuff Seller?</h3>
-              <p>Share your store and listings with Harvest Basket customers.</p>
+              <p>Share your store and listings with NaijaBuy customers.</p>
               <Link className="hb-btn hb-btn-accent" href="/register?role=seller">
                 Become a Seller <Icon name="arrow-right" />
               </Link>

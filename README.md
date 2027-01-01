@@ -1,4 +1,4 @@
-# Harvest Basket — Nigeria’s food marketplace
+# NaijaBuy — Nigeria’s food marketplace
 
 A modern Next.js storefront for discovering Nigerian foodstuffs, comparing catalogue prices and building a shopping basket. The catalogue is loaded from Supabase when configured, with bundled sample data as an automatic fallback. The existing Supabase admin dashboard and product detail pages are preserved.
 
@@ -146,7 +146,7 @@ If the dashboard reports that its data tables are unavailable, apply this migrat
 ```bash
 git init
 git add .
-git commit -m "Launch Harvest Basket marketplace redesign"
+git commit -m "Launch NaijaBuy marketplace redesign"
 git remote add origin <your-repo-url>
 git push -u origin main
 ```

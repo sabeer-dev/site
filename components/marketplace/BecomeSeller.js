@@ -33,7 +33,7 @@ export default function BecomeSeller() {
             <span className="hb-kicker hb-kicker-light"><Icon name="sprout" /> For sellers</span>
             <h2>Are You a Foodstuff Seller? Grow Your Business With Us.</h2>
             <p>
-              Join Harvest Basket and share your foodstuff listings with marketplace customers.
+              Join NaijaBuy and share your foodstuff listings with marketplace customers.
               Create your store, list your products and manage orders from one simple dashboard.
             </p>
             <div className="hb-seller-cta-actions">

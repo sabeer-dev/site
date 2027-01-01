@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Food Categories',
-  description: 'Browse Nigerian foodstuff categories and shop by category on Harvest Basket.'
+  description: 'Browse Nigerian foodstuff categories and shop by category on NaijaBuy.'
 };
 
 export default async function CategoriesPage() {

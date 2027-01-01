@@ -84,7 +84,7 @@ export async function POST(request) {
       gateway_error: gatewayError
     }, { status: 201 });
   } catch (error) {
-    console.error('[Harvest Basket] Buy Now order creation failed.', error.message);
+    console.error('[NaijaBuy] Buy Now order creation failed.', error.message);
     return Response.json({ error: error.message || 'Could not start your order.' }, { status: 500 });
   }
 }

@@ -95,7 +95,7 @@ export async function POST(request) {
       service_fee: serviceFee
     });
   } catch (error) {
-    console.error('[Harvest Basket] Flutterwave initialization failed.', error.message);
+    console.error('[NaijaBuy] Flutterwave initialization failed.', error.message);
     return Response.json({ error: error.message || 'Could not start Flutterwave payment.' }, { status: 502 });
   }
 }

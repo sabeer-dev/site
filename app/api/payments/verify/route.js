@@ -84,7 +84,7 @@ export async function POST(request) {
 
     return Response.json({ payment_status: 'paid' });
   } catch (error) {
-    console.error('[Harvest Basket] Payment return verification failed.', error.message);
+    console.error('[NaijaBuy] Payment return verification failed.', error.message);
     return Response.json({ error: error.message || 'Could not verify this payment.' }, { status: 502 });
   }
 }

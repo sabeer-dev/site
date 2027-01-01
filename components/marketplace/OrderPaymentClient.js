@@ -223,7 +223,7 @@ export default function OrderPaymentClient({ order, justReturned = false, paymen
     || banks.find((item) => String(item.code) === String(bank?.bank_code))?.name
     || (bank?.bank_code ? `Bank code ${bank.bank_code}` : '');
   const orderReference = checkout?.order_number || order.order_number || '';
-  const whatsappMessage = `Hello Harvest Basket, I want to pay for order ${orderReference} (${formatPrice(exactAmount)}).`;
+  const whatsappMessage = `Hello NaijaBuy, I want to pay for order ${orderReference} (${formatPrice(exactAmount)}).`;
   const supportWhatsApp = whatsappHref(bank?.whatsapp_number || '', whatsappMessage);
   const rejectedSubmission = checkout?.submission?.status === 'rejected' ? checkout.submission : null;
   const canPayNow = paymentStatus === 'ready_to_pay'

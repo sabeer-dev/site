@@ -101,7 +101,7 @@ export async function POST(request) {
     }
 
     const split = await createFlatPaymentSplit({
-      name: `Harvest Basket ${order.order_number}`,
+      name: `NaijaBuy ${order.order_number}`,
       subaccounts: splitEntries
     });
 
@@ -153,7 +153,7 @@ export async function POST(request) {
       breakdown
     });
   } catch (error) {
-    console.error('[Harvest Basket] Payment initialization failed.', error.message);
+    console.error('[NaijaBuy] Payment initialization failed.', error.message);
     return Response.json({ error: error.message || 'Could not start Paystack payment.' }, { status: 502 });
   }
 }

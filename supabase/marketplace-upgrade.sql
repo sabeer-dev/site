@@ -1,4 +1,4 @@
--- Harvest Basket marketplace upgrade
+-- NaijaBuy marketplace upgrade
 -- Additive, idempotent migration. Run AFTER:
 --   schema.sql, seed.sql, admin.sql, customer-auth.sql,
 --   customer-dashboard.sql, orders.sql, customer-features.sql, account-roles.sql
@@ -246,7 +246,7 @@ begin
   values (
     new.user_id,
     'account',
-    'Welcome to Harvest Basket',
+    'Welcome to NaijaBuy',
     'Your customer account is ready. Browse the marketplace and start building your basket.',
     '/#browse-products'
   );

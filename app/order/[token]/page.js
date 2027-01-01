@@ -29,13 +29,13 @@ export default async function OrderConfirmationPage({ params, searchParams }) {
     p_receipt_token: token
   });
   if (error) {
-    console.error('[Harvest Basket] Could not load customer order confirmation.', error.code);
+    console.error('[NaijaBuy] Could not load customer order confirmation.', error.code);
     return (
       <main className="hb-order-page">
         <section className="hb-order-message">
           <h1>We could not load your order details</h1>
           <p>Please retry this private confirmation link. If the issue continues, contact the site owner with your order number.</p>
-          <a className="hb-btn hb-btn-primary" href="/">Return to Harvest Basket</a>
+          <a className="hb-btn hb-btn-primary" href="/">Return to NaijaBuy</a>
         </section>
       </main>
     );

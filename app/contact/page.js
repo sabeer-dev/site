@@ -8,7 +8,7 @@ import { fetchSiteSettings } from '../../lib/site-settings';
 export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Contact support',
-  description: 'Contact the Harvest Basket support team about an order, account or seller question.'
+  description: 'Contact the NaijaBuy support team about an order, account or seller question.'
 };
 
 export default async function ContactPage() {
@@ -58,14 +58,14 @@ export default async function ContactPage() {
             <ul>
               <li>Check the <Link href="/#faq">frequently asked questions</Link> for delivery, payment and seller answers.</li>
               <li>For order questions, have your order number and receipt link ready.</li>
-              <li>Harvest Basket will never ask for your password or card details by email.</li>
+              <li>NaijaBuy will never ask for your password or card details by email.</li>
             </ul>
           </div>
         </section>
 
         <section className="hb-support-card" aria-labelledby="hb-support-form-title">
           <h2 id="hb-support-form-title">Send a support message</h2>
-          <p>Your message goes to the Harvest Basket support team for review.</p>
+          <p>Your message goes to the NaijaBuy support team for review.</p>
           <SupportForm />
         </section>
       </div>

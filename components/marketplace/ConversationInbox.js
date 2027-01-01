@@ -405,7 +405,7 @@ export default function ConversationInbox({
                     <strong>{thread.subject}</strong>
                     {Number(thread.unread_count) > 0 ? <small>{thread.unread_count}</small> : null}
                   </span>
-                  <span className="hb-messaging-product">Harvest Basket support · {thread.status}</span>
+                  <span className="hb-messaging-product">NaijaBuy support · {thread.status}</span>
                   <span className="hb-messaging-preview">{thread.last_message || 'Support thread opened'}</span>
                   <time>{formatDateTime(thread.updated_at)}</time>
                 </button>
@@ -418,7 +418,7 @@ export default function ConversationInbox({
                   <header className="hb-messaging-thread-heading">
                     <div>
                       <strong>{selectedSupport.subject}</strong>
-                      <span>Harvest Basket support · {selectedSupport.status}</span>
+                      <span>NaijaBuy support · {selectedSupport.status}</span>
                     </div>
                   </header>
                   <div className="hb-messaging-messages" aria-live="polite">

@@ -10,7 +10,7 @@ function AccountUnavailable({ message }) {
   return (
     <main className="hb-auth-page">
       <section className="hb-auth-card" role="status">
-        <Link className="hb-auth-back" href="/">← Back to Harvest Basket</Link>
+        <Link className="hb-auth-back" href="/">← Back to NaijaBuy</Link>
         <span className="hb-auth-eyebrow">Customer account</span>
         <h1>Account setup needed</h1>
         <p className="hb-auth-description">{message}</p>
@@ -29,13 +29,13 @@ export default async function AccountPage({ nextPath = '/account' }) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   if (authError) {
-    console.error('[Harvest Basket] Customer session verification failed.', authError.message);
+    console.error('[NaijaBuy] Customer session verification failed.', authError.message);
     return <AccountUnavailable message="We could not verify your session. Please try signing in again." />;
   }
 
   const roleContext = await getAccountRoleContext(supabase, user.id);
   if (roleContext.roleError) {
-    console.error('[Harvest Basket] Account role could not be loaded.', roleContext.roleError.code);
+    console.error('[NaijaBuy] Account role could not be loaded.', roleContext.roleError.code);
   }
   if (roleContext.role === 'seller') redirect('/seller/dashboard');
   if (roleContext.role !== 'customer') redirect(destinationForRole(roleContext.role));
@@ -66,7 +66,7 @@ export default async function AccountPage({ nextPath = '/account' }) {
   ]);
 
   if (profileResult.error) {
-    console.error('[Harvest Basket] Customer profile could not be loaded.', profileResult.error.code);
+    console.error('[NaijaBuy] Customer profile could not be loaded.', profileResult.error.code);
     return <AccountUnavailable message="The customer profile table is unavailable or could not be loaded." />;
   }
 

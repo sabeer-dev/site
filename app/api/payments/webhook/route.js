@@ -196,7 +196,7 @@ export async function POST(request) {
 
   const service = createSupabaseServiceClient();
   if (!service) {
-    console.error('[Harvest Basket] Webhook received without service-role database access.');
+    console.error('[NaijaBuy] Webhook received without service-role database access.');
     return Response.json({ error: 'Server payment configuration incomplete.' }, { status: 503 });
   }
 
@@ -205,7 +205,7 @@ export async function POST(request) {
       ? await handleFlutterwaveEvent(event, service)
       : await handlePaystackEvent(event, service, event?.id ? String(event.id) : null);
   } catch (error) {
-    console.error('[Harvest Basket] Webhook processing failed.', error.message);
+    console.error('[NaijaBuy] Webhook processing failed.', error.message);
     return Response.json({ error: error.message || 'Webhook processing failed.' }, { status: 500 });
   }
 }

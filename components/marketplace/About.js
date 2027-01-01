@@ -18,7 +18,7 @@ export default function About({ productCount }) {
           <span className="hb-kicker"><Icon name="sprout" /> About us</span>
           <h2>Made for the way Nigeria shops for food</h2>
           <p>
-            Harvest Basket brings everyday foodstuffs into one clean marketplace. From rice and beans
+            NaijaBuy brings everyday foodstuffs into one clean marketplace. From rice and beans
             to fresh produce and cooking essentials, we make it easier to see what is available and
             what it costs before you buy.
           </p>
